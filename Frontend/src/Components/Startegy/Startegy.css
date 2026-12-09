@@ -1,0 +1,348 @@
+/* =========================================================
+   Startegy Component Styles — RKN Odisha Editorial Palette
+   Crimson Red: #c81016 | Deep Charcoal: #181a1f | White: #ffffff
+   ========================================================= */
+
+.Startegy {
+  width: 100%;
+  background-color: #ffffff;
+  color: #181a1f;
+  padding-bottom: 68px;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.Startegy-container {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 0 28px;
+}
+
+/* =========================================================
+   Top Breadcrumb Strip
+   ========================================================= */
+
+.Startegy-breadcrumb-bar {
+  width: 100%;
+  background-color: #fafafa;
+  border-bottom: 1px solid #eef0f3;
+  padding: 13px 0;
+  margin-bottom: 42px;
+}
+
+.Startegy-breadcrumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: #6b7280;
+}
+
+.Startegy-breadcrumb-link {
+  text-decoration: none;
+  color: #374151;
+  font-weight: 500;
+  transition: color 0.2s ease;
+}
+
+.Startegy-breadcrumb-link:hover {
+  color: #c81016;
+}
+
+.Startegy-breadcrumb-sep {
+  display: inline-flex;
+  align-items: center;
+  color: #9ca3af;
+}
+
+.Startegy-breadcrumb-current {
+  color: #9ca3af;
+  font-weight: 500;
+}
+
+/* =========================================================
+   Centered Category Title & Counter
+   ========================================================= */
+
+.Startegy-hero {
+  text-align: center;
+  margin-bottom: 44px;
+}
+
+.Startegy-heading {
+  margin: 0 0 12px;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 44px;
+  font-weight: 500;
+  line-height: 1.18;
+  letter-spacing: -0.01em;
+  color: #181a1f;
+}
+
+.Startegy-subtitle {
+  margin: 0;
+  font-size: 14px;
+  color: #6b7280;
+  font-weight: 400;
+}
+
+/* =========================================================
+   3-Column Editorial Card Grid
+   ========================================================= */
+
+.Startegy-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 36px 28px;
+  align-items: start;
+}
+
+.Startegy-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.Startegy-thumb-link {
+  display: block;
+  text-decoration: none;
+  margin-bottom: 16px;
+}
+
+.Startegy-thumb {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10.6;
+  border-radius: 6px;
+  overflow: hidden;
+  background-color: #f3f4f6;
+  box-shadow: 0 8px 22px rgba(24, 26, 31, 0.06);
+}
+
+.Startegy-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transform: scale(1);
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.Startegy-card:hover .Startegy-img {
+  transform: scale(1.05);
+}
+
+/* Top-Left Category Badge Pill */
+.Startegy-badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background-color: #c81016;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  box-shadow: 0 3px 10px rgba(200, 16, 22, 0.3);
+}
+
+/* Top-Right Play Triangle for Video Posts */
+.Startegy-video-icon {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 3;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.55));
+}
+
+/* Card Body */
+.Startegy-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.Startegy-title-link {
+  text-decoration: none;
+  color: #181a1f;
+  display: block;
+}
+
+.Startegy-title {
+  margin: 0 0 12px;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 21px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: #181a1f;
+  transition: color 0.22s ease;
+}
+
+.Startegy-title-link:hover .Startegy-title,
+.Startegy-card:hover .Startegy-title {
+  color: #c81016;
+}
+
+.Startegy-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 12px;
+  color: #6b7280;
+}
+
+.Startegy-author {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.Startegy-avatar {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.Startegy-author-name {
+  font-weight: 600;
+  color: #181a1f;
+}
+
+.Startegy-date {
+  color: #9ca3af;
+}
+
+.Startegy-comments {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #9ca3af;
+}
+
+/* =========================================================
+   Pagination Bar (After 15 Posts)
+   ========================================================= */
+
+.Startegy-pagination-wrap {
+  margin-top: 52px;
+  padding-top: 28px;
+  border-top: 1px solid #eef0f3;
+  display: flex;
+  justify-content: center;
+}
+
+.Startegy-pagination {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.Startegy-page-arrow,
+.Startegy-page-num {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: none;
+  background-color: transparent;
+  color: #374151;
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.18s ease;
+}
+
+.Startegy-page-arrow:hover:not(:disabled),
+.Startegy-page-num:hover:not(.is-active) {
+  background-color: #f3f4f6;
+  color: #c81016;
+}
+
+.Startegy-page-arrow:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.Startegy-page-num.is-active {
+  background-color: #c81016;
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: 0 6px 16px rgba(200, 16, 22, 0.28);
+}
+
+/* =========================================================
+   Responsive Media Queries (All Devices)
+   ========================================================= */
+
+@media (max-width: 1120px) {
+  .Startegy-grid {
+    gap: 30px 22px;
+  }
+
+  .Startegy-heading {
+    font-size: 38px;
+  }
+
+  .Startegy-title {
+    font-size: 19px;
+  }
+}
+
+@media (max-width: 900px) {
+  .Startegy-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px 20px;
+  }
+
+  .Startegy-heading {
+    font-size: 34px;
+  }
+}
+
+@media (max-width: 600px) {
+  .Startegy-container {
+    padding: 0 16px;
+  }
+
+  .Startegy-breadcrumb-bar {
+    margin-bottom: 30px;
+  }
+
+  .Startegy-breadcrumb {
+    justify-content: flex-start;
+  }
+
+  .Startegy-hero {
+    margin-bottom: 32px;
+  }
+
+  .Startegy-heading {
+    font-size: 28px;
+  }
+
+  .Startegy-grid {
+    grid-template-columns: 1fr;
+    gap: 26px;
+  }
+
+  .Startegy-title {
+    font-size: 18.5px;
+  }
+
+  .Startegy-pagination-wrap {
+    margin-top: 40px;
+  }
+}

@@ -1,0 +1,228 @@
+/* =========================================================
+   HomeThree Component Styles — RKN Odisha Editorial Palette
+   Crimson Red: #c81016 | Deep Charcoal: #181a1f | White: #ffffff
+   ========================================================= */
+
+.HomeThree {
+  width: 100%;
+  background-color: #ffffff;
+  color: #181a1f;
+  padding: 24px 0 54px;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.HomeThree-container {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 0 28px;
+}
+
+/* =========================================================
+   Section Heading
+   ========================================================= */
+
+.HomeThree-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+
+.HomeThree-heading {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #181a1f;
+  position: relative;
+  padding-bottom: 6px;
+}
+
+.HomeThree-heading::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 28px;
+  height: 2px;
+  background-color: #c81016;
+  border-radius: 2px;
+}
+
+/* =========================================================
+   5-Card Horizontal Grid + Next Button
+   ========================================================= */
+
+.HomeThree-carousel {
+  position: relative;
+}
+
+.HomeThree-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 22px;
+  align-items: start;
+}
+
+.HomeThree-card {
+  display: flex;
+  flex-direction: column;
+  text-decoration: none;
+  color: #181a1f;
+  min-width: 0;
+  transition: transform 0.25s ease;
+}
+
+.HomeThree-card:hover {
+  transform: translateY(-3px);
+}
+
+.HomeThree-thumb {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: 4px;
+  overflow: hidden;
+  background-color: #f3f4f6;
+  margin-bottom: 14px;
+  box-shadow: 0 6px 18px rgba(24, 26, 31, 0.06);
+}
+
+.HomeThree-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.HomeThree-card:hover .HomeThree-img {
+  transform: scale(1.06);
+}
+
+.HomeThree-title {
+  margin: 0 0 10px;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.42;
+  color: #181a1f;
+  transition: color 0.22s ease;
+}
+
+.HomeThree-card:hover .HomeThree-title {
+  color: #c81016;
+}
+
+.HomeThree-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.2;
+  color: #8c939d;
+}
+
+.HomeThree-time {
+  color: #8c939d;
+}
+
+.HomeThree-dot {
+  font-size: 10px;
+  color: #b0b7c0;
+}
+
+.HomeThree-comments {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #8c939d;
+}
+
+/* Floating Right Next Button */
+.HomeThree-next-btn {
+  position: absolute;
+  right: -16px;
+  top: 28%;
+  transform: translateY(-50%);
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background-color: #ffffff;
+  border: 1px solid #e5e7eb;
+  color: #181a1f;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 6;
+  box-shadow: 0 6px 18px rgba(24, 26, 31, 0.12);
+  transition: background-color 0.22s ease,
+              border-color 0.22s ease,
+              color 0.22s ease,
+              transform 0.22s ease;
+}
+
+.HomeThree-next-btn:hover {
+  background-color: #c81016;
+  border-color: #c81016;
+  color: #ffffff;
+  transform: translateY(-50%) scale(1.05);
+}
+
+/* =========================================================
+   Responsive Media Queries (All Devices)
+   ========================================================= */
+
+@media (max-width: 1180px) {
+  .HomeThree-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+  }
+
+  .HomeThree-next-btn {
+    right: -8px;
+    top: 32%;
+  }
+}
+
+@media (max-width: 768px) {
+  .HomeThree {
+    padding: 18px 0 42px;
+  }
+
+  .HomeThree-container {
+    padding: 0 16px;
+  }
+
+  .HomeThree-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 14px;
+  }
+
+  .HomeThree-title {
+    font-size: 14.5px;
+  }
+
+  .HomeThree-next-btn {
+    right: -4px;
+    width: 34px;
+    height: 34px;
+  }
+}
+
+@media (max-width: 480px) {
+  .HomeThree-grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .HomeThree-title {
+    font-size: 15px;
+  }
+
+  .HomeThree-next-btn {
+    right: 6px;
+    top: 86px;
+  }
+}

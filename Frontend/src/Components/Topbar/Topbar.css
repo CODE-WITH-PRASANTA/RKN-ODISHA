@@ -1,0 +1,202 @@
+/* =========================================
+   Topbar Component Styles
+   ========================================= */
+
+.Topbar {
+  width: 100%;
+  background-color: #c2181b;
+  color: #ffffff;
+  overflow: hidden;
+  position: relative;
+  z-index: 900;
+  max-height: 44px;
+  opacity: 1;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  transition: max-height 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 0.25s ease,
+              border-color 0.25s ease;
+}
+
+.Topbar.is-scrolled-hidden {
+  max-height: 0;
+  opacity: 0;
+  border-bottom-color: transparent;
+  pointer-events: none;
+}
+
+.Topbar-container {
+  width: 100%;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  position: relative;
+}
+
+/* Subtle left & right fade masks for a polished edge transition */
+.Topbar-container::before,
+.Topbar-container::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  width: 36px;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.Topbar-container::before {
+  left: 0;
+  background: linear-gradient(to right, #c2181b 15%, rgba(194, 24, 27, 0));
+}
+
+.Topbar-container::after {
+  right: 0;
+  background: linear-gradient(to left, #c2181b 15%, rgba(194, 24, 27, 0));
+}
+
+/* Smooth continuous ticker track */
+.Topbar-track {
+  display: flex;
+  align-items: center;
+  width: max-content;
+  will-change: transform;
+  animation: Topbar-scroll 34s linear infinite;
+}
+
+/* Pause smoothly when a user hovers to read or click a headline */
+.Topbar:hover .Topbar-track {
+  animation-play-state: paused;
+}
+
+.Topbar-item {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.Topbar-link {
+  color: #ffffff;
+  text-decoration: none;
+  font-size: 14.5px;
+  font-weight: 500;
+  letter-spacing: 0.2px;
+  line-height: 1;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.Topbar-link:hover {
+  opacity: 0.85;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* Soft circular separator dot */
+.Topbar-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: rgba(255, 255, 255, 0.45);
+  margin: 0 22px;
+  flex-shrink: 0;
+}
+
+/* Seamless GPU-accelerated keyframe animation */
+@keyframes Topbar-scroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+/* Accessibility: respect reduced motion settings */
+@media (prefers-reduced-motion: reduce) {
+  .Topbar-track {
+    animation: none;
+  }
+}
+
+/* =========================================
+   Responsive Media Queries
+   ========================================= */
+
+@media (max-width: 1024px) {
+  .Topbar {
+    max-height: 40px;
+  }
+
+  .Topbar-container {
+    height: 40px;
+  }
+
+  .Topbar-link {
+    font-size: 14px;
+  }
+
+  .Topbar-dot {
+    margin: 0 18px;
+  }
+}
+
+@media (max-width: 768px) {
+  .Topbar {
+    max-height: 38px;
+  }
+
+  .Topbar-container {
+    height: 38px;
+  }
+
+  .Topbar-track {
+    animation-duration: 28s;
+  }
+
+  .Topbar-link {
+    font-size: 13.5px;
+  }
+
+  .Topbar-dot {
+    width: 5px;
+    height: 5px;
+    margin: 0 15px;
+  }
+
+  .Topbar-container::before,
+  .Topbar-container::after {
+    width: 20px;
+  }
+}
+
+@media (max-width: 480px) {
+  .Topbar {
+    max-height: 34px;
+  }
+
+  .Topbar-container {
+    height: 34px;
+  }
+
+  .Topbar-track {
+    animation-duration: 24s;
+  }
+
+  .Topbar-link {
+    font-size: 12.5px;
+  }
+
+  .Topbar-dot {
+    width: 4px;
+    height: 4px;
+    margin: 0 12px;
+  }
+
+  .Topbar-container::before,
+  .Topbar-container::after {
+    width: 14px;
+  }
+}

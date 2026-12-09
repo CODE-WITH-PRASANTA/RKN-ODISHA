@@ -1,0 +1,342 @@
+/* =========================================================
+   HomeFour Component Styles — RKN Odisha Editorial Palette
+   Crimson Red: #c81016 | Deep Charcoal: #181a1f | White: #ffffff
+   ========================================================= */
+
+.HomeFour {
+  width: 100%;
+  background-color: #ffffff;
+  color: #181a1f;
+  padding: 26px 0 54px;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.HomeFour-container {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 0 28px;
+}
+
+/* =========================================================
+   3-Column Editorial Grid
+   ========================================================= */
+
+.HomeFour-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 365px;
+  gap: 34px;
+  align-items: start;
+}
+
+/* Left & Middle Columns */
+.HomeFour-column {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.HomeFour-header {
+  margin-bottom: 14px;
+}
+
+.HomeFour-heading-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+  color: #181a1f;
+  transition: color 0.22s ease;
+}
+
+.HomeFour-heading-link:hover {
+  color: #c81016;
+}
+
+.HomeFour-heading {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: inherit;
+}
+
+.HomeFour-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.HomeFour-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 18px 4px;
+  text-decoration: none;
+  color: #181a1f;
+  border-bottom: 1px solid #eef0f3;
+  transition: background-color 0.22s ease;
+}
+
+.HomeFour-item:last-child {
+  border-bottom: none;
+}
+
+.HomeFour-item:hover {
+  background-color: #fafafa;
+}
+
+.HomeFour-item-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.HomeFour-item-title {
+  margin: 0 0 8px;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.42;
+  color: #181a1f;
+  transition: color 0.22s ease;
+}
+
+.HomeFour-item:hover .HomeFour-item-title {
+  color: #c81016;
+}
+
+.HomeFour-item-time {
+  display: block;
+  font-size: 12px;
+  color: #8c939d;
+  font-weight: 400;
+}
+
+.HomeFour-item-thumb {
+  width: 74px;
+  height: 54px;
+  border-radius: 3px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background-color: #f3f4f6;
+}
+
+.HomeFour-item-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.36s ease;
+}
+
+.HomeFour-item:hover .HomeFour-item-thumb img {
+  transform: scale(1.07);
+}
+
+/* =========================================================
+   Right Feature Card — Normal Image with Smooth Hover Zoom
+   ========================================================= */
+
+.HomeFour-right {
+  width: 100%;
+}
+
+.HomeFour-feature-card {
+  display: block;
+  text-decoration: none;
+  color: #ffffff;
+  width: 100%;
+}
+
+.HomeFour-feature-stage {
+  position: relative;
+  width: 100%;
+  height: 465px;
+  overflow: hidden;
+  background-color: #181a1f;
+  border-radius: 4px;
+}
+
+.HomeFour-feature-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transform: scale(1);
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.HomeFour-feature-card:hover .HomeFour-feature-img {
+  transform: scale(1.05);
+}
+
+.HomeFour-feature-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(17, 19, 23, 0.04) 40%,
+    rgba(17, 19, 23, 0.65) 74%,
+    rgba(17, 19, 23, 0.92) 100%
+  );
+  pointer-events: none;
+  z-index: 2;
+}
+
+.HomeFour-feature-overlay {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 26px 26px 24px;
+  z-index: 4;
+  color: #ffffff;
+}
+
+.HomeFour-feature-time {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 500;
+  color: #d1d5db;
+  margin-bottom: 8px;
+}
+
+.HomeFour-feature-title {
+  margin: 0 0 16px;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 23px;
+  font-weight: 600;
+  line-height: 1.28;
+  color: #ffffff;
+  transition: color 0.25s ease;
+}
+
+.HomeFour-feature-card:hover .HomeFour-feature-title {
+  color: #fecaca;
+}
+
+.HomeFour-feature-meta {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 12.5px;
+  color: #d1d5db;
+}
+
+.HomeFour-feature-author {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+
+.HomeFour-feature-avatar {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+}
+
+.HomeFour-feature-comments {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #e5e7eb;
+}
+
+/* =========================================================
+   Responsive Media Queries (All Devices)
+   ========================================================= */
+
+@media (max-width: 1180px) {
+  .HomeFour-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 320px;
+    gap: 24px;
+  }
+
+  .HomeFour-feature-stage {
+    height: 440px;
+  }
+
+  .HomeFour-feature-title {
+    font-size: 20px;
+  }
+}
+
+@media (max-width: 960px) {
+  .HomeFour-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+  }
+
+  .HomeFour-right {
+    grid-column: span 2;
+  }
+
+  .HomeFour-feature-stage {
+    height: 410px;
+    max-width: 540px;
+    margin: 0 auto;
+  }
+}
+
+@media (max-width: 768px) {
+  .HomeFour {
+    padding: 20px 0 42px;
+  }
+
+  .HomeFour-container {
+    padding: 0 16px;
+  }
+
+  .HomeFour-grid {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+
+  .HomeFour-right {
+    grid-column: span 1;
+  }
+
+  .HomeFour-feature-stage {
+    height: 360px;
+    max-width: 100%;
+  }
+
+  .HomeFour-feature-overlay {
+    padding: 20px 20px 18px;
+  }
+
+  .HomeFour-feature-title {
+    font-size: 20px;
+  }
+
+  .HomeFour-item {
+    padding: 15px 2px;
+    gap: 14px;
+  }
+
+  .HomeFour-item-title {
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 480px) {
+  .HomeFour-feature-stage {
+    height: 320px;
+  }
+
+  .HomeFour-item-thumb {
+    width: 66px;
+    height: 48px;
+  }
+
+  .HomeFour-item-title {
+    font-size: 14.5px;
+  }
+
+  .HomeFour-feature-title {
+    font-size: 18px;
+  }
+}

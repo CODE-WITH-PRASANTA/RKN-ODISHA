@@ -1,0 +1,453 @@
+/* =========================================================
+   HomeTwo Component Styles — RKN Odisha Editorial Palette
+   Crimson Red: #c81016 | Deep Charcoal: #181a1f | White: #ffffff
+   ========================================================= */
+
+.HomeTwo {
+  width: 100%;
+  background-color: #ffffff;
+  color: #181a1f;
+  padding: 28px 0 52px;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.HomeTwo-container {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 0 28px;
+}
+
+/* =========================================================
+   3-Column Editorial Grid
+   ========================================================= */
+
+.HomeTwo-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 365px minmax(0, 1fr);
+  gap: 34px;
+  align-items: start;
+}
+
+/* Left & Right Section Columns */
+.HomeTwo-column {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.HomeTwo-header {
+  margin-bottom: 14px;
+}
+
+.HomeTwo-heading-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+  color: #181a1f;
+  transition: color 0.22s ease;
+}
+
+.HomeTwo-heading-link:hover {
+  color: #c81016;
+}
+
+.HomeTwo-heading {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: inherit;
+}
+
+.HomeTwo-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.HomeTwo-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 18px 4px;
+  text-decoration: none;
+  color: #181a1f;
+  border-bottom: 1px solid #eef0f3;
+  transition: background-color 0.22s ease, transform 0.22s ease;
+}
+
+.HomeTwo-item:last-child {
+  border-bottom: none;
+}
+
+.HomeTwo-item:hover {
+  background-color: #fafafa;
+}
+
+.HomeTwo-item-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.HomeTwo-item-title {
+  margin: 0 0 8px;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.42;
+  color: #181a1f;
+  transition: color 0.22s ease;
+}
+
+.HomeTwo-item:hover .HomeTwo-item-title {
+  color: #c81016;
+}
+
+.HomeTwo-item-time {
+  display: block;
+  font-size: 12px;
+  color: #8c939d;
+  font-weight: 400;
+}
+
+.HomeTwo-item-thumb {
+  width: 74px;
+  height: 54px;
+  border-radius: 3px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background-color: #f3f4f6;
+}
+
+.HomeTwo-item-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.36s ease;
+}
+
+.HomeTwo-item:hover .HomeTwo-item-thumb img {
+  transform: scale(1.07);
+}
+
+/* =========================================================
+   Center Tall Feature Card + Blooming Flower Frame Hover
+   ========================================================= */
+
+.HomeTwo-center {
+  width: 100%;
+}
+
+.HomeTwo-feature-card {
+  display: block;
+  text-decoration: none;
+  color: #ffffff;
+  width: 100%;
+}
+
+.HomeTwo-flower-stage {
+  position: relative;
+  width: 100%;
+  height: 470px;
+  border-radius: 8px;
+  overflow: hidden;
+  background-color: #181a1f;
+  box-shadow: 0 14px 32px rgba(24, 26, 31, 0.14);
+}
+
+/* Media Container */
+.HomeTwo-feature-media {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.HomeTwo-feature-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+              filter 0.55s ease;
+}
+
+/* Blooming Flower Petals Around Edges on Hover */
+.HomeTwo-petal {
+  position: absolute;
+  width: 118px;
+  height: 118px;
+  border: 2px solid rgba(255, 255, 255, 0.72);
+  background: radial-gradient(
+    circle at center,
+    rgba(200, 16, 22, 0.26) 0%,
+    rgba(255, 255, 255, 0.08) 70%,
+    transparent 100%
+  );
+  pointer-events: none;
+  z-index: 4;
+  opacity: 0;
+  transform: scale(0.25) rotate(0deg);
+  transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Top-Left Petal */
+.HomeTwo-petal-tl {
+  top: -36px;
+  left: -36px;
+  border-radius: 12px 95% 24px 95%;
+  transform-origin: top left;
+}
+
+/* Top-Right Petal */
+.HomeTwo-petal-tr {
+  top: -36px;
+  right: -36px;
+  border-radius: 95% 12px 95% 24px;
+  transform-origin: top right;
+}
+
+/* Bottom-Left Petal */
+.HomeTwo-petal-bl {
+  bottom: -36px;
+  left: -36px;
+  border-radius: 95% 24px 95% 12px;
+  transform-origin: bottom left;
+}
+
+/* Bottom-Right Petal */
+.HomeTwo-petal-br {
+  bottom: -36px;
+  right: -36px;
+  border-radius: 24px 95% 12px 95%;
+  transform-origin: bottom right;
+}
+
+/* Inner Floral Frame Ring */
+.HomeTwo-flower-ring {
+  position: absolute;
+  inset: 14px;
+  border-radius: 28px 6px 28px 6px;
+  border: 1.5px solid rgba(255, 255, 255, 0);
+  pointer-events: none;
+  z-index: 4;
+  transform: scale(0.92);
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 0.45s ease,
+              border-radius 0.55s ease;
+}
+
+/* Hover Trigger: Flower Frame Blooms Open */
+.HomeTwo-feature-card:hover .HomeTwo-feature-img {
+  transform: scale(1.06);
+  filter: contrast(1.04) saturate(1.08);
+}
+
+.HomeTwo-feature-card:hover .HomeTwo-petal-tl {
+  opacity: 1;
+  transform: scale(1.12) rotate(12deg);
+}
+
+.HomeTwo-feature-card:hover .HomeTwo-petal-tr {
+  opacity: 1;
+  transform: scale(1.12) rotate(-12deg);
+}
+
+.HomeTwo-feature-card:hover .HomeTwo-petal-bl {
+  opacity: 1;
+  transform: scale(1.12) rotate(-12deg);
+}
+
+.HomeTwo-feature-card:hover .HomeTwo-petal-br {
+  opacity: 1;
+  transform: scale(1.12) rotate(12deg);
+}
+
+.HomeTwo-feature-card:hover .HomeTwo-flower-ring {
+  opacity: 1;
+  transform: scale(1);
+  border-color: rgba(255, 255, 255, 0.52);
+  border-radius: 6px 36px 6px 36px;
+}
+
+/* Bottom Gradient Scrim & Text Overlay */
+.HomeTwo-feature-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(17, 19, 23, 0.04) 38%,
+    rgba(17, 19, 23, 0.65) 72%,
+    rgba(17, 19, 23, 0.92) 100%
+  );
+  pointer-events: none;
+  z-index: 2;
+}
+
+.HomeTwo-feature-overlay {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 26px 26px 24px;
+  z-index: 5;
+  color: #ffffff;
+}
+
+.HomeTwo-feature-time {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 500;
+  color: #d1d5db;
+  margin-bottom: 8px;
+}
+
+.HomeTwo-feature-title {
+  margin: 0 0 16px;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.28;
+  color: #ffffff;
+  transition: color 0.25s ease;
+}
+
+.HomeTwo-feature-card:hover .HomeTwo-feature-title {
+  color: #fecaca;
+}
+
+.HomeTwo-feature-meta {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 12.5px;
+  color: #d1d5db;
+}
+
+.HomeTwo-feature-author {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+
+.HomeTwo-feature-avatar {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+}
+
+.HomeTwo-feature-comments {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #e5e7eb;
+}
+
+/* =========================================================
+   Responsive Media Queries (All Devices)
+   ========================================================= */
+
+@media (max-width: 1180px) {
+  .HomeTwo-grid {
+    grid-template-columns: minmax(0, 1fr) 320px minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .HomeTwo-flower-stage {
+    height: 440px;
+  }
+
+  .HomeTwo-feature-title {
+    font-size: 21px;
+  }
+}
+
+@media (max-width: 960px) {
+  .HomeTwo-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+  }
+
+  .HomeTwo-center {
+    grid-column: span 2;
+    order: -1;
+  }
+
+  .HomeTwo-flower-stage {
+    height: 410px;
+    max-width: 540px;
+    margin: 0 auto;
+  }
+}
+
+@media (max-width: 768px) {
+  .HomeTwo {
+    padding: 20px 0 40px;
+  }
+
+  .HomeTwo-container {
+    padding: 0 16px;
+  }
+
+  .HomeTwo-grid {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+
+  .HomeTwo-center {
+    grid-column: span 1;
+  }
+
+  .HomeTwo-flower-stage {
+    height: 360px;
+    max-width: 100%;
+  }
+
+  .HomeTwo-feature-overlay {
+    padding: 20px 20px 18px;
+  }
+
+  .HomeTwo-feature-title {
+    font-size: 20px;
+  }
+
+  .HomeTwo-item {
+    padding: 15px 2px;
+    gap: 14px;
+  }
+
+  .HomeTwo-item-title {
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 480px) {
+  .HomeTwo-flower-stage {
+    height: 320px;
+  }
+
+  .HomeTwo-petal {
+    width: 88px;
+    height: 88px;
+  }
+
+  .HomeTwo-item-thumb {
+    width: 66px;
+    height: 48px;
+  }
+
+  .HomeTwo-item-title {
+    font-size: 14.5px;
+  }
+
+  .HomeTwo-feature-title {
+    font-size: 18px;
+  }
+}

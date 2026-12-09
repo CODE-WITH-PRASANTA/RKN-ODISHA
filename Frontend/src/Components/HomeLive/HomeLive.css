@@ -1,0 +1,457 @@
+/* =========================================================
+   HomeLive Component Styles — RKN Odisha Dark Broadcast Theme
+   Crimson Red: #c81016 | Dark Canvas: #141518 | Card Dark: #23252a
+   ========================================================= */
+
+.HomeLive {
+  width: 100%;
+  background-color: #141518;
+  color: #ffffff;
+  padding: 42px 0 56px;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.HomeLive-container {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 0 28px;
+}
+
+/* =========================================================
+   LIVE NOW Header
+   ========================================================= */
+
+.HomeLive-header {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.HomeLive-pulse-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background-color: #c81016;
+  box-shadow: 0 0 0 0 rgba(200, 16, 22, 0.65);
+  animation: HomeLive-pulse 1.8s infinite;
+}
+
+@keyframes HomeLive-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(200, 16, 22, 0.65);
+  }
+  70% {
+    box-shadow: 0 0 0 7px rgba(200, 16, 22, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(200, 16, 22, 0);
+  }
+}
+
+.HomeLive-heading {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ffffff;
+}
+
+/* =========================================================
+   Main Split Grid (Left Main Player + Right Playlist)
+   ========================================================= */
+
+.HomeLive-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 315px;
+  gap: 24px;
+  align-items: stretch;
+}
+
+.HomeLive-stage-wrap {
+  width: 100%;
+  min-width: 0;
+}
+
+.HomeLive-stage {
+  position: relative;
+  width: 100%;
+  height: 515px;
+  border-radius: 6px;
+  overflow: hidden;
+  background-color: #0b0c0e;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+}
+
+.HomeLive-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.HomeLive-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(10, 11, 14, 0.1) 0%,
+    rgba(10, 11, 14, 0.25) 52%,
+    rgba(10, 11, 14, 0.9) 100%
+  );
+  pointer-events: none;
+  z-index: 2;
+}
+
+.HomeLive-mute-btn {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background-color: rgba(20, 21, 24, 0.72);
+  backdrop-filter: blur(6px);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.HomeLive-mute-btn:hover {
+  background-color: #c81016;
+  border-color: #c81016;
+}
+
+.HomeLive-overlay {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 42px;
+  padding: 24px 32px 14px;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.HomeLive-title {
+  margin: 0 0 14px;
+  max-width: 680px;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.24;
+  color: #ffffff;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
+}
+
+.HomeLive-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  pointer-events: auto;
+}
+
+.HomeLive-meta-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 12.5px;
+  color: #d1d5db;
+}
+
+.HomeLive-author {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.HomeLive-avatar {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+}
+
+.HomeLive-time {
+  color: #9ca3af;
+}
+
+.HomeLive-comments {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #d1d5db;
+}
+
+.HomeLive-dots {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.HomeLive-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: none;
+  padding: 0;
+  background-color: rgba(255, 255, 255, 0.35);
+  cursor: pointer;
+  transition: width 0.25s ease, background-color 0.25s ease, border-radius 0.25s ease;
+}
+
+.HomeLive-dot.is-active {
+  width: 18px;
+  border-radius: 999px;
+  background-color: #ffffff;
+}
+
+/* =========================================================
+   Right Playlist Rail (Simple Running Video Thumbnails)
+   ========================================================= */
+
+.HomeLive-playlist {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  height: 515px;
+}
+
+.HomeLive-nav-btn {
+  width: 100%;
+  height: 34px;
+  border: none;
+  border-radius: 5px;
+  background-color: #c81016;
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.2s ease, transform 0.18s ease;
+}
+
+.HomeLive-nav-btn:hover {
+  background-color: #e11d24;
+}
+
+.HomeLive-nav-btn:active {
+  transform: scale(0.99);
+}
+
+.HomeLive-list {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.HomeLive-list::-webkit-scrollbar {
+  display: none;
+}
+
+.HomeLive-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 10px;
+  border-radius: 6px;
+  background-color: #23252a;
+  border: 1px solid transparent;
+  color: #ffffff;
+  text-align: left;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.22s ease, border-color 0.22s ease;
+}
+
+.HomeLive-item:hover {
+  background-color: #2c2f36;
+}
+
+.HomeLive-item.is-active {
+  background-color: #2f323a;
+  border-color: rgba(200, 16, 22, 0.75);
+}
+
+/* Clean normal thumbnail video with simple smooth zoom on hover */
+.HomeLive-thumb-stage {
+  position: relative;
+  width: 84px;
+  height: 56px;
+  border-radius: 4px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background-color: #0f1013;
+}
+
+.HomeLive-thumb-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transform: scale(1);
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.HomeLive-item:hover .HomeLive-thumb-video {
+  transform: scale(1.06);
+}
+
+.HomeLive-play-badge {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.92);
+  background-color: rgba(0, 0, 0, 0.22);
+  pointer-events: none;
+}
+
+.HomeLive-item-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.HomeLive-item-title {
+  margin: 0 0 4px;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: #f3f4f6;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  transition: color 0.2s ease;
+}
+
+.HomeLive-item:hover .HomeLive-item-title,
+.HomeLive-item.is-active .HomeLive-item-title {
+  color: #ffffff;
+}
+
+.HomeLive-item-sub {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: #fca5a5;
+}
+
+/* =========================================================
+   Responsive Media Queries (All Devices)
+   ========================================================= */
+
+@media (max-width: 1120px) {
+  .HomeLive-grid {
+    grid-template-columns: minmax(0, 1fr) 280px;
+    gap: 20px;
+  }
+
+  .HomeLive-stage,
+  .HomeLive-playlist {
+    height: 465px;
+  }
+
+  .HomeLive-title {
+    font-size: 27px;
+  }
+}
+
+@media (max-width: 900px) {
+  .HomeLive-grid {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+
+  .HomeLive-stage {
+    height: 410px;
+  }
+
+  .HomeLive-playlist {
+    height: auto;
+  }
+
+  .HomeLive-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    max-height: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .HomeLive {
+    padding: 32px 0 44px;
+  }
+
+  .HomeLive-container {
+    padding: 0 16px;
+  }
+
+  .HomeLive-stage {
+    height: 340px;
+  }
+
+  .HomeLive-overlay {
+    padding: 18px 20px 10px;
+    bottom: 38px;
+  }
+
+  .HomeLive-title {
+    font-size: 21px;
+    margin-bottom: 10px;
+  }
+
+  .HomeLive-list {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .HomeLive-stage {
+    height: 270px;
+  }
+
+  .HomeLive-mute-btn {
+    top: 12px;
+    right: 12px;
+    padding: 5px 10px;
+    font-size: 11px;
+  }
+
+  .HomeLive-overlay {
+    padding: 14px 14px 8px;
+  }
+
+  .HomeLive-title {
+    font-size: 17px;
+  }
+
+  .HomeLive-meta-left {
+    gap: 10px;
+    font-size: 11.5px;
+  }
+
+  .HomeLive-thumb-stage {
+    width: 74px;
+    height: 50px;
+  }
+}
