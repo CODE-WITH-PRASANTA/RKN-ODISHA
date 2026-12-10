@@ -170,8 +170,7 @@
 }
 
 /* =========================================================
-   Mega Dropdown Panels — Contained Inset Box (Image 3 Match)
-   Left & right inset margins instead of 100% edge-to-edge
+   Mega Dropdown Panels — Contained Inset Box
    ========================================================= */
 
 .Navbar-dropdown {
@@ -605,6 +604,7 @@
   background: transparent;
   border: none;
   color: #181a1f;
+  text-decoration: none;
   cursor: pointer;
   transition: color 0.2s ease, background-color 0.2s ease;
   flex-shrink: 0;
@@ -681,7 +681,7 @@
 }
 
 /* =========================================================
-   Slide-In Left Drawer Sidebar
+   Slide-In Left Drawer Sidebar — Premium Smooth Accordions
    ========================================================= */
 
 .Navbar-overlay {
@@ -714,32 +714,50 @@
   box-shadow: 12px 0 40px rgba(24, 26, 31, 0.2);
   display: flex;
   flex-direction: column;
-  padding: 22px 24px 32px;
+  padding: 0 24px 36px;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #d1d5db transparent;
   transform: translateX(-100%);
   transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
   z-index: 1300;
+}
+
+.Navbar-sidebar::-webkit-scrollbar {
+  width: 5px;
+}
+
+.Navbar-sidebar::-webkit-scrollbar-thumb {
+  background-color: #d1d5db;
+  border-radius: 999px;
 }
 
 .Navbar-sidebar.is-open {
   transform: translateX(0);
 }
 
+/* Sticky Top Logo Bar inside Sidebar */
 .Navbar-sidebar-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background-color: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 22px;
-  padding-bottom: 14px;
+  padding: 20px 0 14px;
+  margin-bottom: 18px;
   border-bottom: 1px solid #f0f1f3;
 }
 
 .Navbar-sidebar-logo {
-  height: 62px;
+  height: 54px;
   width: auto;
-  max-width: 240px;
+  max-width: 220px;
   object-fit: contain;
+  display: block;
 }
 
 .Navbar-sidebar-close {
@@ -754,7 +772,7 @@
   color: #181a1f;
   cursor: pointer;
   flex-shrink: 0;
-  transition: background-color 0.2s ease, color 0.2s ease, transform 0.25s ease;
+  transition: background-color 0.22s ease, color 0.22s ease, border-color 0.22s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .Navbar-sidebar-close:hover {
@@ -769,15 +787,19 @@
   align-items: center;
   gap: 10px;
   border: 1px solid #e5e7eb;
-  border-radius: 6px;
+  background-color: #fafafa;
+  border-radius: 8px;
   padding: 0 14px;
   height: 44px;
-  margin-bottom: 24px;
-  transition: border-color 0.2s ease;
+  margin-bottom: 20px;
+  flex-shrink: 0;
+  transition: border-color 0.22s ease, background-color 0.22s ease, box-shadow 0.22s ease;
 }
 
 .Navbar-sidebar-search:focus-within {
   border-color: #c81016;
+  background-color: #ffffff;
+  box-shadow: 0 0 0 3px rgba(200, 16, 22, 0.08);
 }
 
 .Navbar-sidebar-search-icon {
@@ -797,9 +819,18 @@
 .Navbar-sidebar-nav {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding-bottom: 20px;
+  gap: 2px;
+  padding-bottom: 18px;
   border-bottom: 1px solid #f0f1f3;
+}
+
+.Navbar-sidebar-group {
+  border-radius: 8px;
+  transition: background-color 0.25s ease;
+}
+
+.Navbar-sidebar-group.is-open {
+  background-color: rgba(200, 16, 22, 0.025);
 }
 
 .Navbar-sidebar-item {
@@ -807,7 +838,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 11px 4px;
+  padding: 11px 8px;
+  border-radius: 8px;
   background: transparent;
   border: none;
   text-decoration: none;
@@ -815,16 +847,24 @@
   font-weight: 600;
   color: #181a1f;
   cursor: pointer;
-  transition: color 0.2s ease;
+  transition: color 0.22s ease, background-color 0.22s ease, padding-left 0.22s ease;
 }
 
-.Navbar-sidebar-item:hover {
+.Navbar-sidebar-item:hover,
+.Navbar-sidebar-item.is-active {
   color: #c81016;
+  background-color: rgba(200, 16, 22, 0.04);
+}
+
+.Navbar-sidebar-live-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .Navbar-sidebar-arrow {
   color: #6b7280;
-  transition: transform 0.25s ease, color 0.2s ease;
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), color 0.22s ease;
 }
 
 .Navbar-sidebar-arrow.is-expanded {
@@ -832,33 +872,65 @@
   color: #c81016;
 }
 
+/* Smooth CSS Grid Accordion Wrapper */
+.Navbar-sidebar-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 0.28s ease;
+}
+
+.Navbar-sidebar-collapse.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.Navbar-sidebar-collapse-inner {
+  overflow: hidden;
+}
+
 .Navbar-sidebar-sublist {
   list-style: none;
-  margin: 0 0 8px;
+  margin: 2px 0 10px 10px;
   padding: 4px 0 4px 14px;
   border-left: 2px solid #c81016;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
+}
+
+.Navbar-sidebar-sublist li {
+  transform: translateY(-4px);
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.Navbar-sidebar-collapse.is-open .Navbar-sidebar-sublist li {
+  transform: translateY(0);
 }
 
 .Navbar-sidebar-sublist a {
+  display: block;
+  padding: 3px 4px;
   text-decoration: none;
   font-size: 14px;
   font-weight: 500;
   color: #4b5563;
-  transition: color 0.2s ease;
+  border-radius: 4px;
+  transition: color 0.2s ease, transform 0.2s ease, background-color 0.2s ease;
 }
 
 .Navbar-sidebar-sublist a:hover {
   color: #c81016;
+  background-color: rgba(200, 16, 22, 0.05);
+  transform: translateX(4px);
 }
 
 .Navbar-sidebar-auth {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 22px 4px;
+  gap: 10px;
+  padding: 20px 8px;
 }
 
 .Navbar-sidebar-auth-link {
@@ -866,18 +938,20 @@
   font-size: 15px;
   font-weight: 600;
   color: #181a1f;
-  transition: color 0.2s ease;
+  padding: 4px 0;
+  transition: color 0.2s ease, transform 0.2s ease;
 }
 
 .Navbar-sidebar-auth-link:hover {
   color: #c81016;
+  transform: translateX(3px);
 }
 
 .Navbar-sidebar-socials {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 8px 4px 0;
+  gap: 18px;
+  padding: 6px 8px 0;
 }
 
 .Navbar-sidebar-social {
@@ -894,7 +968,7 @@
 }
 
 /* =========================================================
-   Responsive Media Queries (Matching Reference Mobile Layout)
+   Responsive Media Queries
    ========================================================= */
 
 @media (max-width: 1180px) {
@@ -964,7 +1038,7 @@
   }
 }
 
-/* Mobile & Tablet Compact Header (Matches Image 1 Referral) */
+/* Mobile & Tablet Compact Header */
 @media (max-width: 768px) {
   .Navbar-top {
     display: none;

@@ -7,10 +7,11 @@ import Navbar from "./Components/Navbar/Navbar.jsx";
 import Footer from "./Components/Footer/Footer.jsx";
 
 import Home from "./Pages/Home/Home.jsx";
-
-import "./App.css";
 import Startegy from "./Components/Startegy/Startegy.jsx";
 import Article from "./Pages/Article/Article.jsx";
+import AccountLogin from "./Components/AccountLogin/AccountLogin.jsx";
+
+import "./App.css";
 
 function App() {
   return (
@@ -20,9 +21,13 @@ function App() {
 
       <Routes>
         <Route path="/" element={<Home />} />
-        <Route path="/startegy" element={<Startegy/>} />
-        <Route path="/article" element={<Article/>} />
-      
+        <Route path="/startegy" element={<Startegy />} />
+
+        {/* All Category Pages */}
+        <Route path="/article/:category" element={<Article />} />
+
+        <Route path="/account" element={<AccountLogin />} />
+
       </Routes>
 
       <Footer />
