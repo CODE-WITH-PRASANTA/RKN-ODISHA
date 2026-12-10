@@ -1,0 +1,472 @@
+/* =========================================================
+   ArticleThree Component Styles — RKN Odisha Editorial Footer
+   Crimson Red: #c81016 | Deep Charcoal: #181a1f | White: #ffffff
+   ========================================================= */
+
+.ArticleThree {
+  width: 100%;
+  background-color: #ffffff;
+  color: #181a1f;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    sans-serif;
+  box-sizing: border-box;
+  position: relative;
+}
+
+.ArticleThree *,
+.ArticleThree *::before,
+.ArticleThree *::after {
+  box-sizing: border-box;
+}
+
+.ArticleThree.is-tinted .ArticleThree-section {
+  background-color: #fafafa;
+}
+
+.ArticleThree-section {
+  width: 100%;
+  background-color: #ffffff;
+  padding: 56px 0;
+  transition: background-color 0.25s ease;
+}
+
+.ArticleThree-author-section {
+  padding-top: 28px;
+  padding-bottom: 44px;
+}
+
+.ArticleThree-related-section {
+  padding-top: 32px;
+  padding-bottom: 84px;
+}
+
+.ArticleThree-container {
+  max-width: 1380px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 0 36px;
+}
+
+/* =========================================================
+   Author Card
+   ========================================================= */
+
+.ArticleThree-author-card {
+  max-width: 980px;
+  margin: 0 auto;
+  background-color: #f3f4f6;
+  border: 1px solid #eceef2;
+  border-radius: 16px;
+  padding: 28px 34px;
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  box-shadow: 0 8px 24px rgba(24, 26, 31, 0.04);
+}
+
+.ArticleThree-author-avatar {
+  width: 124px;
+  height: 152px;
+  object-fit: cover;
+  border-radius: 12px;
+  flex-shrink: 0;
+  box-shadow: 0 8px 20px rgba(24, 26, 31, 0.1);
+}
+
+.ArticleThree-author-content {
+  min-width: 0;
+  flex: 1;
+}
+
+.ArticleThree-author-name {
+  margin: 0 0 8px;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: #181a1f;
+}
+
+.ArticleThree-author-bio {
+  margin: 0 0 14px;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: #4b5563;
+  max-width: 560px;
+}
+
+.ArticleThree-author-socials {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ArticleThree-social-link {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #374151;
+  background-color: #ffffff;
+  border: 1px solid #e5e7eb;
+  text-decoration: none;
+  transition: background-color 0.2s ease, color 0.2s ease,
+    border-color 0.2s ease, transform 0.2s ease;
+}
+
+.ArticleThree-social-link:hover {
+  background-color: #c81016;
+  border-color: #c81016;
+  color: #ffffff;
+  transform: translateY(-2px);
+}
+
+/* =========================================================
+   Divider & Previous / Next Article Row
+   ========================================================= */
+
+.ArticleThree-divider {
+  border: 0;
+  border-top: 1px solid #e5e7eb;
+  margin: 48px 0 36px;
+}
+
+.ArticleThree-prevnext {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 40px;
+  align-items: center;
+}
+
+.ArticleThree-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  text-decoration: none;
+  color: inherit;
+  padding: 12px;
+  border-radius: 14px;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.ArticleThree-nav-item:hover {
+  background-color: #fafafa;
+}
+
+.ArticleThree-nav-prev:hover {
+  transform: translateX(-3px);
+}
+
+.ArticleThree-nav-next {
+  justify-content: flex-end;
+  text-align: right;
+}
+
+.ArticleThree-nav-next:hover {
+  transform: translateX(3px);
+}
+
+.ArticleThree-nav-thumb {
+  width: 72px;
+  height: 72px;
+  border-radius: 10px;
+  object-fit: cover;
+  flex-shrink: 0;
+  box-shadow: 0 6px 16px rgba(24, 26, 31, 0.08);
+}
+
+.ArticleThree-nav-text {
+  min-width: 0;
+}
+
+.ArticleThree-nav-label {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #9ca3af;
+  margin-bottom: 4px;
+}
+
+.ArticleThree-nav-title {
+  margin: 0;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.32;
+  color: #181a1f;
+  transition: color 0.2s ease;
+}
+
+.ArticleThree-nav-item:hover .ArticleThree-nav-title {
+  color: #c81016;
+}
+
+/* =========================================================
+   Related to This Topic (4-Card Grid)
+   ========================================================= */
+
+.ArticleThree-related-heading {
+  margin: 0 0 28px;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 1.25;
+  color: #181a1f;
+}
+
+.ArticleThree-related-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.ArticleThree-card {
+  min-width: 0;
+}
+
+.ArticleThree-card-link {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+}
+
+.ArticleThree-card-img-wrap {
+  width: 100%;
+  aspect-ratio: 4 / 2.75;
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 14px;
+  background-color: #f3f4f6;
+  box-shadow: 0 8px 22px rgba(24, 26, 31, 0.06);
+}
+
+.ArticleThree-card-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.35s ease;
+}
+
+.ArticleThree-card-link:hover .ArticleThree-card-img {
+  transform: scale(1.04);
+}
+
+.ArticleThree-card-title {
+  margin: 0 0 8px;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: #181a1f;
+  transition: color 0.2s ease;
+}
+
+.ArticleThree-card-link:hover .ArticleThree-card-title {
+  color: #c81016;
+}
+
+.ArticleThree-card-date {
+  display: block;
+  font-size: 12px;
+  color: #9ca3af;
+}
+
+/* =========================================================
+   Comments Box & Form
+   ========================================================= */
+
+.ArticleThree-comments-wrap {
+  margin-top: 44px;
+}
+
+.ArticleThree-comment-cta {
+  width: 100%;
+  padding: 20px 24px;
+  border-radius: 12px;
+  border: 1px solid #eceef2;
+  background-color: #f5f6f8;
+  color: #181a1f;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.ArticleThree-comment-cta:hover {
+  background-color: #ffffff;
+  border-color: #c81016;
+  color: #c81016;
+}
+
+.ArticleThree-comments-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.ArticleThree-comment-item {
+  background-color: #fafafa;
+  border: 1px solid #eceef2;
+  border-left: 3px solid #c81016;
+  border-radius: 10px;
+  padding: 14px 18px;
+}
+
+.ArticleThree-comment-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+
+.ArticleThree-comment-meta span {
+  font-size: 12px;
+  color: #6b7280;
+}
+
+.ArticleThree-comment-body {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #374151;
+}
+
+.ArticleThree-comment-form {
+  background-color: #fafafa;
+  border: 1px solid #eceef2;
+  border-radius: 14px;
+  padding: 24px;
+}
+
+.ArticleThree-form-title {
+  margin: 0 0 14px;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 19px;
+  font-weight: 500;
+  color: #181a1f;
+}
+
+.ArticleThree-form-row {
+  margin-bottom: 12px;
+}
+
+.ArticleThree-input,
+.ArticleThree-textarea {
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 10px;
+  border: 1px solid #d1d5db;
+  background-color: #ffffff;
+  color: #181a1f;
+  font-family: inherit;
+  font-size: 14px;
+  transition: border-color 0.2s ease;
+}
+
+.ArticleThree-input:focus,
+.ArticleThree-textarea:focus {
+  outline: none;
+  border-color: #c81016;
+}
+
+.ArticleThree-textarea {
+  resize: vertical;
+  margin-bottom: 14px;
+}
+
+.ArticleThree-form-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ArticleThree-submit-btn {
+  padding: 10px 20px;
+  border-radius: 8px;
+  border: 0;
+  background-color: #c81016;
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.ArticleThree-submit-btn:hover {
+  background-color: #a50c11;
+  transform: translateY(-1px);
+}
+
+.ArticleThree-cancel-btn {
+  padding: 10px 18px;
+  border-radius: 8px;
+  border: 1px solid #d1d5db;
+  background-color: #ffffff;
+  color: #374151;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* =========================================================
+   Responsive Media Queries
+   ========================================================= */
+
+@media (max-width: 1080px) {
+  .ArticleThree-related-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .ArticleThree-container {
+    padding: 0 20px;
+  }
+
+  .ArticleThree-author-card {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 22px;
+    gap: 18px;
+  }
+
+  .ArticleThree-author-avatar {
+    width: 100%;
+    max-width: 220px;
+    height: 180px;
+  }
+
+  .ArticleThree-prevnext {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .ArticleThree-nav-next {
+    justify-content: flex-start;
+    text-align: left;
+    flex-direction: row-reverse;
+  }
+}
+
+@media (max-width: 540px) {
+  .ArticleThree-related-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ArticleThree-related-heading {
+    font-size: 22px;
+  }
+
+  .ArticleThree-nav-title {
+    font-size: 16px;
+  }
+}

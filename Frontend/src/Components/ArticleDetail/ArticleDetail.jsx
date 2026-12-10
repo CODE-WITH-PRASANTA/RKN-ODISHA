@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import './ArticleDetail.css';
 
 import featureImg from '../../assets/newsletter.webp';
@@ -22,6 +22,40 @@ const ChevronRightSmallIcon = () => (
     strokeLinejoin="round"
   >
     <polyline points="9 18 15 12 9 6" />
+  </svg>
+);
+
+const ClockIcon = () => (
+  <svg
+    width="14"
+    height="14"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <circle cx="12" cy="12" r="10" />
+    <polyline points="12 6 12 12 16 14" />
+  </svg>
+);
+
+const CalendarIcon = () => (
+  <svg
+    width="14"
+    height="14"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+    <line x1="16" y1="2" x2="16" y2="6" />
+    <line x1="8" y1="2" x2="8" y2="6" />
+    <line x1="3" y1="10" x2="21" y2="10" />
   </svg>
 );
 
@@ -81,14 +115,71 @@ const LinkIcon = () => (
   </svg>
 );
 
+const ArrowUpRightIcon = () => (
+  <svg
+    width="15"
+    height="15"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2.2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <line x1="7" y1="17" x2="17" y2="7" />
+    <polyline points="7 7 17 7 17 17" />
+  </svg>
+);
+
 const ArticleDetail = () => {
   const [copiedLink, setCopiedLink] = useState(false);
+  const [scrollProgress, setScrollProgress] = useState(0);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      const scrollTop = window.scrollY;
+      const docHeight =
+        document.documentElement.scrollHeight -
+        document.documentElement.clientHeight;
+      if (docHeight > 0) {
+        const progress = Math.min(100, Math.max(0, (scrollTop / docHeight) * 100));
+        setScrollProgress(progress);
+      }
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
   const tagsList = [
     { label: 'Food', href: '#tag-food' },
     { label: 'Life Style', href: '#tag-lifestyle' },
     { label: 'Tech', href: '#tag-tech' },
     { label: 'Travel', href: '#tag-travel' },
+  ];
+
+  const relatedStories = [
+    {
+      id: 1,
+      category: 'Culinary',
+      title: 'Coastal Spice Routes & Modern Odisha Kitchens',
+      readTime: '4 Min Read',
+      image: post1,
+    },
+    {
+      id: 2,
+      category: 'Culture',
+      title: 'How Weekend Night Markets Are Reshaping City Hangouts',
+      readTime: '6 Min Read',
+      image: post2,
+    },
+    {
+      id: 3,
+      category: 'Lifestyle',
+      title: 'Artisanal Coffee & Slow Mornings Across Bhubaneswar',
+      readTime: '5 Min Read',
+      image: post3,
+    },
   ];
 
   const handleTagClick = (e) => {
@@ -105,42 +196,42 @@ const ArticleDetail = () => {
     setTimeout(() => setCopiedLink(false), 2200);
   };
 
-  const renderTopShareButtons = () => (
+  const renderShareButtons = () => (
     <div className="ArticleDetail-share-row" aria-label="Share this article">
       <a
         href="#share-facebook"
         className="ArticleDetail-share-btn"
         aria-label="Share on Facebook"
       >
-        <FacebookIcon/>
+        <FacebookIcon />
       </a>
       <a
         href="#share-x"
         className="ArticleDetail-share-btn"
         aria-label="Share on X"
       >
-        <XSocialIcon/>
+        <XSocialIcon />
       </a>
       <a
         href="#share-linkedin"
         className="ArticleDetail-share-btn"
         aria-label="Share on LinkedIn"
       >
-        <LinkedInIcon/>
+        <LinkedInIcon />
       </a>
       <a
         href="#share-pinterest"
         className="ArticleDetail-share-btn"
         aria-label="Share on Pinterest"
       >
-        <PinterestIcon/>
+        <PinterestIcon />
       </a>
       <a
         href="mailto:desk@rknodisha.com"
         className="ArticleDetail-share-btn"
         aria-label="Share via Email"
       >
-        <MailIcon/>
+        <MailIcon />
       </a>
       <button
         type="button"
@@ -149,53 +240,22 @@ const ArticleDetail = () => {
         aria-label="Copy article link"
         title={copiedLink ? 'Link copied!' : 'Copy link'}
       >
-        <LinkIcon/>
+        <LinkIcon />
       </button>
-    </div>
-  );
-
-  const renderBottomShareButtons = () => (
-    <div className="ArticleDetail-bottom-share">
-      <span className="ArticleDetail-bottom-share-label">
-        {copiedLink ? 'Link Copied:' : 'Share:'}
-      </span>
-      <div className="ArticleDetail-bottom-share-icons">
-        <a
-          href="#share-facebook"
-          className="ArticleDetail-bottom-share-btn"
-          aria-label="Share on Facebook"
-        >
-          <FacebookIcon/>
-        </a>
-        <a
-          href="#share-x"
-          className="ArticleDetail-bottom-share-btn"
-          aria-label="Share on X"
-        >
-          <XSocialIcon/>
-        </a>
-        <a
-          href="#share-mail"
-          onClick={handleCopyLink}
-          className="ArticleDetail-bottom-share-btn"
-          aria-label="Share or Copy Link"
-        >
-          <MailIcon/>
-        </a>
-        <button
-          type="button"
-          onClick={handleCopyLink}
-          className={`ArticleDetail-bottom-share-btn ${copiedLink ? 'is-copied' : ''}`}
-          aria-label="Copy URL"
-        >
-          <LinkIcon/>
-        </button>
-      </div>
+      {copiedLink && <span className="ArticleDetail-copied-pill">Copied!</span>}
     </div>
   );
 
   return (
     <article className="ArticleDetail" aria-label="Article Details">
+      {/* Live Reading Progress Bar */}
+      <div className="ArticleDetail-progress-track" aria-hidden="true">
+        <div
+          className="ArticleDetail-progress-fill"
+          style={{ width: `${scrollProgress}%` }}
+        />
+      </div>
+
       {/* ================= TOP BREADCRUMB STRIP ================= */}
       <div className="ArticleDetail-breadcrumb-bar">
         <div className="ArticleDetail-container">
@@ -204,222 +264,85 @@ const ArticleDetail = () => {
               Home
             </a>
             <span className="ArticleDetail-breadcrumb-sep" aria-hidden="true">
-              <ChevronRightSmallIcon/>
+              <ChevronRightSmallIcon />
             </span>
             <a href="#blog" className="ArticleDetail-breadcrumb-link">
               Blog
             </a>
             <span className="ArticleDetail-breadcrumb-sep" aria-hidden="true">
-              <ChevronRightSmallIcon/>
+              <ChevronRightSmallIcon />
             </span>
             <a href="#strategy" className="ArticleDetail-breadcrumb-link">
               Strategy
             </a>
             <span className="ArticleDetail-breadcrumb-sep" aria-hidden="true">
-              <ChevronRightSmallIcon/>
+              <ChevronRightSmallIcon />
             </span>
             <span className="ArticleDetail-breadcrumb-current">
-              The Rise of Gourmet Street Food: Trends and Top Picks
+              The Rise of Gourmet Street Food
             </span>
           </nav>
         </div>
       </div>
 
-      {/* ================= ARTICLE HEADER & SHARE BAR ================= */}
-      <div className="ArticleDetail-container ArticleDetail-narrow">
-        <header className="ArticleDetail-header">
-          <h1 className="ArticleDetail-title">
-            The Rise of Gourmet Street Food: Trends and Top Picks
-          </h1>
-          {renderTopShareButtons()}
-        </header>
-      </div>
+      {/* ================= FULL-WIDTH SPLIT HERO SECTION ================= */}
+      <section className="ArticleDetail-split-hero">
+        <div className="ArticleDetail-container">
+          <div className="ArticleDetail-hero-grid">
+            {/* LEFT SIDE: Prominent Feature Image */}
+            <div className="ArticleDetail-hero-media">
+              <figure className="ArticleDetail-hero-figure">
+                <img
+                  src={featureImg}
+                  alt="The Rise of Gourmet Street Food: Trends and Top Picks"
+                  className="ArticleDetail-hero-img"
+                />
+                <span className="ArticleDetail-hero-badge">Featured Story</span>
+              </figure>
+            </div>
 
-      {/* ================= HERO FEATURE IMAGE ================= */}
-      <div className="ArticleDetail-container ArticleDetail-hero-wrap">
-        <figure className="ArticleDetail-hero-figure">
-          <img
-            src={featureImg}
-            alt="The Rise of Gourmet Street Food: Trends and Top Picks"
-            className="ArticleDetail-hero-img"
-          />
-        </figure>
-      </div>
+            {/* RIGHT SIDE: Editorial Headline, Excerpt, Author & Share */}
+            <div className="ArticleDetail-hero-content">
+              <div className="ArticleDetail-kicker-row">
+                <span className="ArticleDetail-category-pill">Strategy &amp; Food</span>
+                <span className="ArticleDetail-meta-item">
+                  <CalendarIcon /> December 10, 2026
+                </span>
+                <span className="ArticleDetail-meta-item">
+                  <ClockIcon /> 5 Min Read
+                </span>
+              </div>
 
-      {/* ================= MAIN EDITORIAL BODY ================= */}
-      <div className="ArticleDetail-container ArticleDetail-narrow">
-        <div className="ArticleDetail-body">
-          <p className="ArticleDetail-paragraph ArticleDetail-dropcap">
-            Street-side food culture has grown far beyond quick snacks into a
-            vibrant space for culinary craft, regional pride, and community
-            connection. Across bustling neighborhoods and weekend markets, independent
-            vendors are pairing fresh local ingredients with modern presentation to
-            create memorable everyday dining experiences.
-          </p>
+              <h1 className="ArticleDetail-title">
+                The Rise of Gourmet Street Food: Trends and Top Picks
+              </h1>
 
-          <p className="ArticleDetail-paragraph">
-            Conversations with local creators, home-grown chefs, and city explorers
-            show that great food spots thrive when authenticity meets consistency.
-            Whether a stall is known for crisp morning plates, spice-rich evening
-            bites, or small-batch desserts, regulars return for honest flavors and
-            welcoming hospitality.
-          </p>
+              <p className="ArticleDetail-lead">
+                How independent culinary creators are transforming everyday
+                neighborhood stalls into vibrant destinations for regional craft,
+                authentic flavors, and modern presentation.
+              </p>
 
-          {/* Float Side Image + Paragraph Block */}
-          <div className="ArticleDetail-float-block">
-            <figure className="ArticleDetail-side-figure">
-              <img
-                src={post1}
-                alt="Fresh local ingredients and culinary preparation"
-                className="ArticleDetail-side-img"
-              />
-              <figcaption className="ArticleDetail-caption">
-                Fresh ingredients &amp; craft, by RKN Odisha
-              </figcaption>
-            </figure>
+              {/* Author & Share Footer inside Hero Right Column */}
+              <div className="ArticleDetail-hero-author-bar">
+                <div className="ArticleDetail-author-info">
+                  <div className="ArticleDetail-author-avatar" aria-hidden="true">
+                    RK
+                  </div>
+                  <div>
+                    <p className="ArticleDetail-author-name">RKN Odisha Desk</p>
+                    <p className="ArticleDetail-author-role">
+                      Editorial &amp; Culture Team
+                    </p>
+                  </div>
+                </div>
 
-            <p className="ArticleDetail-paragraph">
-              Walkable streets, neighborhood squares, and seasonal food gatherings
-              make discovering new flavors effortless. Diverse communities bring
-              distinct traditions to the table—blending heritage recipes with
-              contemporary twists that appeal to both curious newcomers and
-              longtime locals.
-            </p>
-
-            <p className="ArticleDetail-paragraph">
-              Even in fast-moving city hubs, food stories resonate strongest when
-              rooted in real places and everyday routines. A well-timed recipe, a
-              signature sauce, or a lively evening crowd often captures the spirit of
-              a neighborhood better than any formal guide.
-            </p>
-
-            <p className="ArticleDetail-paragraph">
-              Strong visual presentation paired with genuine taste helps emerging
-              food makers stand out organically. When people care deeply about what
-              they serve, every plate tells a clear story without needing loud
-              promotional claims.
-            </p>
+                {renderShareButtons()}
+              </div>
+            </div>
           </div>
-
-          {/* Subheading 1 */}
-          <h2 className="ArticleDetail-subheading">Regional Flavors &amp; Craft</h2>
-
-          <p className="ArticleDetail-paragraph">
-            Modern food culture rewards creators who respect their roots while
-            adapting thoughtfully to changing tastes. From cleaner oil choices and
-            better packaging to seasonal menus, small upgrades elevate street
-            favorites into dependable go-to spots.
-          </p>
-
-          <p className="ArticleDetail-paragraph">
-            Exploring nearby towns and local markets also highlights how geography
-            shapes menu staples. Coastal spices, farm-fresh produce, and traditional
-            cooking methods give each destination its own unmistakable identity.
-          </p>
-
-          {/* Full-Width Mid-Article Image */}
-          <figure className="ArticleDetail-mid-figure">
-            <img
-              src={post2}
-              alt="Artisanal preparation and shared neighborhood table"
-              className="ArticleDetail-mid-img"
-            />
-            <figcaption className="ArticleDetail-caption ArticleDetail-caption-center">
-              Neighborhood Craft, by RKN Odisha
-            </figcaption>
-          </figure>
-
-          <p className="ArticleDetail-paragraph">
-            As digital discovery makes it easier to find hidden gems, word of mouth
-            still anchors trust. Consistent quality on busy evenings is what turns a
-            first-time visitor into a loyal supporter who recommends the spot to
-            friends and family.
-          </p>
-
-          <p className="ArticleDetail-paragraph">
-            Thoughtful planning—such as clear prep schedules, balanced menu sizes,
-            and attentive service—allows small kitchens to maintain high standards
-            even during peak hours.
-          </p>
-
-          {/* Subheading 2 */}
-          <h2 className="ArticleDetail-subheading">
-            Community Spaces &amp; Weekend Culture
-          </h2>
-
-          <p className="ArticleDetail-paragraph">
-            Food and gathering places shape how people spend their downtime and
-            connect with one another. Lively evening markets, open-air stalls, and
-            family-friendly hangouts turn ordinary outings into shared memories.
-          </p>
-
-          <p className="ArticleDetail-paragraph">
-            When cities invest in clean public spaces, accessible walkways, and
-            supportive local vendors, food culture flourishes naturally—bringing
-            energy, color, and warmth to everyday life.
-          </p>
-
-          {/* Secondary Left-Floated Image + Wrap Text */}
-          <div className="ArticleDetail-wrap-block">
-            <figure className="ArticleDetail-wrap-figure">
-              <img
-                src={post3}
-                alt="Shared meals and lively gathering"
-                className="ArticleDetail-wrap-img"
-              />
-              <figcaption className="ArticleDetail-caption">
-                Shared Moments &amp; Table Culture
-              </figcaption>
-            </figure>
-
-            <p className="ArticleDetail-paragraph">
-              Walkable lanes and welcoming gathering spots make exploring new
-              dishes simple and spontaneous. Varied culinary styles across a city
-              create a rich tapestry of flavors that keeps every outing fresh.
-            </p>
-
-            <p className="ArticleDetail-paragraph">
-              Ultimately, the best gourmet street food feels approachable, honest,
-              and alive—celebrating good company, seasonal ingredients, and the joy
-              of discovering something delicious right around the corner.
-            </p>
-          </div>
-
-          <p className="ArticleDetail-paragraph">
-            Whether you are planning a weekend food walk or building a local food
-            brand, focusing on craft, consistency, and community will always keep
-            your story engaging.
-          </p>
-
-          <p className="ArticleDetail-paragraph">
-            Stay tuned with RKN Odisha for more stories on food trends, local
-            creators, lifestyle guides, and emerging ideas.
-          </p>
         </div>
-
-        {/* ================= BOTTOM TAGS & SHARE BAR ================= */}
-        <footer className="ArticleDetail-footer">
-          <div className="ArticleDetail-tags">
-            <span className="ArticleDetail-tags-label">Tags:</span>
-            {tagsList.map((tag, index) => (
-              <React.Fragment key="{tag.label}">
-                <a
-                  href={tag.href}
-                  onClick={handleTagClick}
-                  className="ArticleDetail-tag-link"
-                >
-                  {tag.label}
-                </a>
-                {index < tagsList.length - 1 && (
-                  <span className="ArticleDetail-tag-comma">,</span>
-                )}
-              </React.Fragment>
-            ))}
-          </div>
-
-          {renderBottomShareButtons()}
-        </footer>
-      </div>
+      </section>
     </article>
   );
 };
