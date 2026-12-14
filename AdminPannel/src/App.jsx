@@ -24,6 +24,17 @@ import BreakingNews from "./Components/BreakingNews/BreakingNews";
 import MediaLibrary from "./Components/MediaLibrary/MediaLibrary";
 import AuthorReports from "./Components/AuthorReports/AuthorReports";
 import Commets from "./Components/Commets/Commets";
+import YoutubeVideo from "./Components/YoutubeVideo/YoutubeVideo";
+import AllAdvertisement from "./Components/AllAdvertisement/AllAdvertisement";
+import AddAdvertisement from "./Components/AddAdvertisement/AddAdvertisement";
+import SponseredContent from "./Components/SponseredContent/SponseredContent";
+import AllProducts from "./Components/AllProducts/AllProducts";
+import AddNewProducts from "./Components/AddNewProducts/AddNewProducts";
+import Orders from "./Components/Orders/Orders";
+import Enquiries from "./Components/Enquiries/Enquiries";
+import PageManagement from "./Components/PageManagement/PageManagement";
+import SEOSeeting from "./Components/SEOSeeting/SEOSeeting";
+import Analysis from "./Pages/Analysis/Analysis";
 
 const App = () => {
   return (
@@ -62,6 +73,24 @@ const App = () => {
             <Route path="/media-library" element={<MediaLibrary/>}/>
             <Route path="/authors-reporters" element={<AuthorReports/>}/>
             <Route path="/comments" element={<Commets/>}/>
+            <Route path="/youtube-videos" element={<YoutubeVideo/>}/>
+
+             {/*ADVERTISEMENT SECCTION   */}
+            <Route path="/advertisements" element={<AllAdvertisement/>}/>
+            <Route path="/advertisements/add" element={<AddAdvertisement/>}/>
+            <Route path="/advertisements/sponsored" element={<SponseredContent/>}/>
+
+            {/*PRODUCT mANAGEMENT   */} 
+            <Route path="/products" element={<AllProducts/>}/>
+            <Route path="/products/add" element={<AddNewProducts/>}/>
+            <Route path="/products/orders" element={<Orders/>}/>
+            <Route path="/products/enquiries" element={<Enquiries/>}/>
+
+
+            <Route path="/pages" element={<PageManagement/>}/>
+            <Route path="/seo-settings" element={<SEOSeeting/>}/>
+
+            <Route path="/analytics" element={<Analysis/>}/>
 
 
           </Route>

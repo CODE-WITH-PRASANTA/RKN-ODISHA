@@ -1,0 +1,43 @@
+@import url('https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&display=swap');
+
+.AnalysisMain, .AnalysisMain * { box-sizing: border-box; }
+.AnalysisMain { container-type: inline-size; width: 100%; font-family: Figtree, sans-serif; color: #0b1650; text-align: left; }
+.AnalysisMain-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding: 12px; background: linear-gradient(180deg, #fff, #ffeef1); }
+
+.AnalysisMain-card { position: relative; overflow: hidden; display: flex; align-items: center; gap: 14px; min-height: 104px; padding: 14px 12px; background: linear-gradient(115deg, #fff 55%, #fff5f6); border: 1px solid #ffe1e5; border-radius: 12px; box-shadow: 0 6px 18px #e4062c12; opacity: 0; transition: box-shadow .25s, border-color .25s, translate .25s; }
+.is-running .AnalysisMain-card { animation: AnalysisMain-enter .6s cubic-bezier(.2,.8,.2,1) var(--delay) both; }
+.AnalysisMain-card:hover { translate: 0 -4px; border-color: #ffb9c3; box-shadow: 0 14px 30px #e4062c26; }
+
+.AnalysisMain-badge { display: grid; place-items: center; flex: none; width: 58px; height: 58px; border-radius: 10px; background: linear-gradient(145deg, #f5103a, #c80024); box-shadow: 0 8px 16px #e4062c40; transition: transform .25s; }
+.AnalysisMain-card:hover .AnalysisMain-badge { transform: scale(1.07) rotate(-4deg); }
+.AnalysisMain-icon { width: 34px; height: 34px; fill: #fff; }
+.AnalysisMain .AnalysisMain-icon .AnalysisMain-cut { fill: #dc0730; }
+.AnalysisMain-line { fill: none; stroke: #dc0730; stroke-width: 1.8; stroke-linecap: round; }
+
+.AnalysisMain-info { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.AnalysisMain-title { font-size: 13px; font-weight: 600; white-space: nowrap; }
+.AnalysisMain-value { font-size: 21px; font-weight: 800; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.AnalysisMain-growth { font-size: 12px; font-weight: 700; color: #079a3e; }
+.AnalysisMain-growth.is-down { color: #e4062c; }
+
+.AnalysisMain-art, .AnalysisMain-bars { position: absolute; right: 10px; bottom: 14px; opacity: .2; pointer-events: none; }
+.AnalysisMain-art { width: 50px; height: 50px; fill: #e4062c; }
+.AnalysisMain-art .AnalysisMain-cut { fill: #fff; }
+.AnalysisMain-art .AnalysisMain-line { stroke: #fff; }
+.AnalysisMain-bars { display: flex; align-items: flex-end; gap: 3px; width: 52px; height: 48px; }
+.AnalysisMain-bars i { flex: 1; border-radius: 3px 3px 0 0; background: #e4062c; transform: scaleY(0); transform-origin: bottom; }
+.is-running .AnalysisMain-bars i { animation: AnalysisMain-grow .7s ease-out calc(.3s + var(--i) * .1s) forwards; }
+
+@keyframes AnalysisMain-enter { from { opacity: 0; transform: translateY(18px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes AnalysisMain-grow { to { transform: scaleY(1); } }
+
+@container (max-width: 860px) {
+  .AnalysisMain-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (max-width: 460px) {
+  .AnalysisMain-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .AnalysisMain .AnalysisMain-card { animation: none; opacity: 1; transition: none; }
+  .AnalysisMain .AnalysisMain-bars i { animation: none; transform: none; }
+}

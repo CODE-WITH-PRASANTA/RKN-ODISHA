@@ -1,0 +1,64 @@
+@import url('https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&display=swap');
+
+.AnalysisTwo, .AnalysisTwo * { box-sizing: border-box; }
+.AnalysisTwo { container-type: inline-size; width: 100%; font-family: Figtree, sans-serif; color: #0b1650; text-align: left; }
+.AnalysisTwo button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; transition: .2s; }
+.AnalysisTwo button:focus-visible, .AnalysisTwo svg:focus-visible { outline: 2px solid #1668f5; outline-offset: 2px; }
+.AnalysisTwo-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px; padding: 12px; background: #fff3f5; }
+.AnalysisTwo-card { display: flex; flex-direction: column; min-width: 0; background: #fff; border: 1px solid #ffd3da; border-radius: 12px; box-shadow: 0 8px 22px #e4062c12; transition: box-shadow .25s; }
+.AnalysisTwo-card:hover { box-shadow: 0 14px 32px #e4062c24; }
+
+.AnalysisTwo-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; min-height: 38px; padding: 4px 12px; border-radius: 11px 11px 0 0; background: linear-gradient(110deg, #f0062f, #d40027); color: #fff; }
+.AnalysisTwo-header h2 { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 14px; font-weight: 700; color: #fff; }
+.AnalysisTwo-header h2 svg { width: 19px; height: 19px; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.AnalysisTwo-tabs { display: flex; flex-wrap: wrap; gap: 2px; padding: 2px; border-radius: 10px; background: #ffffff1f; }
+.AnalysisTwo .AnalysisTwo-tabs button { padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; color: #fff; }
+.AnalysisTwo .AnalysisTwo-tabs button:hover { background: #ffffff30; }
+.AnalysisTwo .AnalysisTwo-tabs button[aria-pressed=true] { background: #fff; color: #e4062c; box-shadow: 0 3px 8px #0003; }
+
+.AnalysisTwo-legend { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; padding: 8px 8px 2px; font-size: 12px; font-weight: 600; }
+.AnalysisTwo-legend button { display: flex; align-items: center; gap: 6px; padding: 2px 6px; }
+.AnalysisTwo-legend button[aria-pressed=false] { opacity: .4; text-decoration: line-through; }
+.AnalysisTwo-legend i, .AnalysisTwo-list i, .AnalysisTwo-tip i { flex: none; width: 10px; height: 10px; border-radius: 50%; }
+
+.AnalysisTwo-plot { position: relative; min-width: 0; padding: 0; margin: 0 10px 6px; }
+.AnalysisTwo-plot svg { display: block; max-width: 100%; overflow: visible; touch-action: pan-y; }
+.AnalysisTwo-plot text { font-size: 10px; font-weight: 600; fill: #0b1650; }
+.AnalysisTwo-rule { stroke: #eceef6; }
+.AnalysisTwo-cursor { stroke: #8990b3; stroke-dasharray: 3 3; pointer-events: none; }
+.AnalysisTwo-line { fill: none; stroke-width: 2; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.AnalysisTwo-area, .AnalysisTwo-dot { opacity: 0; }
+.AnalysisTwo-dot { transition: r .15s; }
+.is-running .AnalysisTwo-line { animation: AnalysisTwo-draw 1.4s ease-out forwards; }
+.is-running .AnalysisTwo-area { animation: AnalysisTwo-show .9s .5s forwards; }
+.is-running .AnalysisTwo-dot { animation: AnalysisTwo-show .3s forwards; }
+.AnalysisTwo-tip { position: absolute; top: 0; z-index: 2; display: flex; flex-direction: column; gap: 3px; padding: 7px 10px; border: 1px solid #e3e5f0; border-radius: 8px; background: #fffffff2; box-shadow: 0 8px 20px #0b165026; font-size: 11px; white-space: nowrap; transform: translateX(-50%); pointer-events: none; }
+.AnalysisTwo-tip span { display: flex; align-items: center; gap: 6px; }
+
+.AnalysisTwo-performance { flex: 1; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 16px; padding: 14px 10px; }
+.AnalysisTwo-donut { position: relative; flex: none; width: 160px; height: 160px; }
+.AnalysisTwo-donut svg { width: 100%; height: 100%; overflow: visible; }
+.AnalysisTwo-slice { fill: none; stroke-width: 34; transition: stroke-dasharray 1.3s cubic-bezier(.3,.7,.2,1), stroke-width .2s, opacity .2s; cursor: pointer; }
+.AnalysisTwo-slice.is-active { stroke-width: 40; }
+.AnalysisTwo-slice.is-faded { opacity: .4; }
+.AnalysisTwo-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 700; font-size: 12px; pointer-events: none; }
+.AnalysisTwo-center strong { font-size: 20px; font-weight: 800; }
+.AnalysisTwo-list { flex: 1 1 130px; max-width: 220px; margin: 0; padding: 0; list-style: none; }
+.AnalysisTwo-list button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px; border-radius: 8px; font-size: 12px; font-weight: 600; }
+.AnalysisTwo-list button.is-active { background: #fff0f2; transform: translateX(3px); }
+.AnalysisTwo-list span { flex: 1; text-align: left; }
+
+@keyframes AnalysisTwo-draw { to { stroke-dashoffset: 0; } }
+@keyframes AnalysisTwo-show { to { opacity: 1; } }
+@container (max-width: 820px) {
+  .AnalysisTwo-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@container (max-width: 460px) {
+  .AnalysisTwo-grid { padding: 6px; }
+  .AnalysisTwo-tabs { width: 100%; }
+  .AnalysisTwo .AnalysisTwo-tabs button { flex: 1; padding: 6px 2px; }
+  .AnalysisTwo-plot { margin: 0 4px 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .AnalysisTwo * { animation-duration: .01s !important; animation-delay: 0s !important; transition: none !important; }
+}
