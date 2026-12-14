@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import "./Navbar.css";
@@ -130,10 +129,10 @@ const Navbar = () => {
 
   const navigate = useNavigate();
 
-  /* ================= CATEGORY ROUTES ================= */
+  /* ================= ROUTE HELPERS ================= */
 
-  const categoryPath = (category) =>
-    `/article/${category}`;
+  const startegyPath = "/startegy";
+  const articlePath = "/article";
 
   const closeDropdown = () => {
     setActiveDropdown(null);
@@ -297,33 +296,30 @@ const Navbar = () => {
   const directoryColumns = [
     [
       { label: "Trending", path: "/trending" },
-      { label: "Politics", path: categoryPath("politics") },
-      { label: "Opinions", path: categoryPath("opinions") },
-      { label: "World", path: categoryPath("world") },
-      { label: "Media", path: categoryPath("media") },
+      { label: "Politics", path: articlePath },
+      { label: "Opinions", path: articlePath },
+      { label: "World", path: articlePath },
+      { label: "Media", path: articlePath },
     ],
     [
-      { label: "Tech", path: categoryPath("tech") },
-      { label: "Business", path: categoryPath("business") },
-      { label: "Fashion", path: categoryPath("fashion") },
-      { label: "Arts", path: categoryPath("arts-entertainments") },
-      { label: "Food", path: categoryPath("food") },
+      { label: "Tech", path: startegyPath },
+      { label: "Business", path: startegyPath },
+      { label: "Fashion", path: startegyPath },
+      { label: "Arts", path: startegyPath },
+      { label: "Food", path: startegyPath },
     ],
     [
-      { label: "Economy", path: categoryPath("economy") },
-      { label: "Finance", path: categoryPath("finance") },
-      { label: "Education", path: categoryPath("education") },
-      { label: "Health", path: categoryPath("health") },
-      { label: "National", path: categoryPath("national") },
+      { label: "Economy", path: articlePath },
+      { label: "Finance", path: articlePath },
+      { label: "Education", path: articlePath },
+      { label: "Health", path: articlePath },
+      { label: "National", path: articlePath },
     ],
     [
-      { label: "E-Books", path: categoryPath("e-books") },
+      { label: "Products", path: "/shop" },
       { label: "Press", path: "/press" },
       { label: "Podcasts", path: "/podcasts" },
-      {
-        label: "Entertainments",
-        path: categoryPath("arts-entertainments"),
-      },
+      { label: "Entertainments", path: startegyPath },
       { label: "Weather", path: "/weather" },
     ],
   ];
@@ -334,29 +330,26 @@ const Navbar = () => {
     Homepages: [
       { label: "Main News Edition", path: "/" },
       { label: "Odisha State Desk", path: "/edition/odisha" },
-      { label: "Politics & Policy", path: categoryPath("politics") },
-      { label: "Business & Economy", path: categoryPath("business") },
+      { label: "Politics & Policy", path: articlePath },
+      { label: "Business & Economy", path: startegyPath },
     ],
 
     Categories: [
-      { label: "Politics", path: categoryPath("politics") },
-      { label: "Opinions", path: categoryPath("opinions") },
-      { label: "World", path: categoryPath("world") },
-      { label: "Media", path: categoryPath("media") },
-      { label: "Tech", path: categoryPath("tech") },
-      { label: "Business", path: categoryPath("business") },
-      { label: "Fashion", path: categoryPath("fashion") },
-      {
-        label: "Arts & Entertainments",
-        path: categoryPath("arts-entertainments"),
-      },
-      { label: "Food", path: categoryPath("food") },
-      { label: "E-Books", path: categoryPath("e-books") },
+      { label: "Politics", path: articlePath },
+      { label: "Opinions", path: articlePath },
+      { label: "World", path: articlePath },
+      { label: "Media", path: articlePath },
+      { label: "Tech", path: startegyPath },
+      { label: "Business", path: startegyPath },
+      { label: "Fashion", path: startegyPath },
+      { label: "Arts & Entertainments", path: startegyPath },
+      { label: "Food", path: startegyPath },
+      { label: "Products", path: "/shop" },
     ],
 
     Shop: [
       { label: "All Store Products", path: "/shop" },
-      { label: "Digital E-Books", path: categoryPath("e-books") },
+      { label: "Featured Products", path: "/shop" },
       { label: "Print Editions", path: "/shop/magazines" },
       { label: "Premium Membership", path: "/shop/subscriptions" },
       { label: "My Cart", path: "/cart" },
@@ -696,28 +689,24 @@ const Navbar = () => {
   /* ================= MAIN NAVIGATION ================= */
 
   const navLinks = [
-    { label: "Latest", path: categoryPath("latest"), hasDropdown: true },
-    { label: "Politics", path: categoryPath("politics"), hasDropdown: true },
-    { label: "Opinions", path: categoryPath("opinions"), hasDropdown: true },
-    { label: "World", path: categoryPath("world"), hasDropdown: true },
-    { label: "Media", path: categoryPath("media"), hasDropdown: true },
-    { label: "Tech", path: categoryPath("tech"), hasDropdown: false },
-    { label: "Business", path: categoryPath("business"), hasDropdown: false },
-    { label: "Fashion", path: categoryPath("fashion"), hasDropdown: false },
-    {
-      label: "Arts & Entertainments",
-      path: categoryPath("arts-entertainments"),
-      hasDropdown: false,
-    },
-    { label: "Food", path: categoryPath("food"), hasDropdown: false },
-    { label: "E-Books", path: categoryPath("e-books"), hasDropdown: false },
+    { label: "Latest", path: articlePath, hasDropdown: true },
+    { label: "Politics", path: articlePath, hasDropdown: true },
+    { label: "Opinions", path: articlePath, hasDropdown: true },
+    { label: "World", path: articlePath, hasDropdown: true },
+    { label: "Media", path: articlePath, hasDropdown: true },
+    { label: "Tech", path: startegyPath, hasDropdown: false },
+    { label: "Business", path: startegyPath, hasDropdown: false },
+    { label: "Fashion", path: startegyPath, hasDropdown: false },
+    { label: "Arts & Entertainments", path: startegyPath, hasDropdown: false },
+    { label: "Food", path: startegyPath, hasDropdown: false },
+    { label: "Products", path: "/products", hasDropdown: false },
   ];
 
   /* ================= ARTICLE CARD ================= */
 
-  const ArticleCard = ({ article, category }) => (
+  const ArticleCard = ({ article }) => (
     <Link
-      to={categoryPath(category)}
+      to={articlePath}
       className="Navbar-card"
       onClick={closeDropdown}
     >
@@ -945,7 +934,6 @@ const Navbar = () => {
                   <ArticleCard
                     key={article.id}
                     article={article}
-                    category="latest"
                   />
                 ))}
               </div>
@@ -970,7 +958,6 @@ const Navbar = () => {
                     <ArticleCard
                       key={article.id}
                       article={article}
-                      category={categoryKey.toLowerCase()}
                     />
                   ))}
 
@@ -1200,7 +1187,7 @@ const Navbar = () => {
               <div className="Navbar-sidebar-collapse-inner">
                 <ul className="Navbar-sidebar-sublist">
                   {sidebarDropdownMenus.Homepages.map((item) => (
-                    <li key={item.path}>
+                    <li key={`${item.label}-${item.path}`}>
                       <Link to={item.path} onClick={closeSidebar}>
                         {item.label}
                       </Link>
@@ -1212,7 +1199,7 @@ const Navbar = () => {
           </div>
 
           <Link
-            to={categoryPath("latest")}
+            to={articlePath}
             className="Navbar-sidebar-item"
             onClick={closeSidebar}
           >
@@ -1267,7 +1254,7 @@ const Navbar = () => {
               <div className="Navbar-sidebar-collapse-inner">
                 <ul className="Navbar-sidebar-sublist">
                   {sidebarDropdownMenus.Categories.map((item) => (
-                    <li key={item.path}>
+                    <li key={`${item.label}-${item.path}`}>
                       <Link to={item.path} onClick={closeSidebar}>
                         {item.label}
                       </Link>
@@ -1307,7 +1294,7 @@ const Navbar = () => {
               <div className="Navbar-sidebar-collapse-inner">
                 <ul className="Navbar-sidebar-sublist">
                   {sidebarDropdownMenus.Shop.map((item) => (
-                    <li key={item.path}>
+                    <li key={`${item.label}-${item.path}`}>
                       <Link to={item.path} onClick={closeSidebar}>
                         {item.label}
                       </Link>
@@ -1347,7 +1334,7 @@ const Navbar = () => {
               <div className="Navbar-sidebar-collapse-inner">
                 <ul className="Navbar-sidebar-sublist">
                   {sidebarDropdownMenus.Account.map((item) => (
-                    <li key={item.path}>
+                    <li key={`${item.label}-${item.path}`}>
                       <Link to={item.path} onClick={closeSidebar}>
                         {item.label}
                       </Link>
@@ -1393,7 +1380,7 @@ const Navbar = () => {
         <div className="Navbar-sidebar-socials">
 
           <Link
-            to={categoryPath("media")}
+            to={articlePath}
             aria-label="Media"
             className="Navbar-sidebar-social"
             onClick={closeSidebar}

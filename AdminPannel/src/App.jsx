@@ -1,9 +1,75 @@
-import React from 'react'
+
+import React from "react";
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+} from "react-router-dom";
+
+import Login from "./Components/Login/Login";
+import ProtectedRoutes from "./Components/ProtectedRoutes/ProtectedRoutes";
+import MainLayout from "./Layout/MainLayout/MainLayout";
+
+import Dashboard from "./Pages/Dashboard/Dashboard";
+import Category from "./Components/Category/Category";
+import AllNews from "./Components/AllNews/AllNews";
+import AddNewNews from "./Components/AddNewNews/AddNewNews";
+import PublishNews from "./Components/PublishNews/PublishNews";
+import DraftNews from "./Components/DraftNews/DraftNews";
+import ScheduledNews from "./Components/ScheduledNews/ScheduledNews";
+import FeaturedNews from "./Components/FeaturedNews/FeaturedNews";
+import ArchivesdNews from "./Components/ArchivesdNews/ArchivesdNews";
+import TrashNews from "./Components/TrashNews/TrashNews";
+import BreakingNews from "./Components/BreakingNews/BreakingNews";
+import MediaLibrary from "./Components/MediaLibrary/MediaLibrary";
+import AuthorReports from "./Components/AuthorReports/AuthorReports";
+import Commets from "./Components/Commets/Commets";
 
 const App = () => {
   return (
-    <div>App</div>
-  )
-}
+    <BrowserRouter>
+      <Routes>
 
-export default App
+        {/* Admin Login */}
+        <Route
+          path="/login"
+          element={<Login />}
+        />
+
+        {/* Protected Admin Routes */}
+        <Route element={<ProtectedRoutes />}>
+          <Route path="/" element={<MainLayout />}>
+
+            {/* Dashboard */}
+            <Route
+              index
+              element={<Dashboard />}
+            />
+
+            {/* Add more admin pages here */}
+            <Route path="/news" element={<AllNews/>}/>
+            <Route path="/news/add" element={<AddNewNews/>}/>
+            <Route path="/news/published" element={<PublishNews/>}/>
+            <Route path="/news/draft" element={<DraftNews/>}/>
+            <Route path="/news/scheduled" element={<ScheduledNews/>}/>
+            <Route path="/news/featured" element={<FeaturedNews/>}/>
+            <Route path="/news/archived" element={<ArchivesdNews/>}/>
+            <Route path="/news/trash" element={<TrashNews/>}/>
+
+
+            <Route path="/categories" element={<Category/>}/>
+            <Route path="/breaking-news" element={<BreakingNews/>}/>
+            <Route path="/media-library" element={<MediaLibrary/>}/>
+            <Route path="/authors-reporters" element={<AuthorReports/>}/>
+            <Route path="/comments" element={<Commets/>}/>
+
+
+          </Route>
+        </Route>
+
+      </Routes>
+    </BrowserRouter>
+  );
+};
+
+export default App;
