@@ -12,6 +12,7 @@ import Article from "./Pages/Article/Article.jsx";
 import "./App.css";
 import AccountLogin from "./Components/AccountLogin/AccountLogin.jsx";
 import Products from "./Components/Products/Products.jsx";
+import Cart from "./Components/Cart/Cart.jsx";
 
 function App() {
   return (
@@ -29,8 +30,9 @@ function App() {
         <Route path="/article" element={<Article />} />
         <Route path="/article/:category" element={<Article />} />
 
-         <Route path="/account" element={<AccountLogin/>} />
          <Route path="/products" element={<Products/>} />
+         <Route path="/account" element={<AccountLogin/>} />  
+         <Route path="/cart" element={<Cart/>} />  
 
       </Routes>
 
