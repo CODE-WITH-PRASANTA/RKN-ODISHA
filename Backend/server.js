@@ -5,13 +5,26 @@ require("dotenv").config();
 
 const categoryRoute = require("./route/categoryRoute");
 const breakingNewsRoute = require("./route/breakingNewsRoute");
+const mediaRoute = require("./route/mediaRoute");
+const authorRoute = require("./route/authorRoute");
+const productCategoryRoute = require("./route/productCategoryRoute");
+const productRoute = require("./route/productRoute");
+const advertisementRoute = require("./route/advertisementRoute");
+const sponsoredContentRoute = require("./route/sponsoredContentRoute");
+const youtubeVideoRoute = require("./route/youtubeVideoRoute");
+const newsRoute = require("./route/newsRoute");
+const seoRoute = require("./route/seoRoute");
+const pageRoute = require("./route/pageRoute");
+const analyticsRoute = require("./route/analyticsRoute");
+const { UPLOADS_ROOT } = require("./middleware/upload");
 
 const app = express();
 const PORT = process.env.PORT || 5000;
 const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/rkn_odisha";
 
 app.use(cors());
-app.use(express.json({ limit: "10mb" }));
+app.use(express.json({ limit: "50mb" }));
+app.use("/uploads", express.static(UPLOADS_ROOT));
 
 app.get("/", (req, res) => {
   res.json({ status: "ok", message: "Backend server is running" });
@@ -19,6 +32,24 @@ app.get("/", (req, res) => {
 
 app.use("/api/categories", categoryRoute);
 app.use("/api/breaking-news", breakingNewsRoute);
+app.use("/api/media", mediaRoute);
+app.use("/api/authors", authorRoute);
+app.use("/api/product-categories", productCategoryRoute);
+app.use("/api/products", productRoute);
+app.use("/api/advertisements", advertisementRoute);
+app.use("/api/sponsored", sponsoredContentRoute);
+app.use("/api/youtube-videos", youtubeVideoRoute);
+app.use("/api/news", newsRoute);
+app.use("/api/seo", seoRoute);
+app.use("/api/pages", pageRoute);
+app.use("/api/analytics", analyticsRoute);
+
+app.use((err, req, res, next) => {
+  if (err) {
+    return res.status(400).json({ message: err.message || "Request error" });
+  }
+  next();
+});
 
 mongoose
   .connect(MONGO_URI)

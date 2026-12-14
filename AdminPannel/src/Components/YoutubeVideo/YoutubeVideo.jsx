@@ -2,23 +2,16 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import './YoutubeVideo.css'
 
+const BASE_API = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api'
+const YOUTUBE_API = `${BASE_API}/youtube-videos`
+
 const PLACEMENTS = ['Home Page', 'Sidebar', 'Gallery', 'Others']
 const STATUSES = ['Active', 'Inactive']
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
-/* ---------- Sample data (replace with your API data) ---------- */
 const art = (label, from, to) => `data:image/svg+xml,${encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs><rect width="320" height="180" fill="url(#g)"/><text x="160" y="108" text-anchor="middle" font-family="Arial" font-size="52" font-weight="700" fill="#fff">${label}</text></svg>`,
 )}`
-
-// Put a real YouTube link in "url" to play it in the popup and show its thumbnail.
-const initialVideos = [
-  { id: 1, url: '', thumb: art('RKN', '#f59e0b', '#7c2d12'), title: 'RKN Odisha – Official Channel', description: 'Stay updated with latest news...', placement: 'Home Page', status: 'Active', date: '2026-12-13T11:45' },
-  { id: 2, url: '', thumb: art('ODISHA', '#0ea5e9', '#e4042c'), title: 'Odisha Development News', description: 'Development updates from...', placement: 'Sidebar', status: 'Active', date: '2026-12-12T16:20' },
-  { id: 3, url: '', thumb: art('SPORTS', '#0284c7', '#14532d'), title: 'Sports Highlights Odisha', description: 'Sports news and updates...', placement: 'Home Page', status: 'Active', date: '2026-12-11T18:15' },
-  { id: 4, url: '', thumb: art('GREEN', '#65a30d', '#064e3b'), title: 'Green Odisha Mission', description: 'Go Green for a better Odisha...', placement: 'Others', status: 'Active', date: '2026-12-10T14:30' },
-  { id: 5, url: '', thumb: art('CULTURE', '#b91c1c', '#1c0a00'), title: 'Odisha Culture & Heritage', description: 'Our rich culture and tradition...', placement: 'Gallery', status: 'Active', date: '2026-12-09T13:10' },
-]
 
 const getVideoId = (value) => {
   try {
@@ -314,7 +307,7 @@ const VideoForm = ({ initial = emptyForm, editing = false, onSave, onCancel }) =
     setErrors((e) => ({ ...e, [key]: '' }))
   }
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault()
     const next = {}
     const url = form.url.trim()
@@ -324,8 +317,8 @@ const VideoForm = ({ initial = emptyForm, editing = false, onSave, onCancel }) =
     if (!form.title.trim()) next.title = 'Video title is required'
     setErrors(next)
     if (Object.keys(next).length) return
-    onSave({ ...form, url, title: form.title.trim(), description: form.description.trim(), placement: form.placement || 'Others' })
-    if (!editing) setForm(emptyForm)
+    const ok = await onSave({ ...form, url, title: form.title.trim(), description: form.description.trim(), placement: form.placement || 'Others' })
+    if (!editing && ok !== false) setForm(emptyForm)
   }
 
   const reset = () => { setForm(initial); setErrors({}) }
@@ -429,13 +422,20 @@ const Filter = ({ filters, onApply }) => {
 
 /* ---------- Main component ---------- */
 const YoutubeVideo = () => {
-  const [videos, setVideos] = useState(initialVideos)
+  const [videos, setVideos] = useState([])
   const [search, setSearch] = useState('')
   const [filters, setFilters] = useState(emptyFilters)
   const [page, setPage] = useState(1)
   const [perPage, setPerPage] = useState(5)
   const [modal, setModal] = useState(null) // { type, id }
   const [toast, setToast] = useState(null)
+
+  useEffect(() => {
+    fetch(YOUTUBE_API)
+      .then((r) => (r.ok ? r.json() : []))
+      .then((data) => setVideos(data))
+      .catch(() => setToast({ text: 'Failed to load YouTube videos', key: Date.now() }))
+  }, [])
 
   useEffect(() => {
     if (!toast) return undefined
@@ -463,23 +463,56 @@ const YoutubeVideo = () => {
   const rows = filtered.slice(first, first + perPage)
   const active = videos.find((v) => v.id === modal?.id)
 
-  const addVideo = (data) => {
+  const addVideo = async (data) => {
     const now = new Date()
-    setVideos((list) => [{ ...data, id: Date.now(), date: `${toKey(now)}T${pad(now.getHours())}:${pad(now.getMinutes())}` }, ...list])
-    setSearch('')
-    setFilters(emptyFilters)
-    setPage(1)
-    notify('Video added')
+    const date = `${toKey(now)}T${pad(now.getHours())}:${pad(now.getMinutes())}`
+    try {
+      const res = await fetch(YOUTUBE_API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...data, date }),
+      })
+      const created = await res.json()
+      if (!res.ok) throw new Error(created.message || 'Failed to add video')
+      setVideos((list) => [created, ...list])
+      setSearch('')
+      setFilters(emptyFilters)
+      setPage(1)
+      notify('Video added')
+      return true
+    } catch (err) {
+      notify(err.message || 'Failed to add video')
+      return false
+    }
   }
-  const updateVideo = (data) => {
-    setVideos((list) => list.map((v) => (v.id === data.id ? data : v)))
-    setModal(null)
-    notify('Video updated')
+  const updateVideo = async (data) => {
+    try {
+      const res = await fetch(`${YOUTUBE_API}/${data.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      })
+      const updated = await res.json()
+      if (!res.ok) throw new Error(updated.message || 'Failed to update video')
+      setVideos((list) => list.map((v) => (v.id === updated.id ? updated : v)))
+      setModal(null)
+      notify('Video updated')
+      return true
+    } catch (err) {
+      notify(err.message || 'Failed to update video')
+      return false
+    }
   }
-  const deleteVideo = (id) => {
-    setVideos((list) => list.filter((v) => v.id !== id))
-    setModal(null)
-    notify('Video deleted')
+  const deleteVideo = async (id) => {
+    try {
+      const res = await fetch(`${YOUTUBE_API}/${id}`, { method: 'DELETE' })
+      if (!res.ok) throw new Error('Failed to delete video')
+      setVideos((list) => list.filter((v) => v.id !== id))
+      setModal(null)
+      notify('Video deleted')
+    } catch {
+      notify('Failed to delete video')
+    }
   }
 
   return (

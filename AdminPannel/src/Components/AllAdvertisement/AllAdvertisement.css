@@ -251,6 +251,14 @@
 .AllAdvertisement-badgeActive { color: #0b8a3d; background: #ddf7e6; }
 .AllAdvertisement-badgeInactive { color: #d5062f; background: #ffe2e7; }
 
+.AllAdvertisement-toggle { display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px 4px 6px; font-size: 12px; font-weight: 700; color: #0b8a3d; background: #ddf7e6; border: 0; border-radius: 999px; cursor: pointer; white-space: nowrap; transition: background .2s, color .2s, opacity .2s; }
+.AllAdvertisement-toggle:disabled { opacity: .6; cursor: wait; }
+.AllAdvertisement-toggleTrack { position: relative; width: 28px; height: 16px; background: #16a34a; border-radius: 999px; transition: background .2s; }
+.AllAdvertisement-toggleThumb { position: absolute; top: 2px; left: 14px; width: 12px; height: 12px; background: #fff; border-radius: 50%; transition: left .2s; box-shadow: 0 1px 2px rgba(0, 0, 0, .2); }
+.AllAdvertisement-toggleInactive { color: #d5062f; background: #ffe2e7; }
+.AllAdvertisement-toggleInactive .AllAdvertisement-toggleTrack { background: #dc2626; }
+.AllAdvertisement-toggleInactive .AllAdvertisement-toggleThumb { left: 2px; }
+
 .AllAdvertisement-actions { display: flex; justify-content: center; gap: 6px; }
 .AllAdvertisement .AllAdvertisement-action { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; transition: transform .18s, box-shadow .18s; }
 .AllAdvertisement .AllAdvertisement-action:hover { transform: translateY(-3px); box-shadow: 0 8px 16px rgba(19, 23, 74, .14); }

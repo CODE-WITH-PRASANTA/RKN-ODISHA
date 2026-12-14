@@ -1,28 +1,23 @@
 import React, { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import "./ScheduledNews.css";
 
-const categories = {
+const BASE_API = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
+const NEWS_API = `${BASE_API}/news`;
+const CATEGORIES_API = `${BASE_API}/categories?status=Active`;
+const AUTHORS_API = `${BASE_API}/authors`;
+
+const categoryStyles = {
   Culture: ["#e06a12", "🛕"], Education: ["#0b7fd1", "🎓"], Sports: ["#15934a", "⚽"], Development: ["#7c22c9", "🛣️"],
   Health: ["#0c8ec9", "🩺"], Environment: ["#5a8f0b", "🌱"], Religion: ["#8b46c7", "🙏"], Technology: ["#2463d8", "🤖"],
 };
-
-/* 18 sample scheduled items. Replace with your API data. */
-const seed = [
-  ["Odisha to Host Grand Cultural Festival 2026", "Culture", "10:00"],
-  ["New Education Policy Guidelines for Odisha", "Education", "09:00"],
-  ["Odisha Football Team Prepares for Next Match", "Sports", "19:30"],
-  ["Major Road Project Approved in Odisha", "Development", "11:00"],
-  ["Health Department Launches New Scheme", "Health", "10:30"],
-  ["Green Odisha Mission Gets Momentum", "Environment", "09:00"],
-  ["Puri Jagannath Temple Management Update", "Religion", "08:00"],
-  ["Odisha Gets New AI Innovation Hub", "Technology", "10:00"],
-];
-const dates = [15, 16, 17, 18, 19, 20, 21, 22, 23, 27, 28, 29].map((d) => `2026-12-${d}`)
-  .concat([2, 4, 6, 8, 10, 12].map((d) => `2027-01-${String(d).padStart(2, "0")}`));
-const sample = dates.map((date, i) => {
-  const [title, category, time] = seed[i % 8];
-  return { id: i + 1, title, category, schedule: `${date}T${time}`, author: "Admin", image: "", content: `${title}. Scheduled story goes here.` };
-});
+const palette = ["#e06a12", "#0b7fd1", "#15934a", "#7c22c9", "#0c8ec9", "#5a8f0b", "#8b46c7", "#2463d8"];
+const getCategoryMeta = (name = "", dynamicList = []) => {
+  if (categoryStyles[name]) return categoryStyles[name];
+  const found = dynamicList.find((c) => c.name === name);
+  const hash = [...name].reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+  return [palette[hash % palette.length], found?.emoji || "📰"];
+};
 
 const today = (offset = 0) => {
   const d = new Date();
@@ -41,6 +36,7 @@ const authorList = ["Admin", "News Desk", "Reporter"];
 const paths = {
   view: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6",
   edit: "M4 20l1-5L16 4l4 4L9 19zM14 6l4 4",
+  archive: "M4 4h16v4H4zM5 8h14v12H5zM10 12h4",
   delete: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5",
   calendar: "M4 6h16v15H4zM4 10h16M8 3v5M16 3v5",
   search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14M16 16l4 4",
@@ -136,11 +132,14 @@ const Modal = ({ title, onClose, children }) => {
   );
 };
 
-const Thumb = ({ news }) => (
-  <span className="ScheduledNews__thumb" style={{ "--tone": categories[news.category][0] }}>
-    {news.image ? <img src={news.image} alt="" /> : categories[news.category][1]}
-  </span>
-);
+const Thumb = ({ news, categoryList = [] }) => {
+  const [tone, emoji] = getCategoryMeta(news.category, categoryList);
+  return (
+    <span className="ScheduledNews__thumb" style={{ "--tone": tone }}>
+      {news.image ? <img src={news.image} alt="" /> : emoji}
+    </span>
+  );
+};
 
 const NewsForm = ({ initial, onSave, onCancel }) => {
   const [data, setData] = useState(initial);
@@ -213,14 +212,50 @@ const stats = [
   ["This Month", (n) => n.schedule.startsWith(today().slice(0, 7)), 10, "check", "#17a85a"],
 ];
 
-const ScheduledNews = ({ initialNews = sample, onChange = () => {}, onPublish = () => {} }) => {
-  const [news, setNews] = useState(initialNews);
+const ScheduledNews = ({ onChange = () => {}, onPublish = () => {} }) => {
+  const navigate = useNavigate();
+  const [news, setNews] = useState([]);
+  const [activeCategories, setActiveCategories] = useState([]);
+  const [authors, setAuthors] = useState(authorList);
   const [filters, setFilters] = useState({ category: "All", author: "All", from: "", to: "", query: "" });
   const [text, setText] = useState("");
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
   const [popup, setPopup] = useState(null);
   const [toast, setToast] = useState("");
+
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        const [newsRes, catRes, authRes] = await Promise.all([
+          fetch(`${NEWS_API}?status=Scheduled`),
+          fetch(CATEGORIES_API),
+          fetch(AUTHORS_API),
+        ]);
+        if (newsRes.ok) {
+          const data = await newsRes.json();
+          const normalized = data.map((n) => ({
+            ...n,
+            schedule: `${n.publishDate || today(1)}T${n.publishTime || "10:00"}`,
+          }));
+          setNews(normalized);
+          onChange(normalized);
+        }
+        if (catRes.ok) {
+          const cats = await catRes.json();
+          setActiveCategories(cats.filter((c) => c.status === "Active"));
+        }
+        if (authRes.ok) {
+          const auths = await authRes.json();
+          const names = auths.filter((a) => a.status === "Active").map((a) => a.name);
+          if (names.length) setAuthors(names);
+        }
+      } catch {
+        setToast("Failed to load scheduled news");
+      }
+    };
+    loadData();
+  }, []);
 
   useEffect(() => {
     if (!toast) return;
@@ -231,14 +266,18 @@ const ScheduledNews = ({ initialNews = sample, onChange = () => {}, onPublish = 
   const filter = (changes) => { setFilters((f) => ({ ...f, ...changes })); setPage(1); };
   const commit = (list, message) => { setNews(list); onChange(list); setToast(message); };
 
-  const save = (item) => {
-    if (item.id) return commit(news.map((n) => (n.id === item.id ? item : n)), "Changes saved");
-    const added = { ...item, id: Math.max(0, ...news.map((n) => n.id)) + 1 };
-    const list = [...news, added].sort(byDate);
-    commit(list, "News scheduled");
-    setText("");
-    filter({ category: "All", author: "All", from: "", to: "", query: "" });
-    setPage(Math.floor(list.indexOf(added) / perPage) + 1);
+  const moveStatus = async (target, nextStatus, reason, message) => {
+    try {
+      const res = await fetch(`${NEWS_API}/${target.id}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: nextStatus, reason }),
+      });
+      if (!res.ok) throw new Error("Failed to update status");
+      commit(news.filter((n) => n.id !== target.id), message);
+    } catch {
+      setToast("Failed to update scheduled news");
+    }
   };
 
   const { category, author, from, to, query } = filters;
@@ -289,9 +328,11 @@ const ScheduledNews = ({ initialNews = sample, onChange = () => {}, onPublish = 
       <section className="ScheduledNews__panel">
         <div className="ScheduledNews__toolbar">
           <Select label="Category filter" value={category} format={all("All Categories")}
-            options={["All", ...Object.keys(categories)]} onChange={(v) => filter({ category: v })} />
+            options={["All", ...new Set([...activeCategories.map((c) => c.name), ...news.map((n) => n.category).filter(Boolean)])]}
+            onChange={(v) => filter({ category: v })} />
           <Select label="Author filter" value={author} format={all("All Authors")}
-            options={["All", ...authorList]} onChange={(v) => filter({ author: v })} />
+            options={["All", ...new Set([...authors, ...news.map((n) => n.author).filter(Boolean)])]}
+            onChange={(v) => filter({ author: v })} />
           <Dropdown label="Date range" icon="calendar" text={dateText}>
             {(close) => (
               <>
@@ -330,20 +371,30 @@ const ScheduledNews = ({ initialNews = sample, onChange = () => {}, onPublish = 
             {rows.map((n, i) => (
               <tr key={n.id}>
                 <td data-label="#">{start + i + 1}</td>
-                <td data-label="Image"><Thumb news={n} /></td>
+                <td data-label="Image"><Thumb news={n} categoryList={activeCategories} /></td>
                 <td data-label="Title" className="ScheduledNews__titleCell">{n.title}</td>
-                <td data-label="Category"><span className="ScheduledNews__tag" style={{ "--tone": categories[n.category][0] }}>{n.category}</span></td>
+                <td data-label="Category"><span className="ScheduledNews__tag" style={{ "--tone": getCategoryMeta(n.category, activeCategories)[0] }}>{n.category}</span></td>
                 <td data-label="Author">{n.author}</td>
                 <td data-label="Scheduled Date"><span className="ScheduledNews__inline"><Icon name="calendar" />{showStamp(n.schedule)}</span></td>
                 <td data-label="Status"><span className="ScheduledNews__status"><Icon name="clock" />Scheduled</span></td>
                 <td data-label="Actions">
                   <span className="ScheduledNews__inline">
-                    {["view", "edit", "delete"].map((type) => (
-                      <button key={type} type="button" title={type} aria-label={`${type} ${n.title}`}
-                        className={`ScheduledNews__action ScheduledNews__action--${type}`} onClick={() => setPopup({ type, item: n })}>
-                        <Icon name={type} />
-                      </button>
-                    ))}
+                    <button type="button" title="view" aria-label={`view ${n.title}`}
+                      className="ScheduledNews__action ScheduledNews__action--view" onClick={() => setPopup({ type: "view", item: n })}>
+                      <Icon name="view" />
+                    </button>
+                    <button type="button" title="edit" aria-label={`edit ${n.title}`}
+                      className="ScheduledNews__action ScheduledNews__action--edit" onClick={() => navigate(`/news/add?edit=${n.id}`, { state: { news: n } })}>
+                      <Icon name="edit" />
+                    </button>
+                    <button type="button" title="Archive" aria-label={`archive ${n.title}`}
+                      className="ScheduledNews__action ScheduledNews__action--view" onClick={() => moveStatus(n, "Archived", "Archived from Scheduled", "Moved to archive")}>
+                      <Icon name="archive" />
+                    </button>
+                    <button type="button" title="delete" aria-label={`delete ${n.title}`}
+                      className="ScheduledNews__action ScheduledNews__action--delete" onClick={() => setPopup({ type: "delete", item: n })}>
+                      <Icon name="delete" />
+                    </button>
                   </span>
                 </td>
               </tr>
@@ -373,14 +424,14 @@ const ScheduledNews = ({ initialNews = sample, onChange = () => {}, onPublish = 
             if (popup.type === "view")
               return (
                 <div className="ScheduledNews__view">
-                  <Thumb news={item} />
+                  <Thumb news={item} categoryList={activeCategories} />
                   <h4>{item.title}</h4>
                   <p>{item.category} • {item.author} • Goes live {showStamp(item.schedule)}</p>
-                  <div>{item.content}</div>
+                  <div dangerouslySetInnerHTML={{ __html: item.content }} />
                   <div className="ScheduledNews__buttons">
                     <button type="button" className="ScheduledNews__btn ScheduledNews__btn--soft" onClick={close}>Close</button>
                     <button type="button" className="ScheduledNews__btn"
-                      onClick={() => { onPublish(item); commit(news.filter((n) => n.id !== item.id), "News published"); close(); }}>
+                      onClick={async () => { onPublish(item); await moveStatus(item, "Published", "", "News published"); close(); }}>
                       Publish Now
                     </button>
                   </div>
@@ -389,17 +440,16 @@ const ScheduledNews = ({ initialNews = sample, onChange = () => {}, onPublish = 
             if (popup.type === "delete")
               return (
                 <div className="ScheduledNews__view">
-                  <p>Delete <strong>{item.title}</strong>? This cannot be undone.</p>
+                  <p>Move <strong>{item.title}</strong> to Trash?</p>
                   <div className="ScheduledNews__buttons">
                     <button type="button" className="ScheduledNews__btn ScheduledNews__btn--soft" onClick={close}>Cancel</button>
                     <button type="button" className="ScheduledNews__btn"
-                      onClick={() => { commit(news.filter((n) => n.id !== item.id), "News deleted"); close(); }}>
-                      Delete
+                      onClick={async () => { await moveStatus(item, "Trash", "Moved to trash from Scheduled", "Moved to trash"); close(); }}>
+                      Move to Trash
                     </button>
                   </div>
                 </div>
               );
-            return <NewsForm initial={item} onCancel={close} onSave={(data) => { save(data); close(); }} />;
           }}
         </Modal>
       )}

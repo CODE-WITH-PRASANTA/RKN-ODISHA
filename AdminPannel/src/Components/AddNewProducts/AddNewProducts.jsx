@@ -1,9 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import './AddNewProducts.css'
 
-const CATEGORIES = ['Books', 'Agarbatti', 'Electronics', 'Home & Living', 'Fashion']
+const BASE_API = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api'
+const PRODUCTS_API = `${BASE_API}/products`
+const PRODUCT_CATEGORIES_API = `${BASE_API}/product-categories?status=Active`
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
-const emptyForm = () => ({ title: '', category: '', price: '', discount: '', specs: '', tags: '', active: true, date: new Date(), image: null, preview: '' })
+const emptyForm = () => ({ title: '', category: '', price: '', discount: '', specs: '', tags: [], active: true, date: new Date(), image: null, preview: '' })
 
 const PATHS = {
   down: 'M6 9l6 6 6-6',
@@ -177,7 +180,15 @@ const Editor = ({ editor, onChange, words, error }) => {
 }
 
 const AddNewProducts = ({ onAdd }) => {
+  const navigate = useNavigate()
+  const location = useLocation()
+  const [searchParams] = useSearchParams()
+  const editId = searchParams.get('edit') || location.state?.product?.id || ''
+  const isEditing = Boolean(editId)
+
   const [form, setForm] = useState(emptyForm)
+  const [tagInput, setTagInput] = useState('')
+  const [categories, setCategories] = useState([])
   const [errors, setErrors] = useState({})
   const [words, setWords] = useState(0)
   const [modal, setModal] = useState('')
@@ -185,6 +196,54 @@ const AddNewProducts = ({ onAdd }) => {
   const [busy, setBusy] = useState(false)
   const editor = useRef(null)
   const fileInput = useRef(null)
+
+  useEffect(() => {
+    const loadCategories = async () => {
+      try {
+        const res = await fetch(PRODUCT_CATEGORIES_API)
+        if (!res.ok) return
+        const data = await res.json()
+        setCategories(data.filter(c => c.status === 'Active').map(c => c.name))
+      } catch {
+        // leave categories empty if request fails
+      }
+    }
+    loadCategories()
+  }, [])
+
+  useEffect(() => {
+    if (!editId) return
+    const applyProduct = p => {
+      if (!p) return
+      setForm({
+        title: p.title || '',
+        category: p.category || '',
+        price: p.price ?? '',
+        discount: p.discount ?? '',
+        specs: p.specs || '',
+        tags: Array.isArray(p.tags) ? p.tags : [],
+        active: p.status !== 'Inactive',
+        date: p.date ? new Date(p.date) : new Date(),
+        image: null,
+        preview: p.image || '',
+      })
+      if (editor.current) {
+        editor.current.innerHTML = p.description || ''
+        setWords(editor.current.innerText.trim().split(/\s+/).filter(Boolean).length)
+      }
+    }
+
+    const fromState = location.state?.product
+    if (fromState && String(fromState.id) === String(editId)) {
+      applyProduct(fromState)
+      return
+    }
+
+    fetch(`${PRODUCTS_API}/${editId}`)
+      .then(r => (r.ok ? r.json() : null))
+      .then(applyProduct)
+      .catch(() => {})
+  }, [editId, location.state])
 
   const set = (key, value) => {
     setForm(f => ({ ...f, [key]: value }))
@@ -205,8 +264,20 @@ const AddNewProducts = ({ onAdd }) => {
     reader.onload = () => { set('image', file); set('preview', reader.result) }
     reader.readAsDataURL(file)
   }
+  const addTag = () => {
+    const next = tagInput.trim()
+    if (!next) return
+    if (!form.tags.includes(next)) {
+      set('tags', [...form.tags, next])
+    }
+    setTagInput('')
+  }
+  const removeTag = tagToRemove => {
+    set('tags', form.tags.filter(t => t !== tagToRemove))
+  }
   const clear = () => {
     setForm(emptyForm())
+    setTagInput('')
     setErrors({})
     setWords(0)
     editor.current.innerHTML = ''
@@ -220,17 +291,37 @@ const AddNewProducts = ({ onAdd }) => {
     if (!(Number(form.price) > 0)) found.price = 'Enter a price above 0.'
     if (Number(form.discount) < 0 || Number(form.discount) > 100) found.discount = 'Discount must be 0 to 100.'
     if (!words && !editor.current.querySelector('img,iframe,video')) found.description = 'Write a product description.'
-    if (!form.image) found.image = 'Upload a product image.'
+    if (!isEditing && !form.image && !form.preview) found.image = 'Upload a product image.'
     setErrors(found)
     if (Object.keys(found).length) return
     setBusy(true)
     try {
-      await onAdd?.({
-        ...form, title: form.title.trim(), price: Number(form.price), discount: Number(form.discount),
-        tags: form.tags.split(',').map(t => t.trim()).filter(Boolean), description: editor.current.innerHTML,
-      })
+      const pendingTag = tagInput.trim()
+      const finalTags = pendingTag && !form.tags.includes(pendingTag)
+        ? [...form.tags, pendingTag]
+        : form.tags
+
+      const body = new FormData()
+      body.append('title', form.title.trim())
+      body.append('category', form.category)
+      body.append('price', String(Number(form.price)))
+      body.append('discount', String(Number(form.discount || 0)))
+      body.append('description', editor.current.innerHTML)
+      body.append('specs', form.specs || '')
+      body.append('tags', JSON.stringify(finalTags))
+      body.append('status', form.active ? 'Active' : 'Inactive')
+      body.append('date', form.date instanceof Date ? form.date.toISOString() : new Date().toISOString())
+      if (form.image) body.append('image', form.image)
+
+      const url = isEditing ? `${PRODUCTS_API}/${editId}` : PRODUCTS_API
+      const method = isEditing ? 'PUT' : 'POST'
+      const res = await fetch(url, { method, body })
+      const saved = await res.json()
+      if (!res.ok) throw new Error(saved.message || 'Failed to save product.')
+
+      await onAdd?.(saved)
       clear()
-      setModal('success')
+      navigate('/products')
     } catch {
       setModal('failed')
     } finally {
@@ -258,11 +349,11 @@ const AddNewProducts = ({ onAdd }) => {
   return (
     <div className="AddNewProducts">
       <form className="AddNewProducts-card" onSubmit={submit} noValidate>
-        <header className="AddNewProducts-header"><span />Product Details</header>
+        <header className="AddNewProducts-header"><span />{isEditing ? 'Edit Product' : 'Product Details'}</header>
         <div className="AddNewProducts-top">
           <div className="AddNewProducts-column">
             {field('title', 'Product Title', true, input('title', 'Enter product title...'))}
-            {field('category', 'Category', true, <Dropdown value={form.category} options={CATEGORIES} placeholder="Select Category" onChange={v => set('category', v)} />)}
+            {field('category', 'Category', true, <Dropdown value={form.category} options={categories} placeholder={categories.length ? 'Select Category' : 'No active categories'} onChange={v => set('category', v)} />)}
             {field('price', 'Price (₹)', true, input('price', 'Enter price...', 'number'))}
             {field('discount', 'Discount (%)', false, input('discount', 'Enter discount percentage...', 'number'))}
           </div>
@@ -280,7 +371,39 @@ const AddNewProducts = ({ onAdd }) => {
           ))}
           {field('specs', 'Product Specifications', false, <textarea className="AddNewProducts-control" placeholder="Enter product specifications..." value={form.specs} onChange={e => set('specs', e.target.value)} />)}
           <div className="AddNewProducts-column">
-            {field('tags', 'Tags', false, input('tags', 'Enter tags (comma separated)...'))}
+            {field('tags', 'Tags', false, (
+              <div className="AddNewProducts-tagsWrap">
+                <div className="AddNewProducts-tagRow">
+                  <input
+                    className="AddNewProducts-control"
+                    type="text"
+                    placeholder="Enter tag..."
+                    aria-label="tags"
+                    value={tagInput}
+                    onChange={e => setTagInput(e.target.value)}
+                    onKeyDown={e => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault()
+                        addTag()
+                      }
+                    }}
+                  />
+                  <button type="button" className="AddNewProducts-tagAdd" onClick={addTag}>
+                    Add
+                  </button>
+                </div>
+                {form.tags.length > 0 && (
+                  <div className="AddNewProducts-tagList">
+                    {form.tags.map(tag => (
+                      <span key={tag} className="AddNewProducts-tagChip">
+                        {tag}
+                        <button type="button" aria-label={`Remove ${tag}`} onClick={() => removeTag(tag)}>×</button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
             {field('date', 'Added On', false, <Calendar value={form.date} onChange={v => set('date', v)} />)}
             {field('active', 'Status', true, (
               <button type="button" role="switch" aria-checked={form.active} className="AddNewProducts-switch" onClick={() => set('active', !form.active)}>
@@ -290,7 +413,9 @@ const AddNewProducts = ({ onAdd }) => {
           </div>
         </div>
         <div className="AddNewProducts-actions">
-          <button type="submit" className="AddNewProducts-btn" disabled={busy}><Icon name="send" />{busy ? 'Adding...' : 'Add Product'}</button>
+          <button type="submit" className="AddNewProducts-btn" disabled={busy}>
+            <Icon name="send" />{busy ? (isEditing ? 'Saving...' : 'Adding...') : isEditing ? 'Save Changes' : 'Add Product'}
+          </button>
           <button type="button" className="AddNewProducts-btn is-light" disabled={busy} onClick={() => setModal('reset')}><Icon name="reset" />Reset Form</button>
         </div>
       </form>

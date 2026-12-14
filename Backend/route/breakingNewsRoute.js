@@ -1,4 +1,5 @@
 const express = require("express");
+const { upload } = require("../middleware/upload");
 const {
   getBreakingNews,
   getBreakingNewsById,
@@ -12,8 +13,8 @@ const router = express.Router();
 
 router.get("/", getBreakingNews);
 router.get("/:id", getBreakingNewsById);
-router.post("/", createBreakingNews);
-router.put("/:id", updateBreakingNews);
+router.post("/", upload.single("image"), createBreakingNews);
+router.put("/:id", upload.single("image"), updateBreakingNews);
 router.patch("/:id/status", toggleBreakingNewsStatus);
 router.delete("/:id", deleteBreakingNews);
 

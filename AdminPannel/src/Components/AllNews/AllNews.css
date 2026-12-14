@@ -55,6 +55,16 @@
 .AllNews__status--Published { --tone: #12893f; }
 .AllNews__status--Draft { --tone: #b56a00; }
 .AllNews__status--Scheduled { --tone: #2463d8; }
+.AllNews__toggle { display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px 4px 6px; font-size: 12px; font-weight: 700; color: #12893f; background: #e1f6e8; border: 0; border-radius: 999px; cursor: pointer; white-space: nowrap; transition: background 0.2s, color 0.2s, opacity 0.2s; }
+.AllNews__toggle:disabled { opacity: 0.6; cursor: wait; }
+.AllNews__toggleTrack { position: relative; width: 28px; height: 16px; background: #16a34a; border-radius: 999px; transition: background 0.2s; }
+.AllNews__toggleThumb { position: absolute; top: 2px; left: 14px; width: 12px; height: 12px; background: #fff; border-radius: 50%; transition: left 0.2s; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2); }
+.AllNews__toggle--Draft { color: #b56a00; background: #fff3da; }
+.AllNews__toggle--Draft .AllNews__toggleTrack { background: #d97706; }
+.AllNews__toggle--Draft .AllNews__toggleThumb { left: 2px; }
+.AllNews__toggle--Scheduled { color: #2463d8; background: #e5efff; }
+.AllNews__toggle--Scheduled .AllNews__toggleTrack { background: #2563eb; }
+.AllNews__toggle--Scheduled .AllNews__toggleThumb { left: 2px; }
 .AllNews__inline { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
 .AllNews__action { display: grid; place-items: center; width: 31px; height: 29px; border: 0; border-radius: 9px; transition: transform 0.2s; }
 .AllNews__action:hover { transform: translateY(-2px) scale(1.08); }
@@ -97,7 +107,9 @@
 @keyframes AllNews-fadeOut { from { opacity: 1; } to { opacity: 0; } }
 
 @container (max-width: 1099px) {
-  .AllNews__stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .AllNews__stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .AllNews__stat { padding: 10px; gap: 8px; }
+  .AllNews__statIcon { width: 40px; height: 40px; }
   .AllNews__table thead { display: none; }
   .AllNews__table, .AllNews__table tbody { display: block; }
   .AllNews__table tbody { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; }

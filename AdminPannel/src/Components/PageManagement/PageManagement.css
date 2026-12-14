@@ -213,6 +213,12 @@
 .PageManagement-name b { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, #ffe0e6, #fff0f2); color: var(--red); }
 .PageManagement .PageManagement-slug { border: 1px dashed #c9cde3; border-radius: 6px; padding: 3px 9px; background: #f8f9fd; }
 .PageManagement .PageManagement-tag { border: 0; cursor: pointer; }
+.PageManagement-switch { display: inline-flex; align-items: center; gap: 8px; border: 0; background: transparent; padding: 0; cursor: pointer; font: inherit; font-size: 12px; font-weight: 700; color: #475569; }
+.PageManagement-switchTrack { position: relative; width: 38px; height: 22px; border-radius: 999px; background: #cbd5e1; transition: background .2s ease; flex: none; }
+.PageManagement-switchTrack::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); transition: transform .2s ease; }
+.PageManagement-switch.is-on { color: #07823b; }
+.PageManagement-switch.is-on .PageManagement-switchTrack { background: #16a34a; }
+.PageManagement-switch.is-on .PageManagement-switchTrack::after { transform: translateX(16px); }
 .PageManagement-table small { display: block; color: #6b7398; }
 .PageManagement-table .PageManagement-actions button { width: 34px; height: 34px; border-radius: 10px; }
 .PageManagement-footer { padding: 14px; }

@@ -1,20 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import './AllProducts.css'
 
-const CATEGORIES = ['Books', 'Agarbatti', 'Electronics', 'Home & Living', 'Fashion']
+const BASE_API = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api'
+const PRODUCTS_API = `${BASE_API}/products`
+const PRODUCT_CATEGORIES_API = `${BASE_API}/product-categories?status=Active`
 const STATUSES = ['Active', 'Inactive']
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
-
-const make = (id, title, category, price, discount, stock, date, img) =>
-  ({ id, title, category, price, discount, stock, status: 'Active', date: new Date(date), image: `/images/${img}.png` })
-
-const INITIAL = [
-  make(1, 'Bhagavad Gita (English)', 'Books', 499, 10, 50, '2026-12-13T11:45', 'gita'),
-  make(2, 'Devguru Agarbatti Premium Pack', 'Agarbatti', 120, 5, 200, '2026-12-12T16:20', 'agarbatti'),
-  make(3, 'HP Laptop 15s', 'Electronics', 42999, 12, 15, '2026-12-10T18:15', 'laptop'),
-  make(4, 'Stainless Steel Water Bottle', 'Home & Living', 899, 8, 75, '2026-12-09T15:10', 'bottle'),
-  make(5, 'Sports Running Shoes', 'Fashion', 2499, 15, 30, '2026-12-08T13:25', 'shoes'),
-]
 
 const PATHS = {
   search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4',
@@ -185,7 +177,9 @@ const ProductForm = ({ product, close, onSave }) => {
 const EMPTY = { category: 'All Categories', status: 'All Status', search: '' }
 
 const AllProducts = () => {
-  const [products, setProducts] = useState(INITIAL)
+  const navigate = useNavigate()
+  const [products, setProducts] = useState([])
+  const [categories, setCategories] = useState([])
   const [draft, setDraft] = useState(EMPTY)
   const [filters, setFilters] = useState(EMPTY)
   const [page, setPage] = useState(1)
@@ -193,6 +187,31 @@ const AllProducts = () => {
   const [selected, setSelected] = useState([])
   const [modal, setModal] = useState(null)
   const [toast, setToast] = useState('')
+
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        const [prodRes, catRes] = await Promise.all([fetch(PRODUCTS_API), fetch(PRODUCT_CATEGORIES_API)])
+        if (prodRes.ok) {
+          const data = await prodRes.json()
+          setProducts(
+            data.map(p => ({
+              ...p,
+              stock: p.stock ?? 0,
+              date: new Date(p.date || p.createdAt || Date.now()),
+            }))
+          )
+        }
+        if (catRes.ok) {
+          const cats = await catRes.json()
+          setCategories(cats.filter(c => c.status === 'Active').map(c => c.name))
+        }
+      } catch {
+        setToast('Failed to load products')
+      }
+    }
+    loadData()
+  }, [])
 
   useEffect(() => {
     if (!toast) return
@@ -222,10 +241,15 @@ const AllProducts = () => {
       setToast('Product added')
     }
   }
-  const remove = ids => {
-    setProducts(all => all.filter(p => !ids.includes(p.id)))
-    setSelected(s => s.filter(id => !ids.includes(id)))
-    setToast('Product deleted')
+  const remove = async ids => {
+    try {
+      await Promise.all(ids.map(id => fetch(`${PRODUCTS_API}/${id}`, { method: 'DELETE' })))
+      setProducts(all => all.filter(p => !ids.includes(p.id)))
+      setSelected(s => s.filter(id => !ids.includes(id)))
+      setToast('Product deleted')
+    } catch {
+      setToast('Failed to delete product')
+    }
   }
 
   return (
@@ -236,13 +260,13 @@ const AllProducts = () => {
           {selected.length > 0 && (
             <button className="AllProducts-btn is-light" onClick={() => setModal({ type: 'delete', ids: selected })}>Delete selected ({selected.length})</button>
           )}
-          <button className="AllProducts-btn" onClick={() => setModal({ type: 'form' })}>+ Add New</button>
+          <button className="AllProducts-btn" onClick={() => navigate('/products/add')}>+ Add New</button>
         </div>
       </div>
 
       <div className="AllProducts-card">
         <form className="AllProducts-toolbar" onSubmit={e => { e.preventDefault(); apply(draft) }}>
-          <Dropdown value={draft.category} options={[EMPTY.category, ...CATEGORIES]} onChange={v => setDraft({ ...draft, category: v })} />
+          <Dropdown value={draft.category} options={[EMPTY.category, ...categories]} onChange={v => setDraft({ ...draft, category: v })} />
           <Dropdown value={draft.status} options={[EMPTY.status, ...STATUSES]} onChange={v => setDraft({ ...draft, status: v })} />
           <label className="AllProducts-search">
             <Icon name="search" />
@@ -277,10 +301,12 @@ const AllProducts = () => {
                   <td data-label="Added On" className="AllProducts-date">{fmtDate(p.date)}<br />{fmtTime(p.date)}</td>
                   <td data-label="Actions">
                     <div className="AllProducts-actions">
-                      {[['view', 'eye'], ['form', 'edit'], ['delete', 'trash']].map(([type, icon]) => (
-                        <button key={type} className={`is-${icon}`} aria-label={`${type === 'form' ? 'Edit' : type} ${p.title}`}
-                          onClick={() => setModal({ type, product: p, ids: [p.id] })}><Icon name={icon} /></button>
-                      ))}
+                      <button className="is-eye" aria-label={`view ${p.title}`}
+                        onClick={() => setModal({ type: 'view', product: p, ids: [p.id] })}><Icon name="eye" /></button>
+                      <button className="is-edit" aria-label={`Edit ${p.title}`}
+                        onClick={() => navigate(`/products/add?edit=${p.id}`, { state: { product: p } })}><Icon name="edit" /></button>
+                      <button className="is-trash" aria-label={`delete ${p.title}`}
+                        onClick={() => setModal({ type: 'delete', product: p, ids: [p.id] })}><Icon name="trash" /></button>
                     </div>
                   </td>
                 </tr>

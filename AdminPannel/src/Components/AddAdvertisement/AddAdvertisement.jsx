@@ -1,12 +1,20 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import './AddAdvertisement.css'
+
+const BASE_API = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api'
+const ADS_API = `${BASE_API}/advertisements`
 
 const PLACEMENTS = [
   { value: 'Home Page', label: 'Home Page', icon: 'home' },
   { value: 'Sidebar', label: 'Sidebar', icon: 'sidebar' },
   { value: 'Gallery', label: 'Gallery', icon: 'gallery' },
   { value: 'Others', label: 'Others', icon: 'others' },
+]
+const STATUS_OPTIONS = [
+  { value: 'Active', label: 'Active' },
+  { value: 'Inactive', label: 'Inactive' },
 ]
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const MAX_SIZE = 2 * 1024 * 1024
@@ -295,7 +303,7 @@ const ImageUpload = ({ value, error, onChange, onError }) => {
     if (!IMAGE_TYPES.includes(file.type)) return onError('Only JPG, PNG or WEBP images are allowed')
     if (file.size > MAX_SIZE) return onError('Image must be 2MB or smaller')
     const reader = new FileReader()
-    reader.onload = () => onChange(reader.result)
+    reader.onload = () => onChange(reader.result, file)
     reader.readAsDataURL(file)
   }
 
@@ -318,7 +326,7 @@ const ImageUpload = ({ value, error, onChange, onError }) => {
           )}
         </button>
         {value && (
-          <button type="button" className="AddAdvertisement-removeImage" onClick={() => onChange('')} aria-label="Remove image">
+          <button type="button" className="AddAdvertisement-removeImage" onClick={() => onChange('', null)} aria-label="Remove image">
             <Icon name="close" size={16} />
           </button>
         )}
@@ -330,16 +338,49 @@ const ImageUpload = ({ value, error, onChange, onError }) => {
 }
 
 /* ---------- Main component ---------- */
-const emptyForm = { title: '', placement: 'Home Page', link: '', image: '', startDate: '', endDate: '' }
+const emptyForm = { title: '', placement: 'Home Page', link: '', image: '', imageFile: null, startDate: '', endDate: '', status: 'Active' }
 
 // onAdd (optional) receives the new advertisement. It can return a promise, for example an API call.
 const AddAdvertisement = ({ onAdd }) => {
+  const navigate = useNavigate()
+  const location = useLocation()
+  const [searchParams] = useSearchParams()
+  const editId = searchParams.get('edit') || location.state?.ad?.id || ''
+  const isEditing = Boolean(editId)
+
   const [form, setForm] = useState(emptyForm)
   const [errors, setErrors] = useState({})
   const [saving, setSaving] = useState(false)
-  const [added, setAdded] = useState(null)
   const [toast, setToast] = useState(null)
   const today = toKey(new Date())
+
+  useEffect(() => {
+    if (!editId) return
+    const applyAd = (ad) => {
+      if (!ad) return
+      setForm({
+        title: ad.title || '',
+        placement: ad.placement || 'Home Page',
+        link: ad.link || '',
+        image: ad.image || '',
+        imageFile: null,
+        startDate: (ad.startDate || ad.start || '').slice(0, 10),
+        endDate: (ad.endDate || ad.end || '').slice(0, 10),
+        status: ad.status === 'Inactive' ? 'Inactive' : 'Active',
+      })
+    }
+
+    const fromState = location.state?.ad
+    if (fromState && String(fromState.id) === String(editId)) {
+      applyAd(fromState)
+      return
+    }
+
+    fetch(`${ADS_API}/${editId}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then(applyAd)
+      .catch(() => {})
+  }, [editId, location.state])
 
   useEffect(() => {
     if (!toast) return undefined
@@ -371,7 +412,7 @@ const AddAdvertisement = ({ onAdd }) => {
     const title = form.title.trim()
     const link = form.link.trim()
     if (!title) next.title = 'Title is required'
-    if (!form.image) next.image = 'Image is required'
+    if (!isEditing && !form.image && !form.imageFile) next.image = 'Image is required'
     if (!link) next.link = 'Link is required'
     else if (!isWebLink(link)) next.link = 'Enter a valid link starting with https://'
     if (!form.startDate) next.startDate = 'Select a start date'
@@ -379,14 +420,29 @@ const AddAdvertisement = ({ onAdd }) => {
     setErrors(next)
     if (Object.keys(next).length) return
 
-    const ad = { ...form, id: Date.now(), title, link }
     setSaving(true)
     try {
-      await onAdd?.(ad)
-      setAdded(ad)
+      const body = new FormData()
+      body.append('title', title)
+      body.append('placement', form.placement)
+      body.append('link', link)
+      body.append('startDate', form.startDate)
+      body.append('endDate', form.endDate)
+      body.append('status', form.status || 'Active')
+      if (form.imageFile) body.append('image', form.imageFile)
+      else if (isEditing && !form.image) body.append('image', '')
+
+      const url = isEditing ? `${ADS_API}/${editId}` : ADS_API
+      const method = isEditing ? 'PUT' : 'POST'
+      const res = await fetch(url, { method, body })
+      const saved = await res.json()
+      if (!res.ok) throw new Error(saved.message || 'Could not save the advertisement.')
+
+      await onAdd?.(saved)
       setForm(emptyForm)
-    } catch {
-      setErrors({ submit: 'Could not add the advertisement. Please try again.' })
+      navigate('/advertisements')
+    } catch (err) {
+      setErrors({ submit: err.message || 'Could not save the advertisement. Please try again.' })
     } finally {
       setSaving(false)
     }
@@ -404,7 +460,7 @@ const AddAdvertisement = ({ onAdd }) => {
     <div className="AddAdvertisement">
       <section className="AddAdvertisement-card">
         <header className="AddAdvertisement-header">
-          <h2><span className="AddAdvertisement-headIcon"><Icon name="plus" /></span> Advertisement Details</h2>
+          <h2><span className="AddAdvertisement-headIcon"><Icon name={isEditing ? 'edit' : 'plus'} /></span> {isEditing ? 'Edit Advertisement' : 'Advertisement Details'}</h2>
         </header>
 
         <form className="AddAdvertisement-form" onSubmit={submit} noValidate>
@@ -430,20 +486,35 @@ const AddAdvertisement = ({ onAdd }) => {
               </span>
               {errors.link && <em>{errors.link}</em>}
             </label>
+
+            {isEditing && (
+              <div className="AddAdvertisement-field">
+                <span>Status</span>
+                <Dropdown label="Status" value={form.status} options={STATUS_OPTIONS} onChange={(v) => set('status', v)} />
+              </div>
+            )}
           </div>
 
           <div className="AddAdvertisement-column">
-            <ImageUpload value={form.image} error={errors.image} onChange={(v) => set('image', v)} onError={(message) => setErrors((e) => ({ ...e, image: message }))} />
+            <ImageUpload
+              value={form.image}
+              error={errors.image}
+              onChange={(v, file) => {
+                setForm((f) => ({ ...f, image: v, imageFile: file || null }))
+                setErrors((e) => ({ ...e, image: '', submit: '' }))
+              }}
+              onError={(message) => setErrors((e) => ({ ...e, image: message }))}
+            />
             <div className="AddAdvertisement-dates">
-              {dateField('startDate', 'Start Date', 'Select start date', setStartDate, today)}
-              {dateField('endDate', 'End Date', 'Select end date', (v) => set('endDate', v), form.startDate || today)}
+              {dateField('startDate', 'Start Date', 'Select start date', setStartDate, isEditing ? '' : today)}
+              {dateField('endDate', 'End Date', 'Select end date', (v) => set('endDate', v), form.startDate || (isEditing ? '' : today))}
             </div>
           </div>
 
           <div className="AddAdvertisement-formFoot">
             {errors.submit && <p className="AddAdvertisement-submitError" role="alert">{errors.submit}</p>}
             <button type="submit" className="AddAdvertisement-btn AddAdvertisement-btnPrimary" disabled={saving}>
-              <Icon name="send" /> {saving ? 'Adding...' : 'Add Advertisement'}
+              <Icon name="send" /> {saving ? (isEditing ? 'Saving...' : 'Adding...') : isEditing ? 'Save Changes' : 'Add Advertisement'}
             </button>
             <button type="button" className="AddAdvertisement-btn AddAdvertisement-btnSoft" disabled={saving} onClick={reset}>
               <Icon name="reset" /> Reset Form
@@ -459,26 +530,6 @@ const AddAdvertisement = ({ onAdd }) => {
           </ul>
         </aside>
       </section>
-
-      {added && (
-        <Modal title="Advertisement Added" onClose={() => setAdded(null)}>
-          {(close) => (
-            <div className="AddAdvertisement-details">
-              <img className="AddAdvertisement-cover" src={added.image} alt={added.title} />
-              <h4>{added.title}</h4>
-              <dl>
-                <dt>Placement</dt><dd>{added.placement}</dd>
-                <dt>Start date</dt><dd>{formatDate(fromKey(added.startDate))}</dd>
-                <dt>End date</dt><dd>{formatDate(fromKey(added.endDate))}</dd>
-                <dt>Link</dt><dd><a href={added.link} target="_blank" rel="noopener noreferrer">{added.link}</a></dd>
-              </dl>
-              <div className="AddAdvertisement-modalFoot">
-                <button type="button" className="AddAdvertisement-btn AddAdvertisement-btnPrimary" onClick={close}><Icon name="check" /> Done</button>
-              </div>
-            </div>
-          )}
-        </Modal>
-      )}
 
       {toast && createPortal(
         <div key={toast.key} className="AddAdvertisement-portal AddAdvertisement-toast" role="status"><Icon name="check" /> {toast.text}</div>,

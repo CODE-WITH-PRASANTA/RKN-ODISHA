@@ -1,17 +1,32 @@
 import React, { useEffect, useRef, useState } from 'react'
 import './PageManagement.css'
 
-const make = (id, title, slug, date, text) => ({ id, title, slug, status: 'Published', date: new Date(date), content: `<p>${text}</p>`, image: '', description: '' })
-const INITIAL = [
-  make(1, 'About Us', 'about-us', '2026-12-12T14:30', 'Learn who we are and what we do.'),
-  make(2, 'Privacy Policy', 'privacy-policy', '2026-12-11T13:20', 'Add your privacy policy here.'),
-  make(3, 'Terms & Conditions', 'terms-conditions', '2026-12-10T16:15', 'Add your terms and conditions here.'),
-  make(4, 'Contact Us', 'contact-us', '2026-12-09T15:45', 'Add your contact details here.'),
-]
+const API_PAGES = 'http://localhost:5000/api/pages'
 
-const day = d => d.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' })
-const time = d => d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
-const midnight = d => new Date(d.getFullYear(), d.getMonth(), d.getDate())
+const toDate = d => {
+  const parsed = d instanceof Date ? d : new Date(d || Date.now())
+  return Number.isNaN(parsed.getTime()) ? new Date() : parsed
+}
+const normalizePage = p => ({
+  id: p?.id || p?._id || '',
+  title: p?.title || '',
+  slug: p?.slug || '',
+  status: p?.status === 'Draft' ? 'Draft' : 'Published',
+  date: toDate(p?.date || p?.updatedAt || p?.createdAt),
+  content: p?.content || '',
+  image: p?.image || '',
+  description: p?.description || '',
+  metaTitle: p?.metaTitle || '',
+  metaDescription: p?.metaDescription || '',
+  metaKeywords: p?.metaKeywords || '',
+})
+
+const day = d => toDate(d).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' })
+const time = d => toDate(d).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
+const midnight = d => {
+  const dt = toDate(d)
+  return new Date(dt.getFullYear(), dt.getMonth(), dt.getDate())
+}
 const slugify = text => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
 const clean = html => {
@@ -260,9 +275,10 @@ const Editor = ({ editor, onChange, words, error, label = 'Page content', placeh
   )
 }
 
-const PageForm = ({ page, pages, onSave, close }) => {
+const PageForm = ({ page, pages, onSave, onCancel }) => {
   const blank = { title: '', slug: '', status: 'Published', image: '' }
   const [f, setF] = useState(page || blank)
+  const [imageFile, setImageFile] = useState(null)
   const [errors, setErrors] = useState({})
   const [words, setWords] = useState(0)
   const [touched, setTouched] = useState(Boolean(page))
@@ -275,12 +291,23 @@ const PageForm = ({ page, pages, onSave, close }) => {
 
   const countWords = (el = editor.current) => el.innerText.trim().split(/\s+/).filter(Boolean).length
   useEffect(() => {
-    if (!page) return
+    setF(page || blank)
+    setImageFile(null)
+    setErrors({})
+    setTouched(Boolean(page))
+    if (file.current) file.current.value = ''
+    if (!page) {
+      if (editor.current) editor.current.innerHTML = ''
+      if (summary.current) summary.current.innerHTML = ''
+      setWords(0)
+      setSummaryWords(0)
+      return
+    }
     editor.current.innerHTML = clean(page.content)
     setWords(countWords())
     summary.current.innerHTML = clean(page.description || '')
     setSummaryWords(countWords(summary.current))
-  }, [])
+  }, [page])
 
   const set = values => { setF(old => ({ ...old, ...values })); setErrors({}) }
   const typed = () => {
@@ -296,18 +323,19 @@ const PageForm = ({ page, pages, onSave, close }) => {
     if (!chosen) return
     if (!/^image\/(jpeg|png|webp)$/.test(chosen.type) || chosen.size > 2 * 1024 * 1024)
       return setErrors({ image: 'Choose a JPG, PNG or WEBP under 2MB.' })
+    setImageFile(chosen)
     const reader = new FileReader()
     reader.onload = () => set({ image: reader.result })
     reader.readAsDataURL(chosen)
   }
   const clear = () => {
-    setF(blank); setErrors({}); setWords(0); setTouched(false)
+    setF(blank); setImageFile(null); setErrors({}); setWords(0); setTouched(false)
     editor.current.innerHTML = ''
     summary.current.innerHTML = ''
     setSummaryWords(0)
     file.current.value = ''
   }
-  const submit = e => {
+  const submit = async e => {
     e.preventDefault()
     const found = {}
     if (!f.title.trim()) found.title = 'Enter a page title.'
@@ -316,9 +344,12 @@ const PageForm = ({ page, pages, onSave, close }) => {
     if (!words && !editor.current.querySelector('img,iframe,video')) found.content = 'Write the page content.'
     setErrors(found)
     if (Object.keys(found).length) return
-    const data = { ...f, title: f.title.trim(), content: clean(editor.current.innerHTML), description: clean(summary.current.innerHTML), date: new Date() }
-    if (close) close(() => onSave(data))
-    else { onSave(data); clear() }
+    const data = { ...f, title: f.title.trim(), content: clean(editor.current.innerHTML), description: clean(summary.current.innerHTML), imageFile, date: new Date() }
+    const ok = await onSave(data)
+    if (ok !== false) {
+      clear()
+      onCancel?.()
+    }
   }
   const field = (key, text, required, control) => (
     <div className={`PageManagement-field ${errors[key] ? 'is-invalid' : ''}`}>
@@ -349,7 +380,7 @@ const PageForm = ({ page, pages, onSave, close }) => {
             {f.image ? (
               <div className="PageManagement-shot">
                 <img className="PageManagement-preview" src={f.image} alt="Featured preview" />
-                <button type="button" aria-label="Remove image" onClick={() => { set({ image: '' }); file.current.value = '' }}>✕</button>
+                <button type="button" aria-label="Remove image" onClick={() => { setImageFile(null); set({ image: '' }); file.current.value = '' }}>✕</button>
               </div>
             ) : <div className="PageManagement-preview PageManagement-sample" role="img" aria-label="Sample preview" />}
           </>)}
@@ -359,7 +390,7 @@ const PageForm = ({ page, pages, onSave, close }) => {
       </div>
       <div className="PageManagement-buttons">
         <button type="submit" className="PageManagement-btn"><Icon name="send" />{page ? 'Save changes' : 'Add Page'}</button>
-        <button type="button" className="PageManagement-btn is-light" onClick={() => close ? close() : setConfirm(true)}>
+        <button type="button" className="PageManagement-btn is-light" onClick={() => page && onCancel ? onCancel() : setConfirm(true)}>
           <Icon name="reset" />{page ? 'Cancel' : 'Reset Form'}
         </button>
       </div>
@@ -380,8 +411,23 @@ const PageForm = ({ page, pages, onSave, close }) => {
   )
 }
 
+const buildPageFormData = data => {
+  const fd = new FormData()
+  fd.append('title', data.title || '')
+  fd.append('slug', data.slug || '')
+  fd.append('status', data.status || 'Published')
+  fd.append('content', data.content || '')
+  fd.append('description', data.description || '')
+  if (data.imageFile) {
+    fd.append('image', data.imageFile)
+  } else if (!data.image) {
+    fd.append('image', '')
+  }
+  return fd
+}
+
 const PageManagement = () => {
-  const [pages, setPages] = useState(INITIAL)
+  const [pages, setPages] = useState([])
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('All Status')
   const [range, setRange] = useState([null, null])
@@ -389,10 +435,28 @@ const PageManagement = () => {
   const [page, setPage] = useState(1)
   const [size, setSize] = useState(5)
   const [sort, setSort] = useState({ key: 'date', dir: -1 })
+  const [editingPage, setEditingPage] = useState(null)
   const [modal, setModal] = useState(null)
   const [toast, setToast] = useState('')
   const filterRef = useRef(null)
+  const formRef = useRef(null)
   useOutside(filterRef, () => setFilterOpen(false))
+
+  useEffect(() => {
+    let active = true
+    fetch(API_PAGES)
+      .then(res => res.json())
+      .then(json => {
+        if (!active) return
+        if (json?.success && Array.isArray(json.data)) {
+          setPages(json.data.map(normalizePage))
+        }
+      })
+      .catch(() => {
+        if (active) setToast('Failed to load pages')
+      })
+    return () => { active = false }
+  }, [])
 
   useEffect(() => {
     if (!toast) return
@@ -412,20 +476,66 @@ const PageManagement = () => {
   const rows = sorted.slice(start, start + size)
 
   const order = key => { setSort(s => ({ key, dir: s.key === key ? -s.dir : 1 })); setPage(1) }
-  const toggle = item => {
-    const next = item.status === 'Published' ? 'Draft' : 'Published'
-    setPages(all => all.map(p => p.id === item.id ? { ...p, status: next, date: new Date() } : p))
-    setToast(`${item.title} is now ${next.toLowerCase()}`)
+  const toggle = async item => {
+    try {
+      const res = await fetch(`${API_PAGES}/${item.id}/status`, { method: 'PATCH' })
+      const json = await res.json()
+      if (!res.ok || !json?.success) throw new Error(json?.message || 'Status update failed')
+      const updated = normalizePage(json.data)
+      setPages(all => all.map(p => p.id === updated.id ? updated : p))
+      setToast(`${updated.title} is now ${updated.status.toLowerCase()}`)
+    } catch (err) {
+      setToast(err.message || 'Could not update status')
+    }
   }
   const copy = slug => navigator.clipboard?.writeText('/' + slug).then(() => setToast('Link copied'), () => setToast('Could not copy the link'))
   const clearFilters = () => { setSearch(''); setStatus('All Status'); setRange([null, null]); setPage(1) }
-  const add = data => {
-    setPages(all => [{ ...data, id: Date.now() }, ...all])
-    clearFilters()
-    setToast('Page added')
+  const add = async data => {
+    try {
+      const res = await fetch(API_PAGES, {
+        method: 'POST',
+        body: buildPageFormData(data),
+      })
+      const json = await res.json()
+      if (!res.ok || !json?.success) throw new Error(json?.message || 'Add failed')
+      const created = normalizePage(json.data)
+      setPages(all => [created, ...all])
+      clearFilters()
+      setToast('Page added')
+      return true
+    } catch (err) {
+      setToast(err.message || 'Could not add page')
+      return false
+    }
   }
-  const update = data => { setPages(all => all.map(p => p.id === data.id ? data : p)); setToast('Changes saved') }
-  const remove = id => { setPages(all => all.filter(p => p.id !== id)); setToast('Page deleted') }
+  const update = async data => {
+    try {
+      const res = await fetch(`${API_PAGES}/${data.id}`, {
+        method: 'PUT',
+        body: buildPageFormData(data),
+      })
+      const json = await res.json()
+      if (!res.ok || !json?.success) throw new Error(json?.message || 'Update failed')
+      const saved = normalizePage(json.data)
+      setPages(all => all.map(p => p.id === saved.id ? saved : p))
+      setToast('Changes saved')
+      return true
+    } catch (err) {
+      setToast(err.message || 'Could not save changes')
+      return false
+    }
+  }
+  const remove = async id => {
+    try {
+      const res = await fetch(`${API_PAGES}/${id}`, { method: 'DELETE' })
+      const json = await res.json()
+      if (!res.ok || !json?.success) throw new Error(json?.message || 'Delete failed')
+      setPages(all => all.filter(p => p.id !== id))
+      setToast('Page deleted')
+    } catch (err) {
+      setToast(err.message || 'Could not delete page')
+    }
+  }
   const exportCsv = () => {
     if (!list.length) return setToast('No pages to export')
     const cell = v => `"${String(v).replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`
@@ -441,9 +551,9 @@ const PageManagement = () => {
 
   return (
     <div className="PageManagement">
-      <section className="PageManagement-card">
-        <header className="PageManagement-header"><h2><b>+</b>Add / Edit Page</h2></header>
-        <PageForm pages={pages} onSave={add} />
+      <section className="PageManagement-card" ref={formRef}>
+        <header className="PageManagement-header"><h2><b>+</b>{editingPage ? 'Edit Page' : 'Add / Edit Page'}</h2></header>
+        <PageForm key={editingPage?.id || 'new'} page={editingPage} pages={pages} onSave={editingPage ? update : add} onCancel={() => setEditingPage(null)} />
       </section>
 
       <section className="PageManagement-card">
@@ -490,13 +600,20 @@ const PageManagement = () => {
                   <td data-label="#">{start + i + 1}</td>
                   <td data-label="Title"><div className="PageManagement-name"><b>{p.title[0].toUpperCase()}</b>{p.title}</div></td>
                   <td data-label="Slug"><button type="button" className="PageManagement-slug" title="Copy link" onClick={() => copy(p.slug)}>/{p.slug}</button></td>
-                  <td data-label="Status"><button type="button" title="Click to change status" className={`PageManagement-tag is-${p.status.toLowerCase()}`} onClick={() => toggle(p)}>{p.status === 'Published' ? '✓ ' : '○ '}{p.status}</button></td>
+                  <td data-label="Status">
+                    <button type="button" role="switch" aria-checked={p.status === 'Published'} title="Click to toggle status"
+                      className={`PageManagement-switch ${p.status === 'Published' ? 'is-on' : ''}`}
+                      onClick={() => toggle(p)}>
+                      <span className="PageManagement-switchTrack" aria-hidden="true" />
+                      <span>{p.status}</span>
+                    </button>
+                  </td>
                   <td data-label="Last Updated"><div>{day(p.date)} <small>{time(p.date)}</small></div></td>
                   <td data-label="Actions">
                     <div className="PageManagement-actions">
-                      {[['view', 'eye'], ['edit', 'edit'], ['delete', 'trash']].map(([type, icon]) => (
-                        <button type="button" key={type} className={`is-${icon}`} aria-label={`${type} ${p.title}`} onClick={() => setModal({ type, item: p })}><Icon name={icon} /></button>
-                      ))}
+                      <button type="button" className="is-eye" aria-label={`view ${p.title}`} onClick={() => setModal({ type: 'view', item: p })}><Icon name="eye" /></button>
+                      <button type="button" className="is-edit" aria-label={`edit ${p.title}`} onClick={() => { setEditingPage(p); formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}><Icon name="edit" /></button>
+                      <button type="button" className="is-trash" aria-label={`delete ${p.title}`} onClick={() => setModal({ type: 'delete', item: p })}><Icon name="trash" /></button>
                     </div>
                   </td>
                 </tr>
@@ -519,9 +636,8 @@ const PageManagement = () => {
       </section>
 
       {modal && (
-        <Modal onClose={() => setModal(null)} title={{ view: 'Page preview', edit: 'Edit page', delete: 'Delete page' }[modal.type]}>
-          {close => modal.type === 'edit' ? <PageForm page={modal.item} pages={pages} onSave={update} close={close} />
-            : modal.type === 'view' ? (
+        <Modal onClose={() => setModal(null)} title={{ view: 'Page preview', delete: 'Delete page' }[modal.type]}>
+          {close => modal.type === 'view' ? (
               <div className="PageManagement-body">
                 {modal.item.image && <img className="PageManagement-preview" src={modal.item.image} alt="" />}
                 <h3>{modal.item.title}</h3>

@@ -1,24 +1,35 @@
 import React, { useEffect, useRef, useState } from 'react'
 import './SEOSeeting.css'
 
+const API_SEO = 'http://localhost:5000/api/seo'
+
 const DEFAULTS = {
-  title: 'RKN Odisha – Latest News & Updates',
-  description: 'Get the latest news, breaking news, and updates from Odisha with RKN Odisha. Stay informed, stay ahead.',
-  defaultKeywords: 'RKN Odisha, Odisha News, Breaking News, Latest News',
-  metaKeywords: 'RKN Odisha, Odisha News, News Portal, Latest Updates',
-  analytics: '<script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXX"></script>',
+  title: '',
+  description: '',
+  defaultKeywords: '',
+  metaKeywords: '',
+  analytics: '',
   favicon: '',
 }
-const make = (id, page, title, description, keywords, date) => ({ id, page, title, description, keywords, status: 'Active', date: new Date(date) })
-const INITIAL = [
-  make(1, 'Homepage', 'RKN Odisha – Latest News', 'Get the latest news from Odisha and stay updated every day.', 'Odisha News, RKN', '2026-12-13T11:45'),
-  make(2, 'About Us', 'About RKN Odisha', 'Know more about RKN Odisha and our newsroom.', 'About, RKN Odisha', '2026-12-12T16:20'),
-  make(3, 'Contact Us', 'Contact RKN Odisha', 'Get in touch with us for news tips and support.', 'Contact, Support', '2026-12-11T10:10'),
-  make(4, 'Privacy Policy', 'Privacy Policy', 'Your privacy is important to us. Read our policy.', 'Privacy, Terms', '2026-12-10T15:30'),
-  make(5, 'Terms & Conditions', 'Terms & Conditions', 'Read our terms and conditions before using the site.', 'Terms, Agreement', '2026-12-09T13:25'),
-]
-const day = d => d.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' })
-const midnight = d => new Date(d.getFullYear(), d.getMonth(), d.getDate())
+const toDate = d => {
+  const parsed = d instanceof Date ? d : new Date(d || Date.now())
+  return Number.isNaN(parsed.getTime()) ? new Date() : parsed
+}
+const normalizeEntry = x => ({
+  id: x?.id || x?._id || '',
+  page: x?.page || '',
+  slug: x?.slug || '',
+  title: x?.title || '',
+  description: x?.description || '',
+  keywords: x?.keywords || '',
+  status: x?.status === 'Inactive' ? 'Inactive' : 'Active',
+  date: toDate(x?.date || x?.updatedAt || x?.createdAt),
+})
+const day = d => toDate(d).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' })
+const midnight = d => {
+  const dt = toDate(d)
+  return new Date(dt.getFullYear(), dt.getMonth(), dt.getDate())
+}
 
 const PATHS = {
   gear: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2',
@@ -163,6 +174,28 @@ const Settings = ({ onSave, notify }) => {
   const [busy, setBusy] = useState(false)
   const [confirm, setConfirm] = useState(false)
   const file = useRef(null)
+
+  useEffect(() => {
+    let active = true
+    fetch(`${API_SEO}/settings`)
+      .then(res => res.json())
+      .then(json => {
+        if (!active || !json?.success || !json?.data) return
+        const loaded = {
+          title: json.data.title ?? DEFAULTS.title,
+          description: json.data.description ?? DEFAULTS.description,
+          defaultKeywords: json.data.defaultKeywords ?? DEFAULTS.defaultKeywords,
+          metaKeywords: json.data.metaKeywords ?? DEFAULTS.metaKeywords,
+          analytics: json.data.analytics ?? '',
+          favicon: json.data.favicon ?? '',
+        }
+        setSaved(loaded)
+        setF(loaded)
+      })
+      .catch(() => {})
+    return () => { active = false }
+  }, [])
+
   const set = (key, value) => { setF(old => ({ ...old, [key]: value })); setErrors(old => ({ ...old, [key]: '' })) }
   const upload = chosen => {
     if (!chosen) return
@@ -182,6 +215,13 @@ const Settings = ({ onSave, notify }) => {
     if (Object.keys(found).length) return
     setBusy(true)
     try {
+      const res = await fetch(`${API_SEO}/settings`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(f),
+      })
+      const json = await res.json()
+      if (!res.ok || !json?.success) throw new Error(json?.message || 'Save failed')
       await onSave?.(f)
       setSaved(f)
       notify('SEO settings saved')
@@ -243,17 +283,30 @@ const Settings = ({ onSave, notify }) => {
   )
 }
 
-const EntryForm = ({ item, items, close, onSave, onDelete }) => {
-  const [f, setF] = useState(item || { page: '', title: '', description: '', keywords: '', status: 'Active' })
+const BLANK_ENTRY = { page: '', title: '', description: '', keywords: '', status: 'Active' }
+
+const EntryForm = ({ item, items, onSave, onCancel, onDelete }) => {
+  const [f, setF] = useState(item || BLANK_ENTRY)
   const [error, setError] = useState('')
   const [sure, setSure] = useState(false)
+
+  useEffect(() => {
+    setF(item || BLANK_ENTRY)
+    setError('')
+    setSure(false)
+  }, [item])
+
   const set = (key, value) => { setF(old => ({ ...old, [key]: value })); setError('') }
-  const submit = e => {
+  const submit = async e => {
     e.preventDefault()
     if (['page', 'title', 'description', 'keywords'].some(key => !f[key].trim())) return setError('Fill in all the fields.')
     if (items.some(x => x.id !== f.id && x.page.toLowerCase() === f.page.trim().toLowerCase())) return setError('This page already has SEO details.')
     if (f.description.length > 160) return setError('Keep the description within 160 characters.')
-    close(() => onSave({ ...f, page: f.page.trim(), date: new Date() }))
+    const ok = await onSave({ ...f, page: f.page.trim(), date: new Date() })
+    if (ok !== false) {
+      setF(BLANK_ENTRY)
+      onCancel?.()
+    }
   }
   const input = (key, text) => <label>{text}<input className="SEOSeeting-control" value={f[key]} onChange={e => set(key, e.target.value)} /></label>
   return (
@@ -267,8 +320,8 @@ const EntryForm = ({ item, items, close, onSave, onDelete }) => {
       <div className="SEOSeeting-wide">{input('keywords', 'Keywords (comma separated)')}</div>
       {error && <p className="SEOSeeting-error SEOSeeting-wide" role="alert">{error}</p>}
       <footer className="SEOSeeting-wide">
-        {item && <button type="button" className="SEOSeeting-btn is-light is-delete" onClick={() => sure ? close(() => onDelete(item.id)) : setSure(true)}>{sure ? 'Confirm delete' : 'Delete'}</button>}
-        <button type="button" className="SEOSeeting-btn is-light" onClick={() => close()}>Cancel</button>
+        {item && <button type="button" className="SEOSeeting-btn is-light is-delete" onClick={() => sure ? (onDelete(item.id), onCancel?.()) : setSure(true)}>{sure ? 'Confirm delete' : 'Delete'}</button>}
+        <button type="button" className="SEOSeeting-btn is-light" onClick={() => { setF(BLANK_ENTRY); setError(''); onCancel?.() }}>Cancel</button>
         <button type="submit" className="SEOSeeting-btn">{item ? 'Save changes' : 'Add SEO'}</button>
       </footer>
     </form>
@@ -276,17 +329,40 @@ const EntryForm = ({ item, items, close, onSave, onDelete }) => {
 }
 
 const SEOSeeting = ({ onSaveSettings }) => {
-  const [items, setItems] = useState(INITIAL)
+  const [items, setItems] = useState([])
+  const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('All Status')
   const [range, setRange] = useState([null, null])
   const [filterOpen, setFilterOpen] = useState(false)
   const [page, setPage] = useState(1)
   const [size, setSize] = useState(5)
+  const [editingItem, setEditingItem] = useState(null)
   const [modal, setModal] = useState(null)
   const [toast, setToast] = useState('')
   const filterRef = useRef(null)
+  const formRef = useRef(null)
   useOutside(filterRef, () => setFilterOpen(false))
+
+  useEffect(() => {
+    let active = true
+    setLoading(true)
+    fetch(`${API_SEO}/entries`)
+      .then(res => res.json())
+      .then(json => {
+        if (!active) return
+        if (json?.success && Array.isArray(json.data)) {
+          setItems(json.data.map(normalizeEntry))
+        }
+      })
+      .catch(() => {
+        if (active) setToast('Failed to load SEO entries')
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => { active = false }
+  }, [])
 
   useEffect(() => {
     if (!toast) return
@@ -305,15 +381,53 @@ const SEOSeeting = ({ onSaveSettings }) => {
   const rows = list.slice(start, start + size)
 
   const clearFilters = () => { setSearch(''); setStatus('All Status'); setRange([null, null]); setPage(1) }
-  const save = data => {
-    if (data.id) setItems(all => all.map(x => x.id === data.id ? data : x))
-    else {
-      setItems(all => [{ ...data, id: Date.now() }, ...all])
-      clearFilters()
+  const save = async data => {
+    try {
+      const isEdit = Boolean(data.id)
+      const res = await fetch(isEdit ? `${API_SEO}/entries/${data.id}` : `${API_SEO}/entries`, {
+        method: isEdit ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      })
+      const json = await res.json()
+      if (!res.ok || !json?.success) throw new Error(json?.message || 'Save failed')
+      const savedEntry = normalizeEntry(json.data)
+      if (isEdit) {
+        setItems(all => all.map(x => x.id === savedEntry.id ? savedEntry : x))
+      } else {
+        setItems(all => [savedEntry, ...all])
+        clearFilters()
+      }
+      setToast(isEdit ? 'Changes saved' : 'SEO details added')
+      return true
+    } catch (err) {
+      setToast(err.message || 'Could not save SEO details')
+      return false
     }
-    setToast(data.id ? 'Changes saved' : 'SEO details added')
   }
-  const remove = id => { setItems(all => all.filter(x => x.id !== id)); setToast('SEO details deleted') }
+  const remove = async id => {
+    try {
+      const res = await fetch(`${API_SEO}/entries/${id}`, { method: 'DELETE' })
+      const json = await res.json()
+      if (!res.ok || !json?.success) throw new Error(json?.message || 'Delete failed')
+      setItems(all => all.filter(x => x.id !== id))
+      setToast('SEO details deleted')
+    } catch (err) {
+      setToast(err.message || 'Could not delete SEO details')
+    }
+  }
+  const toggleStatus = async item => {
+    try {
+      const res = await fetch(`${API_SEO}/entries/${item.id}/status`, { method: 'PATCH' })
+      const json = await res.json()
+      if (!res.ok || !json?.success) throw new Error(json?.message || 'Status update failed')
+      const updated = normalizeEntry(json.data)
+      setItems(all => all.map(y => y.id === updated.id ? updated : y))
+      setToast('Status updated')
+    } catch (err) {
+      setToast(err.message || 'Could not update status')
+    }
+  }
   const exportCsv = () => {
     if (!list.length) return setToast('No entries to export')
     const cell = v => `"${String(v).replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`
@@ -329,9 +443,11 @@ const SEOSeeting = ({ onSaveSettings }) => {
 
   return (
     <div className="SEOSeeting">
-      <section className="SEOSeeting-card">
-        <header className="SEOSeeting-header"><h2><Icon name="gear" />General SEO Settings</h2></header>
-        <Settings onSave={onSaveSettings} notify={setToast} />
+      <section className="SEOSeeting-card" ref={formRef}>
+        <header className="SEOSeeting-header"><h2><Icon name="edit" />{editingItem ? 'Edit SEO Details' : 'Add SEO Details'}</h2></header>
+        <div className="SEOSeeting-body" style={{ padding: '20px' }}>
+          <EntryForm item={editingItem} items={items} onSave={save} onCancel={() => setEditingItem(null)} onDelete={remove} />
+        </div>
       </section>
 
       <section className="SEOSeeting-card">
@@ -352,7 +468,7 @@ const SEOSeeting = ({ onSaveSettings }) => {
               )}
             </div>
             <button type="button" className="SEOSeeting-white" onClick={exportCsv}><Icon name="export" />Export</button>
-            <button type="button" className="SEOSeeting-white" onClick={() => setModal({ type: 'form' })}>+ Add SEO</button>
+            <button type="button" className="SEOSeeting-white" onClick={() => { setEditingItem(null); formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}>+ Add SEO</button>
           </div>
         </header>
         <div className="SEOSeeting-scroll">
@@ -367,22 +483,24 @@ const SEOSeeting = ({ onSaveSettings }) => {
                   <td data-label="Description"><div className="SEOSeeting-clip" title={x.description}>{x.description}</div></td>
                   <td data-label="Keywords">{x.keywords}</td>
                   <td data-label="Status">
-                    <button type="button" title="Click to change status" className={`SEOSeeting-tag is-${x.status.toLowerCase()}`}
-                      onClick={() => { setItems(all => all.map(y => y.id === x.id ? { ...y, status: y.status === 'Active' ? 'Inactive' : 'Active', date: new Date() } : y)); setToast('Status updated') }}>
-                      {x.status === 'Active' ? '✓ ' : '○ '}{x.status}
+                    <button type="button" role="switch" aria-checked={x.status === 'Active'} title="Click to toggle status"
+                      className={`SEOSeeting-switch ${x.status === 'Active' ? 'is-on' : ''}`}
+                      onClick={() => toggleStatus(x)}>
+                      <span className="SEOSeeting-switchTrack" aria-hidden="true" />
+                      <span>{x.status}</span>
                     </button>
                   </td>
                   <td data-label="Actions">
                     <div className="SEOSeeting-actions">
                       <button type="button" className="is-eye" aria-label={`View ${x.page}`} onClick={() => setModal({ type: 'view', item: x })}><Icon name="eye" /></button>
-                      <button type="button" className="is-edit" aria-label={`Edit ${x.page}`} onClick={() => setModal({ type: 'form', item: x })}><Icon name="edit" /></button>
+                      <button type="button" className="is-edit" aria-label={`Edit ${x.page}`} onClick={() => { setEditingItem(x); formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}><Icon name="edit" /></button>
                     </div>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-          {!rows.length && <p className="SEOSeeting-empty">No entries found. Clear the search or filters.</p>}
+          {!rows.length && <p className="SEOSeeting-empty">{loading ? 'Loading SEO entries...' : 'No entries found. Clear the search or filters.'}</p>}
         </div>
         <div className="SEOSeeting-footer">
           <span>Showing {list.length ? start + 1 : 0} to {start + rows.length} of {list.length} entries</span>
@@ -397,9 +515,9 @@ const SEOSeeting = ({ onSaveSettings }) => {
         </div>
       </section>
 
-      {modal && (
-        <Modal onClose={() => setModal(null)} title={modal.type === 'view' ? 'Search result preview' : modal.item ? 'Edit SEO details' : 'Add SEO details'}>
-          {close => modal.type === 'form' ? <EntryForm item={modal.item} items={items} close={close} onSave={save} onDelete={remove} /> : (
+      {modal && modal.type === 'view' && (
+        <Modal onClose={() => setModal(null)} title="Search result preview">
+          {() => (
             <div className="SEOSeeting-body">
               <div className="SEOSeeting-google"><h4>{modal.item.title}</h4><p>{modal.item.description}</p></div>
               <p><b>Page:</b> {modal.item.page}<br /><b>Keywords:</b> {modal.item.keywords}<br /><b>Status:</b> {modal.item.status}<br /><b>Updated:</b> {day(modal.item.date)}</p>

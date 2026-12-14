@@ -96,7 +96,9 @@
 @keyframes FeaturedNews-fadeOut { from { opacity: 1; } to { opacity: 0; } }
 
 @container (max-width: 1099px) {
-  .FeaturedNews__stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .FeaturedNews__stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .FeaturedNews__stat { padding: 10px; gap: 8px; }
+  .FeaturedNews__statIcon { width: 40px; height: 40px; }
   .FeaturedNews__table thead { display: none; }
   .FeaturedNews__table, .FeaturedNews__table tbody { display: block; }
   .FeaturedNews__table tbody { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; }

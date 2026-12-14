@@ -5,12 +5,14 @@ import React, {
   useRef,
   useState,
 } from "react";
+import { createPortal } from "react-dom";
 import {
   FiUploadCloud,
   FiImage,
   FiSearch,
   FiFilter,
   FiEye,
+  FiEdit2,
   FiDownload,
   FiTrash2,
   FiChevronDown,
@@ -32,19 +34,21 @@ import "./MediaLibrary.css";
 /*  Constants & helpers                                                */
 /* ------------------------------------------------------------------ */
 
+const BASE_API = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
+const MEDIA_API = `${BASE_API}/media`;
+const CATEGORIES_API = `${BASE_API}/categories?status=Active`;
+
 const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
 const MAX_PENDING_FILES = 20;
 
-const TABS = ["All", "News", "Events", "Gallery", "Others"];
-
-const CATEGORY_OPTIONS = [
-  { value: "All", label: "All Categories" },
-  { value: "News", label: "News" },
-  { value: "Events", label: "Events" },
-  { value: "Gallery", label: "Gallery" },
-  { value: "Others", label: "Others" },
-];
+const readAsDataURL = (file) =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error(`Failed to read ${file.name}`));
+    reader.readAsDataURL(file);
+  });
 
 const PER_PAGE_OPTIONS = [
   { value: 5, label: "5 / page" },
@@ -81,62 +85,20 @@ const WEEKDAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 const pad = (n) => String(n).padStart(2, "0");
 const toISO = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const parseISO = (s) => {
-  const [y, m, d] = s.split("-").map(Number);
+  const [y, m, d] = String(s || "").slice(0, 10).split("-").map(Number);
+  if (!y || !m || !d) return new Date();
   return new Date(y, m - 1, d);
 };
 const formatDate = (iso) => {
   if (!iso) return "";
   const d = parseISO(iso);
+  if (Number.isNaN(d.getTime())) return "";
   return `${d.getDate()} ${MONTHS_SHORT[d.getMonth()]} ${d.getFullYear()}`;
 };
 const formatSize = (kb) =>
   kb < 1024 ? `${Math.round(kb)} KB` : `${(kb / 1024).toFixed(1)} MB`;
 const slugify = (s) =>
   s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || "media";
-
-/*  Demo data - replace `src` with your real image URLs / API response  */
-const SEED = [
-  ["Jagannath Temple, Puri", "News", 842, "jagannath-temple", "Sri Jagannath Temple skyline at golden hour."],
-  ["RKN Odisha News Logo", "News", 612, "rkn-odisha-logo", "Official RKN Odisha News brand logo."],
-  ["Press Microphone", "News", 745, "press-microphone", "Studio microphone used for press briefings."],
-  ["Independence Day Rally", "Events", 1229, "independence-rally", "Crowd waving the tricolour at the Independence Day rally."],
-  ["Konark Sun Temple Sunrise", "Gallery", 980, "konark-sunrise", "Sunrise over the Konark Sun Temple."],
-  ["Global News Network", "News", 1126, "global-network", "Digital globe graphic for world news."],
-  ["Breaking News Banner", "News", 756, "breaking-banner", "Red breaking news banner."],
-  ["Cuttack City Skyline", "Gallery", 920, "cuttack-skyline", "Aerial view of Cuttack city."],
-  ["Lotus Bloom", "Gallery", 421, "lotus-bloom", "Pink lotus in full bloom."],
-  ["Newspaper Front Page", "News", 677, "newspaper-front", "Stack of printed newspapers."],
-  ["Assembly Session Coverage", "News", 534, "assembly-session", "State assembly session in progress."],
-  ["Budget Announcement", "News", 688, "budget-announcement", "Finance minister presenting the state budget."],
-  ["Chilika Lake Report", "News", 1310, "chilika-lake", "Boats on Chilika Lake at dawn."],
-  ["Cyclone Alert Update", "News", 459, "cyclone-alert", "Satellite view of a cyclone over the Bay of Bengal."],
-  ["Rath Yatra Procession", "Events", 1480, "rath-yatra", "Devotees pulling the chariots during Rath Yatra."],
-  ["Utkal Divas Celebration", "Events", 902, "utkal-divas", "Cultural performance on Utkal Divas."],
-  ["Bali Yatra Cuttack", "Events", 1075, "bali-yatra", "Evening crowds at Bali Yatra fair."],
-  ["Press Conference", "Events", 640, "press-conference", "Reporters at a press conference."],
-  ["Lingaraj Temple, Bhubaneswar", "Gallery", 868, "lingaraj-temple", "Lingaraj Temple spire against the sky."],
-  ["Paddy Fields at Dawn", "Gallery", 735, "paddy-fields", "Green paddy fields in morning mist."],
-  ["Puri Beach Evening", "Gallery", 1190, "puri-beach", "Waves at Puri beach during sunset."],
-  ["Advertisement Banner", "Others", 318, "ad-banner", "Sample advertisement banner."],
-  ["Editorial Team Portrait", "Others", 574, "editorial-team", "Editorial team group portrait."],
-  ["Studio Backdrop", "Others", 1010, "studio-backdrop", "News studio backdrop."],
-];
-
-const BASE_DATE = new Date(2026, 11, 14);
-const INITIAL_ITEMS = SEED.map((row, i) => {
-  const d = new Date(BASE_DATE);
-  d.setDate(d.getDate() - i * 2);
-  return {
-    id: i + 1,
-    name: row[0],
-    category: row[1],
-    sizeKB: row[2],
-    src: `https://picsum.photos/seed/${row[3]}/640/360`,
-    date: toISO(d),
-    description: row[4],
-    local: false,
-  };
-});
 
 function getPageList(current, total) {
   if (total <= 5) return Array.from({ length: total }, (_, i) => i + 1);
@@ -180,20 +142,26 @@ function usePresence(open, duration = 260) {
 /*  MediaLibraryImage - lazy image with skeleton + fallback            */
 /* ------------------------------------------------------------------ */
 
-function MediaLibraryImage({ src, alt, className = "" }) {
+function MediaLibraryImage({ src, alt, className = "", eager = false }) {
   const [status, setStatus] = useState("loading");
+  const imgRef = useRef(null);
 
   useEffect(() => {
-    setStatus("loading");
+    if (imgRef.current?.complete && imgRef.current?.naturalWidth > 0) {
+      setStatus("loaded");
+    } else {
+      setStatus("loading");
+    }
   }, [src]);
 
   return (
     <div className={`MediaLibrary-img ${className}`}>
       {status !== "error" && (
         <img
+          ref={imgRef}
           src={src}
           alt={alt}
-          loading="lazy"
+          loading={eager ? "eager" : "lazy"}
           draggable="false"
           className={status === "loaded" ? "MediaLibrary-img--loaded" : ""}
           onLoad={() => setStatus("loaded")}
@@ -488,7 +456,8 @@ function MediaLibraryCalendar({ from, to, onChange }) {
 
 const MediaLibrary = ({ onAddNews }) => {
   /* library state */
-  const [items, setItems] = useState(INITIAL_ITEMS);
+  const [items, setItems] = useState([]);
+  const [activeCategories, setActiveCategories] = useState([]);
   const [activeTab, setActiveTab] = useState("All");
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
@@ -498,13 +467,16 @@ const MediaLibrary = ({ onAddNews }) => {
   const [perPage, setPerPage] = useState(5);
   const [page, setPage] = useState(1);
 
-  /* upload state */
+  /* upload / edit state */
+  const [editingItem, setEditingItem] = useState(null);
+  const [uploadName, setUploadName] = useState("");
   const [uploadCategory, setUploadCategory] = useState("All");
   const [uploadDesc, setUploadDesc] = useState("");
   const [pending, setPending] = useState([]);
   const [dragActive, setDragActive] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [categoryError, setCategoryError] = useState(false);
+  const uploadCardRef = useRef(null);
 
   /* modal state */
   const [previewItem, setPreviewItem] = useState(null);
@@ -564,20 +536,39 @@ const MediaLibrary = ({ onAddNews }) => {
     });
   }, [items, search, filters]);
 
+  const categoryOptions = useMemo(
+    () => [
+      { value: "All", label: "All Categories" },
+      ...activeCategories.map((c) => ({ value: c.name, label: c.name })),
+    ],
+    [activeCategories]
+  );
+
+  const tabs = useMemo(() => {
+    const names = new Set(activeCategories.map((c) => c.name));
+    items.forEach((it) => {
+      if (it.category) names.add(it.category);
+    });
+    return ["All", ...names];
+  }, [activeCategories, items]);
+
   const counts = useMemo(() => {
-    const c = { All: base.length, News: 0, Events: 0, Gallery: 0, Others: 0 };
+    const c = { All: base.length };
+    tabs.forEach((t) => {
+      if (t !== "All") c[t] = 0;
+    });
     base.forEach((it) => {
-      c[it.category] += 1;
+      c[it.category] = (c[it.category] || 0) + 1;
     });
     return c;
-  }, [base]);
+  }, [base, tabs]);
 
   const filtered = useMemo(() => {
     const list = activeTab === "All" ? base : base.filter((i) => i.category === activeTab);
     const sorted = [...list];
     switch (filters.sort) {
       case "oldest":
-        sorted.sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id);
+        sorted.sort((a, b) => a.date.localeCompare(b.date) || String(a.id).localeCompare(String(b.id)));
         break;
       case "largest":
         sorted.sort((a, b) => b.sizeKB - a.sizeKB);
@@ -589,7 +580,7 @@ const MediaLibrary = ({ onAddNews }) => {
         sorted.sort((a, b) => a.name.localeCompare(b.name));
         break;
       default:
-        sorted.sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+        sorted.sort((a, b) => b.date.localeCompare(a.date) || String(b.id).localeCompare(String(a.id)));
     }
     return sorted;
   }, [base, activeTab, filters.sort]);
@@ -607,6 +598,25 @@ const MediaLibrary = ({ onAddNews }) => {
     (filters.sort !== "newest" ? 1 : 0);
 
   /* ---------------- effects ---------------- */
+
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        const [mediaRes, catRes] = await Promise.all([fetch(MEDIA_API), fetch(CATEGORIES_API)]);
+        if (mediaRes.ok) {
+          const mediaData = await mediaRes.json();
+          setItems(mediaData);
+        }
+        if (catRes.ok) {
+          const catData = await catRes.json();
+          setActiveCategories(catData.filter((c) => c.status === "Active"));
+        }
+      } catch (err) {
+        pushToast("error", err.message || "Failed to load media library.");
+      }
+    };
+    loadData();
+  }, [pushToast]);
 
   useEffect(
     () => () => {
@@ -728,8 +738,60 @@ const MediaLibrary = ({ onAddNews }) => {
     addFiles(e.dataTransfer.files);
   };
 
+  const startEdit = (item) => {
+    pending.forEach((p) => URL.revokeObjectURL(p.preview));
+    setPending([]);
+    setEditingItem(item);
+    setUploadName(item.name || "");
+    setUploadCategory(item.category || "All");
+    setUploadDesc(item.description || "");
+    setCategoryError(false);
+    uploadCardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const cancelEdit = () => {
+    pending.forEach((p) => URL.revokeObjectURL(p.preview));
+    setPending([]);
+    setEditingItem(null);
+    setUploadName("");
+    setUploadCategory("All");
+    setUploadDesc("");
+    setCategoryError(false);
+  };
+
   const handleUpload = async () => {
     if (uploading) return;
+
+    if (editingItem) {
+      if (uploadCategory === "All") {
+        setCategoryError(true);
+        pushToast("error", "Select a category before saving.");
+        return;
+      }
+      setUploading(true);
+      try {
+        const body = new FormData();
+        body.append("name", uploadName.trim() || editingItem.name);
+        body.append("category", uploadCategory);
+        body.append("description", uploadDesc.trim());
+        if (pending[0]?.file) body.append("file", pending[0].file);
+
+        const res = await fetch(`${MEDIA_API}/${editingItem.id}`, { method: "PUT", body });
+        const updated = await res.json();
+        if (!res.ok) throw new Error(updated.message || "Failed to update media.");
+
+        setItems((prev) => prev.map((it) => (it.id === updated.id ? updated : it)));
+        setPreviewItem((p) => (p && p.id === updated.id ? updated : p));
+        cancelEdit();
+        pushToast("success", "Media updated.");
+      } catch (err) {
+        pushToast("error", err.message || "Failed to update media.");
+      } finally {
+        setUploading(false);
+      }
+      return;
+    }
+
     if (!pending.length) {
       pushToast("error", "Choose at least one image to upload.");
       return;
@@ -740,32 +802,32 @@ const MediaLibrary = ({ onAddNews }) => {
       return;
     }
     setUploading(true);
-    /* TODO: replace this delay with your upload API call */
-    await new Promise((r) => setTimeout(r, 900));
+    try {
+      const today = toISO(new Date());
+      const body = new FormData();
+      body.append("category", uploadCategory);
+      body.append("description", uploadDesc.trim());
+      body.append("date", today);
+      pending.forEach((p) => body.append("files", p.file));
 
-    const today = toISO(new Date());
-    const newItems = pending.map((p) => {
-      idRef.current += 1;
-      return {
-        id: idRef.current,
-        name: p.file.name.replace(/\.[^.]+$/, ""),
-        category: uploadCategory,
-        sizeKB: p.file.size / 1024,
-        src: p.preview,
-        date: today,
-        description: uploadDesc.trim(),
-        local: true,
-      };
-    });
-    const count = newItems.length;
-    setItems((prev) => [...newItems, ...prev]);
-    setPending([]);
-    setUploadDesc("");
-    setUploadCategory("All");
-    setActiveTab("All");
-    setPage(1);
-    setUploading(false);
-    pushToast("success", `${count} file${count > 1 ? "s" : ""} uploaded to ${uploadCategory}.`);
+      const res = await fetch(MEDIA_API, { method: "POST", body });
+      const created = await res.json();
+      if (!res.ok) throw new Error(created.message || "Failed to upload media.");
+
+      const savedItems = Array.isArray(created) ? created : [created];
+      pending.forEach((p) => URL.revokeObjectURL(p.preview));
+      setItems((prev) => [...savedItems, ...prev]);
+      setPending([]);
+      setUploadDesc("");
+      setUploadCategory("All");
+      setActiveTab("All");
+      setPage(1);
+      pushToast("success", `${savedItems.length} file${savedItems.length > 1 ? "s" : ""} uploaded to ${uploadCategory}.`);
+    } catch (err) {
+      pushToast("error", err.message || "Failed to upload media.");
+    } finally {
+      setUploading(false);
+    }
   };
 
   /* ---------------- item actions ---------------- */
@@ -806,14 +868,20 @@ const MediaLibrary = ({ onAddNews }) => {
   const confirmDelete = async () => {
     if (!deleteTarget || deleting) return;
     setDeleting(true);
-    /* TODO: replace this delay with your delete API call */
-    await new Promise((r) => setTimeout(r, 500));
-    setItems((prev) => prev.filter((i) => i.id !== deleteTarget.id));
-    if (deleteTarget.local) URL.revokeObjectURL(deleteTarget.src);
-    setDeleting(false);
-    setDeleteOpen(false);
-    setPreviewOpen(false);
-    pushToast("success", "Media deleted.");
+    try {
+      const res = await fetch(`${MEDIA_API}/${deleteTarget.id}`, { method: "DELETE" });
+      const result = await res.json();
+      if (!res.ok) throw new Error(result.message || "Failed to delete media.");
+      setItems((prev) => prev.filter((i) => i.id !== deleteTarget.id));
+      if (deleteTarget.local) URL.revokeObjectURL(deleteTarget.src);
+      setDeleteOpen(false);
+      setPreviewOpen(false);
+      pushToast("success", "Media deleted.");
+    } catch (err) {
+      pushToast("error", err.message || "Failed to delete media.");
+    } finally {
+      setDeleting(false);
+    }
   };
 
   const handleAddNews = (item) => {
@@ -883,12 +951,12 @@ const MediaLibrary = ({ onAddNews }) => {
 
   return (
     <div className="MediaLibrary">
-      {/* ============ Upload Media ============ */}
-      <section className="MediaLibrary-card MediaLibrary-upload" aria-labelledby="MediaLibrary-upload-title">
+      {/* ============ Upload / Edit Media ============ */}
+      <section ref={uploadCardRef} className="MediaLibrary-card MediaLibrary-upload" aria-labelledby="MediaLibrary-upload-title">
         <header className="MediaLibrary-card-head">
-          <FiUploadCloud className="MediaLibrary-head-icon" />
+          {editingItem ? <FiEdit2 className="MediaLibrary-head-icon" /> : <FiUploadCloud className="MediaLibrary-head-icon" />}
           <h2 id="MediaLibrary-upload-title" className="MediaLibrary-card-title">
-            Upload Media
+            {editingItem ? "Edit Media" : "Upload Media"}
           </h2>
         </header>
 
@@ -911,12 +979,26 @@ const MediaLibrary = ({ onAddNews }) => {
               onDragLeave={onDragLeave}
               onDrop={onDrop}
             >
-              <span className="MediaLibrary-dropzone-icon">
-                <FiUploadCloud />
-              </span>
+              {pending[0]?.preview || editingItem?.src ? (
+                <img
+                  src={pending[0]?.preview || editingItem?.src}
+                  alt={editingItem?.name || "Selected media"}
+                  className="MediaLibrary-dropzone-preview"
+                />
+              ) : (
+                <span className="MediaLibrary-dropzone-icon">
+                  <FiUploadCloud />
+                </span>
+              )}
               <div className="MediaLibrary-dropzone-text">
-                <strong>{dragActive ? "Drop files to add them" : "Drag & Drop files here"}</strong>
-                <span>or click to browse</span>
+                <strong>
+                  {dragActive
+                    ? "Drop files to add them"
+                    : editingItem
+                      ? "Click or drop to replace image"
+                      : "Drag & Drop files here"}
+                </strong>
+                <span>{editingItem ? "keep current image or upload a new one" : "or click to browse"}</span>
                 <small>Supports: JPG, PNG, WEBP, GIF (Max: 10MB)</small>
               </div>
               <input
@@ -935,10 +1017,23 @@ const MediaLibrary = ({ onAddNews }) => {
             <span className="MediaLibrary-divider" aria-hidden="true" />
 
             <div className="MediaLibrary-field MediaLibrary-field--category">
+              {editingItem && (
+                <div style={{ marginBottom: 10 }}>
+                  <label className="MediaLibrary-label" htmlFor="MediaLibrary-name">Media Name</label>
+                  <input
+                    id="MediaLibrary-name"
+                    type="text"
+                    className="MediaLibrary-input"
+                    placeholder="Enter media name..."
+                    value={uploadName}
+                    onChange={(e) => setUploadName(e.target.value)}
+                  />
+                </div>
+              )}
               <label className="MediaLibrary-label">Select Category</label>
               <MediaLibrarySelect
                 value={uploadCategory}
-                options={CATEGORY_OPTIONS}
+                options={categoryOptions}
                 ariaLabel="Select category"
                 invalid={categoryError}
                 onChange={(v) => {
@@ -963,19 +1058,33 @@ const MediaLibrary = ({ onAddNews }) => {
               />
             </div>
 
-            <button
-              type="button"
-              className="MediaLibrary-upload-btn"
-              onClick={handleUpload}
-              disabled={uploading}
-            >
-              {uploading ? (
-                <FiLoader className="MediaLibrary-spin" />
-              ) : (
-                <FiUploadCloud />
+            <div className="MediaLibrary-upload-actions">
+              <button
+                type="button"
+                className="MediaLibrary-upload-btn"
+                onClick={handleUpload}
+                disabled={uploading}
+              >
+                {uploading ? (
+                  <FiLoader className="MediaLibrary-spin" />
+                ) : editingItem ? (
+                  <FiCheck />
+                ) : (
+                  <FiUploadCloud />
+                )}
+                <span>{uploading ? (editingItem ? "Saving..." : "Uploading...") : editingItem ? "Save Changes" : "Upload Media"}</span>
+              </button>
+              {editingItem && (
+                <button
+                  type="button"
+                  className="MediaLibrary-btn MediaLibrary-btn--ghost"
+                  onClick={cancelEdit}
+                  disabled={uploading}
+                >
+                  Cancel
+                </button>
               )}
-              <span>{uploading ? "Uploading..." : "Upload Media"}</span>
-            </button>
+            </div>
           </div>
 
           <div
@@ -1168,7 +1277,7 @@ const MediaLibrary = ({ onAddNews }) => {
         </header>
 
         <div className="MediaLibrary-tabs" role="tablist" aria-label="Media categories">
-          {TABS.map((tab) => (
+          {tabs.map((tab) => (
             <button
               key={tab}
               type="button"
@@ -1180,7 +1289,7 @@ const MediaLibrary = ({ onAddNews }) => {
                 setPage(1);
               }}
             >
-              {tab} ({counts[tab]})
+              {tab} ({counts[tab] || 0})
             </button>
           ))}
         </div>
@@ -1256,6 +1365,15 @@ const MediaLibrary = ({ onAddNews }) => {
                     onClick={() => openPreview(item)}
                   >
                     <FiEye />
+                  </button>
+                  <button
+                    type="button"
+                    className="MediaLibrary-action MediaLibrary-action--edit"
+                    aria-label={`Edit ${item.name}`}
+                    title="Edit"
+                    onClick={() => startEdit(item)}
+                  >
+                    <FiEdit2 />
                   </button>
                   <button
                     type="button"
@@ -1369,7 +1487,7 @@ const MediaLibrary = ({ onAddNews }) => {
       </section>
 
       {/* ============ Preview modal ============ */}
-      {previewMounted && previewItem && (
+      {previewMounted && previewItem && createPortal(
         <div
           className={`MediaLibrary-modal ${previewShown ? "MediaLibrary-modal--open" : ""}`}
           role="dialog"
@@ -1393,6 +1511,7 @@ const MediaLibrary = ({ onAddNews }) => {
                 src={previewItem.src}
                 alt={previewItem.name}
                 className="MediaLibrary-img--contain"
+                eager
               />
               {filtered.length > 1 && (
                 <>
@@ -1458,11 +1577,12 @@ const MediaLibrary = ({ onAddNews }) => {
               </div>
             </aside>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* ============ Delete confirm modal ============ */}
-      {deleteMounted && deleteTarget && (
+      {deleteMounted && deleteTarget && createPortal(
         <div
           className={`MediaLibrary-modal MediaLibrary-modal--top ${
             deleteShown ? "MediaLibrary-modal--open" : ""
@@ -1512,7 +1632,8 @@ const MediaLibrary = ({ onAddNews }) => {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* ============ Toasts ============ */}

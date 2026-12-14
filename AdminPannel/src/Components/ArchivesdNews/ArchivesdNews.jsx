@@ -1,32 +1,22 @@
 import React, { useEffect, useRef, useState } from "react";
 import "./ArchivesdNews.css";
 
-const categories = {
+const BASE_API = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
+const NEWS_API = `${BASE_API}/news`;
+const CATEGORIES_API = `${BASE_API}/categories?status=Active`;
+const AUTHORS_API = `${BASE_API}/authors`;
+
+const categoryStyles = {
   Culture: ["#e06a12", "🛕"], Education: ["#0b7fd1", "🎓"], Sports: ["#15934a", "⚽"], Development: ["#7c22c9", "🛣️"],
   Health: ["#0c8ec9", "🩺"], Environment: ["#5a8f0b", "🌱"], Religion: ["#8b46c7", "🙏"], Technology: ["#2463d8", "🤖"],
 };
-
-/* 45 sample archived items (125.8K views in total). Replace with your API data. */
-const seed = [
-  ["Odisha to Host Grand Cultural Festival 2026", "Culture", "Updated Content", "16:30"],
-  ["New Education Policy Guidelines for Odisha", "Education", "Outdated Info", "14:15"],
-  ["Odisha Football Team Prepares for Next Match", "Sports", "Event Completed", "13:20"],
-  ["Major Road Project Approved in Odisha", "Development", "Project Updated", "11:45"],
-  ["Health Department Launches New Scheme", "Health", "New Scheme Launched", "15:25"],
-  ["Green Odisha Mission Gets Momentum", "Environment", "Policy Change", "17:10"],
-  ["Puri Jagannath Temple Management Update", "Religion", "Annual Review", "13:50"],
-  ["Odisha Gets New AI Innovation Hub", "Technology", "Policy Update", "12:35"],
-];
-const sample = Array.from({ length: 45 }, (_, i) => {
-  const [title, category, reason, time] = seed[i % 8];
-  const date = i < 8 ? new Date(Date.UTC(2026, 11, 20 - i * 2))
-    : i < 12 ? new Date(Date.UTC(2026, 11, 13 - i))
-    : new Date(Date.UTC(2026, 10, 41 - i));
-  return {
-    id: i + 1, title, category, reason, author: "Admin", image: "", content: `${title}. Archived story goes here.`,
-    archived: `${date.toISOString().slice(0, 10)}T${time}`, views: 2795 + (22 - i) * 20 + (i === 0 ? 25 : 0),
-  };
-});
+const palette = ["#e06a12", "#0b7fd1", "#15934a", "#7c22c9", "#0c8ec9", "#5a8f0b", "#8b46c7", "#2463d8"];
+const getCategoryMeta = (name = "", dynamicList = []) => {
+  if (categoryStyles[name]) return categoryStyles[name];
+  const found = dynamicList.find((c) => c.name === name);
+  const hash = [...name].reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+  return [palette[hash % palette.length], found?.emoji || "📰"];
+};
 
 const today = (offset = 0) => {
   const d = new Date();
@@ -144,11 +134,14 @@ const Modal = ({ title, onClose, children }) => {
   );
 };
 
-const Thumb = ({ news }) => (
-  <span className="ArchivesdNews__thumb" style={{ "--tone": categories[news.category][0] }}>
-    {news.image ? <img src={news.image} alt="" /> : categories[news.category][1]}
-  </span>
-);
+const Thumb = ({ news, categoryList = [] }) => {
+  const [tone, emoji] = getCategoryMeta(news.category, categoryList);
+  return (
+    <span className="ArchivesdNews__thumb" style={{ "--tone": tone }}>
+      {news.image ? <img src={news.image} alt="" /> : emoji}
+    </span>
+  );
+};
 
 /* Date range calendar with presets and hover preview */
 const RangeCalendar = ({ from, to, onChange, close }) => {
@@ -231,14 +224,50 @@ const stats = [
   ["Archived Growth", (list, growth) => `${growth}%`, 3, "growth", "#17a85a"],
 ];
 
-const ArchivesdNews = ({ initialNews = sample, onChange = () => {}, onRestore = () => {}, growth = 6 }) => {
-  const [news, setNews] = useState(initialNews);
+const ArchivesdNews = ({ onChange = () => {}, onRestore = () => {}, growth = 6 }) => {
+  const [news, setNews] = useState([]);
+  const [activeCategories, setActiveCategories] = useState([]);
+  const [authors, setAuthors] = useState(authorList);
   const [filters, setFilters] = useState({ category: "All", author: "All", from: "", to: "", query: "" });
   const [text, setText] = useState("");
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
   const [popup, setPopup] = useState(null);
   const [toast, setToast] = useState("");
+
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        const [newsRes, catRes, authRes] = await Promise.all([
+          fetch(`${NEWS_API}?status=Archived`),
+          fetch(CATEGORIES_API),
+          fetch(AUTHORS_API),
+        ]);
+        if (newsRes.ok) {
+          const data = await newsRes.json();
+          const normalized = data.map((n) => ({
+            ...n,
+            archived: n.archivedAt || (n.updatedAt ? n.updatedAt.slice(0, 16) : `${today()}T12:00`),
+            reason: n.reason || "Archived by admin",
+          }));
+          setNews(normalized);
+          onChange(normalized);
+        }
+        if (catRes.ok) {
+          const cats = await catRes.json();
+          setActiveCategories(cats.filter((c) => c.status === "Active"));
+        }
+        if (authRes.ok) {
+          const auths = await authRes.json();
+          const names = auths.filter((a) => a.status === "Active").map((a) => a.name);
+          if (names.length) setAuthors(names);
+        }
+      } catch {
+        setToast("Failed to load archived news");
+      }
+    };
+    loadData();
+  }, []);
 
   useEffect(() => {
     if (!toast) return;
@@ -251,11 +280,24 @@ const ArchivesdNews = ({ initialNews = sample, onChange = () => {}, onRestore = 
 
   const [selected, setSelected] = useState([]);
   const toggle = (id) => setSelected((list) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]));
-  const restore = (items) => {
+  const restore = async (items) => {
     const ids = items.map((n) => n.id);
-    onRestore(items);
-    commit(news.filter((n) => !ids.includes(n.id)), `${items.length} news restored`);
-    setSelected((list) => list.filter((id) => !ids.includes(id)));
+    try {
+      await Promise.all(
+        ids.map((id) =>
+          fetch(`${NEWS_API}/${id}/status`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ status: "Published" }),
+          })
+        )
+      );
+      onRestore(items);
+      commit(news.filter((n) => !ids.includes(n.id)), `${items.length} news restored`);
+      setSelected((list) => list.filter((id) => !ids.includes(id)));
+    } catch {
+      setToast("Failed to restore news");
+    }
   };
 
   const { category, author, from, to, query } = filters;
@@ -311,9 +353,11 @@ const ArchivesdNews = ({ initialNews = sample, onChange = () => {}, onRestore = 
       <section className="ArchivesdNews__panel">
         <div className="ArchivesdNews__toolbar">
           <Select label="Category filter" value={category} format={all("All Categories")}
-            options={["All", ...Object.keys(categories)]} onChange={(v) => filter({ category: v })} />
+            options={["All", ...new Set([...activeCategories.map((c) => c.name), ...news.map((n) => n.category).filter(Boolean)])]}
+            onChange={(v) => filter({ category: v })} />
           <Select label="Author filter" value={author} format={all("All Authors")}
-            options={["All", ...authorList]} onChange={(v) => filter({ author: v })} />
+            options={["All", ...new Set([...authors, ...news.map((n) => n.author).filter(Boolean)])]}
+            onChange={(v) => filter({ author: v })} />
           <Dropdown label="Date range" icon="calendar" text={dateText}>
             {(close) => <RangeCalendar from={from} to={to} close={close} onChange={(a, b) => filter({ from: a, to: b })} />}
           </Dropdown>
@@ -357,9 +401,9 @@ const ArchivesdNews = ({ initialNews = sample, onChange = () => {}, onRestore = 
                     {start + i + 1}
                   </label>
                 </td>
-                <td data-label="Image"><Thumb news={n} /></td>
+                <td data-label="Image"><Thumb news={n} categoryList={activeCategories} /></td>
                 <td data-label="Title" className="ArchivesdNews__titleCell">{n.title}</td>
-                <td data-label="Category"><span className="ArchivesdNews__tag" style={{ "--tone": categories[n.category][0] }}>{n.category}</span></td>
+                <td data-label="Category"><span className="ArchivesdNews__tag" style={{ "--tone": getCategoryMeta(n.category, activeCategories)[0] }}>{n.category}</span></td>
                 <td data-label="Author">{n.author}</td>
                 <td data-label="Archived Date">{showStamp(n.archived)}</td>
                 <td data-label="Reason">{n.reason}</td>
@@ -399,11 +443,11 @@ const ArchivesdNews = ({ initialNews = sample, onChange = () => {}, onRestore = 
             <div className="ArchivesdNews__view">
               {popup.type === "view" ? (
                 <>
-                  <Thumb news={item} />
+                  <Thumb news={item} categoryList={activeCategories} />
                   <h4>{item.title}</h4>
                   <p>{item.category} • {item.author} • Archived {showStamp(item.archived)} • {showViews(item.views || 0)} views</p>
                   <p><strong>Reason:</strong> {item.reason}</p>
-                  <div>{item.content}</div>
+                  <div dangerouslySetInnerHTML={{ __html: item.content }} />
                 </>
               ) : (
                 <p>Restore <strong>{items.length === 1 ? item.title : `${items.length} selected news`}</strong> from the archive?</p>

@@ -1214,6 +1214,45 @@
   background: #e8edff;
 }
 
+.MediaLibrary-action--edit {
+  color: #e97400;
+}
+
+.MediaLibrary-action--edit:hover {
+  background: #fff0dd;
+}
+
+.MediaLibrary-input {
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  font-size: 13.5px;
+  color: var(--ml-text);
+  background: #fff;
+  border: 1px solid var(--ml-red-line);
+  border-radius: 10px;
+  outline: none;
+}
+
+.MediaLibrary-input:focus {
+  border-color: var(--ml-red);
+  box-shadow: 0 0 0 3px rgba(225, 29, 46, 0.12);
+}
+
+.MediaLibrary-upload-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.MediaLibrary-dropzone-preview {
+  max-height: 88px;
+  max-width: 150px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid var(--ml-red-line);
+}
+
 .MediaLibrary-action--download {
   color: var(--ml-green);
 }
@@ -1462,7 +1501,7 @@
 .MediaLibrary-modal {
   position: fixed;
   inset: 0;
-  z-index: 1200;
+  z-index: 9999;
   display: grid;
   place-items: center;
   padding: 20px;
@@ -1472,7 +1511,7 @@
 }
 
 .MediaLibrary-modal--top {
-  z-index: 1250;
+  z-index: 10010;
 }
 
 .MediaLibrary-modal--open {

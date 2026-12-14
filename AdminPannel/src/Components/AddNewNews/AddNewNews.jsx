@@ -1,8 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import "./AddNewNews.css";
 
-const categoryList = ["Festival", "Education", "Sports", "Weather", "Culture", "Business", "Health", "Environment"];
-const authorList = ["Admin User", "News Desk", "Reporter"];
+const BASE_API = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
+const NEWS_API = `${BASE_API}/news`;
+const CATEGORIES_API = `${BASE_API}/categories?status=Active`;
+const AUTHORS_API = `${BASE_API}/authors`;
 
 const paths = {
   doc: "M6 3h8l4 4v14H6zM9 11h6M9 15h6",
@@ -213,12 +216,20 @@ const Head = ({ icon, children }) => (
 );
 
 const blank = () => ({
-  title: "", image: "", content: "", category: "", author: authorList[0], tags: "", status: "Published",
+  title: "", image: "", imageFile: null, content: "", category: "", author: "", tags: "", status: "Published",
   featured: false, publishDate: new Date().toLocaleDateString("en-CA"), publishTime: "12:00",
   expiryDate: "", expiryTime: "", metaTitle: "", metaDescription: "",
 });
 
-const AddNewNews = ({ categories = categoryList, authors = authorList, onSubmit = async (news) => console.log(news) }) => {
+const AddNewNews = ({ onSubmit }) => {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const editId = searchParams.get("edit") || location.state?.news?.id || "";
+  const isEditing = Boolean(editId);
+
+  const [categories, setCategories] = useState([]);
+  const [authors, setAuthors] = useState([]);
   const [data, setData] = useState(blank);
   const [error, setError] = useState("");
   const [version, setVersion] = useState(0);
@@ -228,13 +239,79 @@ const AddNewNews = ({ categories = categoryList, authors = authorList, onSubmit 
   const bind = (key) => ({ value: data[key], onChange: (e) => set(key, e.target.value) });
   const tags = data.tags.split(",").map((t) => t.trim()).filter(Boolean);
 
-  const reset = () => { setData(blank()); setError(""); setVersion((v) => v + 1); };
+  useEffect(() => {
+    const loadMeta = async () => {
+      try {
+        const [catRes, authRes] = await Promise.all([fetch(CATEGORIES_API), fetch(AUTHORS_API)]);
+        if (catRes.ok) {
+          const catData = await catRes.json();
+          setCategories(catData.filter((c) => c.status === "Active").map((c) => c.name));
+        }
+        if (authRes.ok) {
+          const authData = await authRes.json();
+          const activeAuthors = authData.filter((a) => a.status === "Active").map((a) => a.name);
+          setAuthors(activeAuthors);
+          if (!isEditing && activeAuthors.length) {
+            setData((d) => (d.author ? d : { ...d, author: activeAuthors[0] }));
+          }
+        }
+      } catch {
+        // leave lists empty if request fails
+      }
+    };
+    loadMeta();
+  }, [isEditing]);
+
+  useEffect(() => {
+    if (!editId) return;
+    const applyNews = (n) => {
+      if (!n) return;
+      setData({
+        title: n.title || "",
+        image: n.image || "",
+        imageFile: null,
+        content: n.content || "",
+        category: n.category || "",
+        author: n.author || "",
+        tags: Array.isArray(n.tags) ? n.tags.join(", ") : (n.tags || ""),
+        status: n.status || "Published",
+        featured: Boolean(n.featured),
+        publishDate: n.publishDate || n.date || new Date().toLocaleDateString("en-CA"),
+        publishTime: n.publishTime || "12:00",
+        expiryDate: n.expiryDate || "",
+        expiryTime: n.expiryTime || "",
+        metaTitle: n.metaTitle || "",
+        metaDescription: n.metaDescription || "",
+      });
+      setVersion((v) => v + 1);
+    };
+
+    const fromState = location.state?.news;
+    if (fromState && String(fromState.id) === String(editId)) {
+      applyNews(fromState);
+      return;
+    }
+
+    fetch(`${NEWS_API}/${editId}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then(applyNews)
+      .catch(() => {});
+  }, [editId, location.state]);
+
+  const reset = () => {
+    setData({ ...blank(), author: authors[0] || "" });
+    setError("");
+    setVersion((v) => v + 1);
+  };
 
   const upload = (file) => {
     if (!file) return;
     if (!file.type.startsWith("image/") || file.size > 5 * 1024 * 1024) return setError("Choose an image up to 5MB.");
     const reader = new FileReader();
-    reader.onload = () => set("image", reader.result);
+    reader.onload = () => {
+      setData((d) => ({ ...d, image: reader.result, imageFile: file }));
+      setError("");
+    };
     reader.readAsDataURL(file);
   };
 
@@ -242,7 +319,7 @@ const AddNewNews = ({ categories = categoryList, authors = authorList, onSubmit 
     const body = new DOMParser().parseFromString(data.content, "text/html").body;
     const publish = `${data.publishDate}T${data.publishTime}`;
     if (!data.title.trim()) return "Enter the news title.";
-    if (!data.image) return "Add a featured image.";
+    if (!isEditing && !data.image && !data.imageFile) return "Add a featured image.";
     if (!body.textContent.trim() && !body.querySelector("img,iframe")) return "Write the news content.";
     if (!data.category) return "Select a category.";
     if (!data.publishDate || !data.publishTime) return "Set the publish date and time.";
@@ -257,17 +334,42 @@ const AddNewNews = ({ categories = categoryList, authors = authorList, onSubmit 
     if (problem) return setError(problem);
     setBusy(true);
     try {
-      await onSubmit({ ...data, title: data.title.trim(), content: clean(data.content), tags });
+      const body = new FormData();
+      body.append("title", data.title.trim());
+      body.append("content", clean(data.content));
+      body.append("category", data.category);
+      body.append("author", data.author || authors[0] || "Admin");
+      body.append("tags", JSON.stringify(tags));
+      body.append("status", data.status);
+      body.append("featured", String(Boolean(data.featured)));
+      body.append("publishDate", data.publishDate);
+      body.append("publishTime", data.publishTime);
+      body.append("expiryDate", data.expiryDate || "");
+      body.append("expiryTime", data.expiryTime || "");
+      body.append("metaTitle", data.metaTitle.trim());
+      body.append("metaDescription", data.metaDescription.trim());
+      if (data.imageFile) body.append("image", data.imageFile);
+      else if (isEditing && !data.image) body.append("image", "");
+
+      const url = isEditing ? `${NEWS_API}/${editId}` : NEWS_API;
+      const method = isEditing ? "PUT" : "POST";
+      const res = await fetch(url, { method, body });
+      const saved = await res.json();
+      if (!res.ok) throw new Error(saved.message || "Could not save the news.");
+
+      await onSubmit?.(saved);
       reset();
-      setPopup("done");
-    } catch {
-      setError("Could not save the news. Please try again.");
+      navigate("/news");
+    } catch (err) {
+      setError(err.message || "Could not save the news. Please try again.");
     } finally {
       setBusy(false);
     }
   };
 
-  const action = { Published: "Publish News", Draft: "Save Draft", Scheduled: "Schedule News" }[data.status];
+  const action = isEditing
+    ? "Save Changes"
+    : { Published: "Publish News", Draft: "Save Draft", Scheduled: "Schedule News" }[data.status];
 
   return (
     <form className="AddNewNews" onSubmit={submit} noValidate
@@ -292,7 +394,7 @@ const AddNewNews = ({ categories = categoryList, authors = authorList, onSubmit 
             {data.image && (
               <figure className="AddNewNews__preview">
                 <img src={data.image} alt="Featured preview" />
-                <button type="button" aria-label="Remove image" onClick={() => set("image", "")}><Icon name="close" /></button>
+                <button type="button" aria-label="Remove image" onClick={() => setData((d) => ({ ...d, image: "", imageFile: null }))}><Icon name="close" /></button>
               </figure>
             )}
           </div>
@@ -309,12 +411,12 @@ const AddNewNews = ({ categories = categoryList, authors = authorList, onSubmit 
           <Head icon="tag">News Settings</Head>
           <div className="AddNewNews__field">
             <b>Category <em>*</em></b>
-            <Select label="Category" placeholder="Select Category" value={data.category} options={categories} onChange={(v) => set("category", v)} />
+            <Select label="Category" placeholder={categories.length ? "Select Category" : "No active categories"} value={data.category} options={categories} onChange={(v) => set("category", v)} />
           </div>
           <div className="AddNewNews__field">
             <b>Author</b>
-            <Select label="Author" value={data.author} options={authors} onChange={(v) => set("author", v)}
-              icon={<span className="AddNewNews__avatar">{data.author.charAt(0)}</span>} />
+            <Select label="Author" placeholder={authors.length ? "Select Author" : "No active authors"} value={data.author} options={authors} onChange={(v) => set("author", v)}
+              icon={<span className="AddNewNews__avatar">{(data.author || "A").charAt(0)}</span>} />
           </div>
           <label className="AddNewNews__field">
             <b>Tags</b>

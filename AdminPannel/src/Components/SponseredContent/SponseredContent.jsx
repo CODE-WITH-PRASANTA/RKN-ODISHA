@@ -2,25 +2,15 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import './SponseredContent.css'
 
+const BASE_API = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api'
+const SPONSORED_API = `${BASE_API}/sponsored`
+
 const PLACEMENTS = ['Home Page', 'Sidebar', 'Gallery', 'Footer', 'Others']
 const PLACEMENT_ICONS = { 'Home Page': 'home', Sidebar: 'sidebar', Gallery: 'gallery', Footer: 'footer', Others: 'others' }
 const STATUSES = ['Active', 'Inactive']
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const MAX_SIZE = 2 * 1024 * 1024
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
-
-/* ---------- Sample data (replace with your API data) ---------- */
-const art = (top, bottom, from, to) => `data:image/svg+xml,${encodeURIComponent(
-  `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="130"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs><rect width="360" height="130" fill="url(#g)"/><g text-anchor="middle" font-family="Arial" font-weight="700" fill="#fff"><text x="180" y="62" font-size="46">${top}</text><text x="180" y="104" font-size="32">${bottom}</text></g></svg>`,
-)}`
-
-const initialItems = [
-  { id: 1, image: art('GROW', 'RKN', '#a16207', '#1c1917'), title: 'Grow Your Business with RKN Odisha', sponsor: 'RKN Business', placement: 'Sidebar', link: 'https://rknodisha.in', start: '2026-12-15T09:00', end: '2026-12-31T23:59', status: 'Active', views: 8500 },
-  { id: 2, image: art('CARS', 'Auto World', '#64748b', '#0f172a'), title: 'Premium Cars at Best Price', sponsor: 'Auto World', placement: 'Home Page', link: 'https://auto.in', start: '2026-12-14T09:00', end: '2026-12-30T23:59', status: 'Active', views: 6200 },
-  { id: 3, image: art('STUDY', 'Abroad', '#0369a1', '#172554'), title: 'Study Abroad with Expert Guidance', sponsor: 'EduGlobal', placement: 'Gallery', link: 'https://eduglobal.in', start: '2026-12-12T09:00', end: '2026-12-28T23:59', status: 'Active', views: 5100 },
-  { id: 4, image: art('HOME', 'Utkal', '#b45309', '#365314'), title: 'Find Your Dream Home', sponsor: 'Utkal Properties', placement: 'Sidebar', link: 'https://utkalproperty.in', start: '2026-12-10T09:00', end: '2026-12-25T23:59', status: 'Active', views: 4800 },
-  { id: 5, image: art('HEALTH', 'Care Plus', '#0d9488', '#134e4a'), title: 'Better Health Better Life', sponsor: 'Care Plus', placement: 'Footer', link: 'https://careplus.in', start: '2026-12-08T09:00', end: '2026-12-20T23:59', status: 'Active', views: 3900 },
-]
 
 // Only normal web links are allowed (blocks "javascript:" and other unsafe links)
 const isWebLink = (value) => {
@@ -315,7 +305,7 @@ const ImageUpload = ({ value, error, onChange, onError }) => {
     if (!IMAGE_TYPES.includes(file.type)) return onError('Only JPG, PNG or WEBP images are allowed')
     if (file.size > MAX_SIZE) return onError('Image must be 2MB or smaller')
     const reader = new FileReader()
-    reader.onload = () => onChange(reader.result)
+    reader.onload = () => onChange(reader.result, file)
     reader.readAsDataURL(file)
   }
 
@@ -338,7 +328,7 @@ const ImageUpload = ({ value, error, onChange, onError }) => {
           )}
         </button>
         {value && (
-          <button type="button" className="SponseredContent-removeImage" onClick={() => onChange('')} aria-label="Remove image">
+          <button type="button" className="SponseredContent-removeImage" onClick={() => onChange('', null)} aria-label="Remove image">
             <Icon name="close" size={16} />
           </button>
         )}
@@ -350,9 +340,9 @@ const ImageUpload = ({ value, error, onChange, onError }) => {
 }
 
 /* ---------- Add / Edit form ---------- */
-const emptyForm = { title: '', sponsor: '', placement: 'Sidebar', link: '', image: '', startDate: '', endDate: '', status: 'Active' }
+const emptyForm = { title: '', sponsor: '', placement: 'Sidebar', link: '', image: '', imageFile: null, startDate: '', endDate: '', status: 'Active' }
 
-const toForm = (ad) => ({ ...ad, startDate: ad.start.slice(0, 10), endDate: ad.end.slice(0, 10) })
+const toForm = (ad) => ({ ...ad, imageFile: null, startDate: ad.start.slice(0, 10), endDate: ad.end.slice(0, 10) })
 
 const ContentForm = ({ ad, onSave, onCancel }) => {
   const editing = Boolean(ad)
@@ -370,13 +360,13 @@ const ContentForm = ({ ad, onSave, onCancel }) => {
     setErrors((e) => ({ ...e, startDate: '' }))
   }
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault()
     const next = {}
     const link = form.link.trim()
     if (!form.title.trim()) next.title = 'Title is required'
     if (!form.sponsor.trim()) next.sponsor = 'Sponsor name is required'
-    if (!form.image) next.image = 'Image is required'
+    if (!form.image && !form.imageFile) next.image = 'Image is required'
     if (!link) next.link = 'Link is required'
     else if (!isWebLink(link)) next.link = 'Enter a valid link starting with https://'
     if (!form.startDate) next.startDate = 'Select a start date'
@@ -385,7 +375,7 @@ const ContentForm = ({ ad, onSave, onCancel }) => {
     if (Object.keys(next).length) return
 
     const { startDate, endDate, ...rest } = form
-    onSave({
+    const ok = await onSave({
       ...rest,
       title: form.title.trim(),
       sponsor: form.sponsor.trim(),
@@ -393,7 +383,7 @@ const ContentForm = ({ ad, onSave, onCancel }) => {
       start: `${startDate}T${ad?.start.slice(11) || '09:00'}`,
       end: `${endDate}T${ad?.end.slice(11) || '23:59'}`,
     })
-    if (!editing) setForm(emptyForm)
+    if (!editing && ok !== false) setForm(emptyForm)
   }
 
   const reset = () => { setForm(editing ? toForm(ad) : emptyForm); setErrors({}) }
@@ -430,7 +420,15 @@ const ContentForm = ({ ad, onSave, onCancel }) => {
           options={PLACEMENTS.map((p) => ({ value: p, label: p, icon: PLACEMENT_ICONS[p] }))} />
       </div>
 
-      <ImageUpload value={form.image} error={errors.image} onChange={(v) => set('image', v)} onError={(message) => setErrors((e) => ({ ...e, image: message }))} />
+      <ImageUpload
+        value={form.image}
+        error={errors.image}
+        onChange={(v, file) => {
+          setForm((f) => ({ ...f, image: v, imageFile: file || null }))
+          setErrors((e) => ({ ...e, image: '' }))
+        }}
+        onError={(message) => setErrors((e) => ({ ...e, image: message }))}
+      />
 
       <label className="SponseredContent-field SponseredContent-area-link">
         <span>Content Link <b>*</b></span>
@@ -445,7 +443,7 @@ const ContentForm = ({ ad, onSave, onCancel }) => {
       {dateField('endDate', 'End Date', 'Select end date', (v) => set('endDate', v), form.startDate)}
 
       {editing && (
-        <div className="SponseredContent-field">
+        <div className="SponseredContent-field SponseredContent-area-status">
           <span>Status</span>
           <Dropdown label="Status" value={form.status} onChange={(v) => set('status', v)} options={STATUSES.map((p) => ({ value: p, label: p }))} />
         </div>
@@ -506,14 +504,24 @@ const Filter = ({ filters, onApply }) => {
 
 /* ---------- Main component ---------- */
 const SponseredContent = () => {
-  const [items, setItems] = useState(initialItems)
+  const [items, setItems] = useState([])
   const [search, setSearch] = useState('')
   const [filters, setFilters] = useState(emptyFilters)
   const [sort, setSort] = useState('default')
   const [page, setPage] = useState(1)
   const [perPage, setPerPage] = useState(5)
   const [modal, setModal] = useState(null) // { type, id }
+  const [editingItem, setEditingItem] = useState(null)
+  const [togglingId, setTogglingId] = useState(null)
   const [toast, setToast] = useState(null)
+  const formCardRef = useRef(null)
+
+  useEffect(() => {
+    fetch(SPONSORED_API)
+      .then((r) => (r.ok ? r.json() : []))
+      .then((data) => setItems(data))
+      .catch(() => setToast({ text: 'Failed to load sponsored content', key: Date.now() }))
+  }, [])
 
   useEffect(() => {
     if (!toast) return undefined
@@ -544,32 +552,108 @@ const SponseredContent = () => {
   const active = items.find((a) => a.id === modal?.id)
 
   const changeSort = (value) => { setSort(value); setPage(1) }
-  const addItem = (data) => {
-    setItems((list) => [{ ...data, id: Date.now(), views: 0 }, ...list])
-    setSearch('')
-    setFilters(emptyFilters)
-    setSort('default')
-    setPage(1)
-    notify('Sponsored content added')
+  const addItem = async (data) => {
+    try {
+      const body = new FormData()
+      body.append('title', data.title)
+      body.append('sponsor', data.sponsor)
+      body.append('placement', data.placement)
+      body.append('link', data.link)
+      body.append('start', data.start)
+      body.append('end', data.end)
+      body.append('status', data.status || 'Active')
+      if (data.imageFile) body.append('image', data.imageFile)
+
+      const res = await fetch(SPONSORED_API, { method: 'POST', body })
+      const created = await res.json()
+      if (!res.ok) throw new Error(created.message || 'Failed to add sponsored content')
+
+      setItems((list) => [created, ...list])
+      setSearch('')
+      setFilters(emptyFilters)
+      setSort('default')
+      setPage(1)
+      notify('Sponsored content added')
+      return true
+    } catch (err) {
+      notify(err.message || 'Failed to add sponsored content')
+      return false
+    }
   }
-  const updateItem = (data) => {
-    setItems((list) => list.map((a) => (a.id === data.id ? data : a)))
-    setModal(null)
-    notify('Sponsored content updated')
+  const updateItem = async (data) => {
+    try {
+      const body = new FormData()
+      body.append('title', data.title)
+      body.append('sponsor', data.sponsor)
+      body.append('placement', data.placement)
+      body.append('link', data.link)
+      body.append('start', data.start)
+      body.append('end', data.end)
+      body.append('status', data.status || 'Active')
+      if (data.imageFile) body.append('image', data.imageFile)
+      else if (!data.image) body.append('image', '')
+
+      const res = await fetch(`${SPONSORED_API}/${data.id}`, { method: 'PUT', body })
+      const updated = await res.json()
+      if (!res.ok) throw new Error(updated.message || 'Failed to update sponsored content')
+
+      setItems((list) => list.map((a) => (a.id === updated.id ? updated : a)))
+      setEditingItem(null)
+      notify('Sponsored content updated')
+      return true
+    } catch (err) {
+      notify(err.message || 'Failed to update sponsored content')
+      return false
+    }
   }
-  const deleteItem = (id) => {
-    setItems((list) => list.filter((a) => a.id !== id))
-    setModal(null)
-    notify('Sponsored content deleted')
+  const deleteItem = async (id) => {
+    try {
+      const res = await fetch(`${SPONSORED_API}/${id}`, { method: 'DELETE' })
+      if (!res.ok) throw new Error('Failed to delete sponsored content')
+      setItems((list) => list.filter((a) => a.id !== id))
+      if (editingItem?.id === id) setEditingItem(null)
+      setModal(null)
+      notify('Sponsored content deleted')
+    } catch {
+      notify('Failed to delete sponsored content')
+    }
+  }
+  const startEdit = (item) => {
+    setEditingItem(item)
+    formCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+  const toggleItemStatus = async (item) => {
+    const nextStatus = item.status === 'Active' ? 'Inactive' : 'Active'
+    setTogglingId(item.id)
+    try {
+      const res = await fetch(`${SPONSORED_API}/${item.id}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: nextStatus }),
+      })
+      const updated = await res.json()
+      if (!res.ok) throw new Error(updated.message || 'Failed to update status')
+      setItems((list) => list.map((a) => (a.id === updated.id ? updated : a)))
+      notify(`${updated.title} is now ${updated.status}`)
+    } catch (err) {
+      notify(err.message || 'Failed to update status')
+    } finally {
+      setTogglingId(null)
+    }
   }
 
   return (
     <div className="SponseredContent">
-      <section className="SponseredContent-card">
+      <section ref={formCardRef} className="SponseredContent-card">
         <header className="SponseredContent-header">
-          <h2><span className="SponseredContent-headIcon"><Icon name="plus" /></span> Add Sponsored Content</h2>
+          <h2><span className="SponseredContent-headIcon"><Icon name={editingItem ? 'edit' : 'plus'} /></span> {editingItem ? 'Edit Sponsored Content' : 'Add Sponsored Content'}</h2>
         </header>
-        <ContentForm onSave={addItem} />
+        <ContentForm
+          key={editingItem?.id || 'new'}
+          ad={editingItem}
+          onSave={editingItem ? updateItem : addItem}
+          onCancel={editingItem ? () => setEditingItem(null) : undefined}
+        />
       </section>
 
       <section className="SponseredContent-card">
@@ -616,12 +700,28 @@ const SponseredContent = () => {
                 </td>
                 <td data-label="Start Date"><div className="SponseredContent-date">{formatDate(a.start)}<span>{formatTime(a.start)}</span></div></td>
                 <td data-label="End Date"><div className="SponseredContent-date">{formatDate(a.end)}<span>{formatTime(a.end)}</span></div></td>
-                <td data-label="Status"><Badge value={a.status} /></td>
+                <td data-label="Status">
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={a.status === 'Active'}
+                    aria-label={`Toggle ${a.title} status`}
+                    disabled={togglingId === a.id}
+                    className={`SponseredContent-toggle SponseredContent-toggle${a.status}`}
+                    onClick={() => toggleItemStatus(a)}
+                  >
+                    <span className="SponseredContent-toggleTrack" aria-hidden="true">
+                      <span className="SponseredContent-toggleThumb" />
+                    </span>
+                    <span>{a.status}</span>
+                  </button>
+                </td>
                 <td data-label="Views"><strong>{formatViews(a.views)}</strong></td>
                 <td className="SponseredContent-cellActions">
                   <div className="SponseredContent-actions">
                     {[['view', 'eye', 'View'], ['edit', 'edit', 'Edit'], ['delete', 'trash', 'Delete']].map(([type, icon, label]) => (
-                      <button type="button" key={type} className={`SponseredContent-action SponseredContent-action${label}`} title={label} aria-label={`${label} ${a.title}`} onClick={() => setModal({ type, id: a.id })}>
+                      <button type="button" key={type} className={`SponseredContent-action SponseredContent-action${label}`} title={label} aria-label={`${label} ${a.title}`}
+                        onClick={() => (type === 'edit' ? startEdit(a) : setModal({ type, id: a.id }))}>
                         <Icon name={icon} />
                       </button>
                     ))}
@@ -669,12 +769,6 @@ const SponseredContent = () => {
               </div>
             </div>
           )}
-        </Modal>
-      )}
-
-      {modal?.type === 'edit' && active && (
-        <Modal title="Edit Sponsored Content" onClose={closeModal}>
-          {(close) => <ContentForm ad={active} onSave={updateItem} onCancel={close} />}
         </Modal>
       )}
 

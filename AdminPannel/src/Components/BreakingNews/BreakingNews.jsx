@@ -242,7 +242,10 @@ const BreakingForm = ({ initial = blank, categoryOptions = [], onSave, onCancel 
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 2 * 1024 * 1024)
       return setError("Use a JPG, PNG or WebP image up to 2MB.");
     const reader = new FileReader();
-    reader.onload = () => set("image", reader.result);
+    reader.onload = () => {
+      setData((d) => ({ ...d, image: reader.result, imageFile: file }));
+      setError("");
+    };
     reader.readAsDataURL(file);
   };
 
@@ -365,11 +368,16 @@ const BreakingNews = ({ onChange = () => {} }) => {
 
   const add = async (item) => {
     const date = `${today()}T${new Date().toTimeString().slice(0, 5)}`;
-    const res = await fetch(BREAKING_API, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...item, date, author: "Admin" }),
-    });
+    const body = new FormData();
+    body.append("title", item.title);
+    body.append("category", item.category);
+    body.append("description", item.description);
+    body.append("status", item.status || "Active");
+    body.append("date", date);
+    body.append("author", "Admin");
+    if (item.imageFile) body.append("image", item.imageFile);
+
+    const res = await fetch(BREAKING_API, { method: "POST", body });
     const result = await res.json();
     if (!res.ok) throw new Error(result.message || "Failed to create breaking news");
     commit([result, ...news], "Set as breaking news");
@@ -377,11 +385,15 @@ const BreakingNews = ({ onChange = () => {} }) => {
   };
 
   const edit = async (next) => {
-    const res = await fetch(`${BREAKING_API}/${next.id}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(next),
-    });
+    const body = new FormData();
+    body.append("title", next.title);
+    body.append("category", next.category);
+    body.append("description", next.description);
+    body.append("status", next.status || "Active");
+    if (next.imageFile) body.append("image", next.imageFile);
+    else if (!next.image) body.append("image", "");
+
+    const res = await fetch(`${BREAKING_API}/${next.id}`, { method: "PUT", body });
     const result = await res.json();
     if (!res.ok) throw new Error(result.message || "Failed to update breaking news");
     commit(news.map((n) => (n.id === result.id ? result : n)), "Changes saved");

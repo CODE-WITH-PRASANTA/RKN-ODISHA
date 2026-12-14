@@ -84,6 +84,15 @@
 .AddNewProducts .AddNewProducts-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 18px #e4062c33; }
 .AddNewProducts .AddNewProducts-btn.is-light { background: #ffe0e5; border-color: #ffc4cd; color: var(--red); }
 
+.AddNewProducts-tagsWrap { display: flex; flex-direction: column; gap: 8px; }
+.AddNewProducts-tagRow { display: flex; gap: 8px; align-items: center; }
+.AddNewProducts-tagRow .AddNewProducts-control { flex: 1; }
+.AddNewProducts-tagAdd { height: 36px; padding: 0 16px; border: 1px solid var(--red); border-radius: 8px; background: var(--red); color: #fff; font-weight: 700; cursor: pointer; white-space: nowrap; transition: .18s; }
+.AddNewProducts-tagAdd:hover { opacity: .9; }
+.AddNewProducts-tagList { display: flex; flex-wrap: wrap; gap: 6px; }
+.AddNewProducts-tagChip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: #ffe0e5; color: var(--red); font-size: 12px; font-weight: 700; }
+.AddNewProducts-tagChip button { border: 0; background: none; color: inherit; font-size: 15px; line-height: 1; padding: 0; cursor: pointer; }
+
 .AddNewProducts-overlay { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 16px; background: #0b165080; backdrop-filter: blur(4px); animation: AddNewProducts-fade .2s; }
 .AddNewProducts-modal { width: min(400px, 100%); padding: 24px; text-align: center; background: #fff; border-top: 6px solid var(--red); border-radius: 16px; animation: AddNewProducts-pop .3s cubic-bezier(.2,.9,.3,1.2); }
 .AddNewProducts-modal h3 { margin: 0 0 8px; color: var(--ink); }

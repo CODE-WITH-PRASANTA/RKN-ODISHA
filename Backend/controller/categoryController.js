@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const Category = require("../model/categoryModel");
+const { processImage, removeUploadedFile } = require("../middleware/upload");
 
 const slugify = (text = "") =>
   text
@@ -51,11 +52,17 @@ const createCategory = async (req, res) => {
       return res.status(409).json({ message: "This slug already exists" });
     }
 
+    let imageUrl = req.body.image || "";
+    if (req.file) {
+      const processed = await processImage(req.file, "categories", req);
+      imageUrl = processed.url;
+    }
+
     const category = await Category.create({
       name,
       slug,
       description: req.body.description || "",
-      image: req.body.image || "",
+      image: imageUrl,
       emoji: req.body.emoji || "",
       total: Number(req.body.total) || 0,
       status: req.body.status === "Inactive" ? "Inactive" : "Active",
@@ -94,7 +101,14 @@ const updateCategory = async (req, res) => {
     category.name = name;
     category.slug = slug;
     if (req.body.description !== undefined) category.description = req.body.description;
-    if (req.body.image !== undefined) category.image = req.body.image;
+    if (req.file) {
+      const processed = await processImage(req.file, "categories", req);
+      removeUploadedFile(category.image);
+      category.image = processed.url;
+    } else if (req.body.image !== undefined) {
+      if (!req.body.image) removeUploadedFile(category.image);
+      category.image = req.body.image;
+    }
     if (req.body.emoji !== undefined) category.emoji = req.body.emoji;
     if (req.body.total !== undefined) category.total = Number(req.body.total) || 0;
     if (req.body.status !== undefined) {
@@ -119,6 +133,7 @@ const deleteCategory = async (req, res) => {
     if (!deleted) {
       return res.status(404).json({ message: "Category not found" });
     }
+    removeUploadedFile(deleted.image);
 
     res.json({ message: "Category deleted", id: deleted._id.toString() });
   } catch (error) {

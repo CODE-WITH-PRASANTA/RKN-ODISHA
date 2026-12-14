@@ -156,7 +156,7 @@
   grid-template-areas:
     'title placement placement image'
     'sponsor startDate endDate image'
-    'link . . image'
+    'link status status image'
     'foot foot foot foot';
   align-items: start;
   gap: 10px 18px;
@@ -168,6 +168,7 @@
 .SponseredContent-areaImage { grid-area: image; }
 .SponseredContent-area-link { grid-area: link; }
 .SponseredContent-area-sponsor { grid-area: sponsor; }
+.SponseredContent-area-status { grid-area: status; }
 .SponseredContent-value { display: flex; align-items: center; gap: 10px; }
 .SponseredContent-area-startDate { grid-area: startDate; }
 .SponseredContent-area-endDate { grid-area: endDate; }
@@ -252,6 +253,14 @@
 .SponseredContent-badgeOthers,
 .SponseredContent-badgeActive { color: #0b8a3d; background: #ddf7e6; }
 .SponseredContent-badgeInactive { color: #d5062f; background: #ffe2e7; }
+
+.SponseredContent-toggle { display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px 4px 6px; font-size: 12px; font-weight: 700; color: #0b8a3d; background: #ddf7e6; border: 0; border-radius: 999px; cursor: pointer; white-space: nowrap; transition: background .2s, color .2s, opacity .2s; }
+.SponseredContent-toggle:disabled { opacity: .6; cursor: wait; }
+.SponseredContent-toggleTrack { position: relative; width: 28px; height: 16px; background: #16a34a; border-radius: 999px; transition: background .2s; }
+.SponseredContent-toggleThumb { position: absolute; top: 2px; left: 14px; width: 12px; height: 12px; background: #fff; border-radius: 50%; transition: left .2s; box-shadow: 0 1px 2px rgba(0, 0, 0, .2); }
+.SponseredContent-toggleInactive { color: #d5062f; background: #ffe2e7; }
+.SponseredContent-toggleInactive .SponseredContent-toggleTrack { background: #dc2626; }
+.SponseredContent-toggleInactive .SponseredContent-toggleThumb { left: 2px; }
 
 .SponseredContent-actions { display: flex; justify-content: center; gap: 6px; }
 .SponseredContent .SponseredContent-action { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; transition: transform .18s, box-shadow .18s; }
@@ -474,8 +483,6 @@
 }
 
 .SponseredContent-modalBody { padding: 20px; }
-.SponseredContent-formEdit { display: flex; flex-direction: column; gap: 12px; padding: 0; }
-.SponseredContent-formEdit .SponseredContent-formFoot { display: flex; }
 .SponseredContent-cover { width: 100%; max-height: 220px; object-fit: contain; background: #f4f4f9; border-radius: 10px; }
 .SponseredContent-details dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 0; }
 .SponseredContent-details dt { color: var(--SponseredContent-muted); }
@@ -575,22 +582,23 @@
 }
 
 @container SponseredContent (max-width: 800px) {
-  .SponseredContent-form:not(.SponseredContent-formEdit) {
+  .SponseredContent-form {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-areas:
       'title sponsor'
       'placement link'
       'image image'
       'startDate endDate'
+      'status status'
       'foot foot';
     gap: 10px 12px;
   }
 }
 
 @container SponseredContent (max-width: 640px) {
-  .SponseredContent-form:not(.SponseredContent-formEdit) {
+  .SponseredContent-form {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'title' 'sponsor' 'placement' 'link' 'image' 'startDate' 'endDate' 'foot';
+    grid-template-areas: 'title' 'sponsor' 'placement' 'link' 'image' 'startDate' 'endDate' 'status' 'foot';
   }
   /* Calendar opens in the page flow on phones so it is never cut off */
   .SponseredContent-form .SponseredContent-calendar { position: static; width: 100%; margin-top: 8px; padding: 10px; font-weight: 400; }

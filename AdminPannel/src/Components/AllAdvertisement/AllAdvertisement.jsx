@@ -1,26 +1,26 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useNavigate } from 'react-router-dom'
 import './AllAdvertisement.css'
+
+const BASE_API = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api'
+const ADS_API = `${BASE_API}/advertisements`
+
+const normalizeAd = (a) => {
+  const s = a.startDate || a.start || ''
+  const e = a.endDate || a.end || ''
+  return {
+    ...a,
+    start: s.length === 10 ? `${s}T00:00` : s,
+    end: e.length === 10 ? `${e}T23:59` : e,
+  }
+}
 
 const PLACEMENTS = ['Home Page', 'Sidebar', 'Gallery', 'Others']
 const STATUSES = ['Active', 'Inactive']
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const MAX_SIZE = 2 * 1024 * 1024
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
-
-/* ---------- Sample data (replace with your API data) ---------- */
-const art = (top, bottom, from, to) => `data:image/svg+xml,${encodeURIComponent(
-  `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="130"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs><rect width="360" height="130" fill="url(#g)"/><g text-anchor="middle" font-family="Arial" font-weight="700" fill="#fff"><text x="180" y="62" font-size="46">${top}</text><text x="180" y="104" font-size="32">${bottom}</text></g></svg>`,
-)}`
-
-const LINK = 'https://rknodisha.in'
-const initialAds = [
-  { id: 1, image: art('ODISHA', 'RKN NEWS', '#b91c1c', '#13174a'), title: 'RKN Odisha Banner Ad', placement: 'Home Page', link: LINK, start: '2026-12-10T09:00', end: '2026-12-31T23:59', status: 'Active', views: 12500 },
-  { id: 2, image: art('ODISHA', 'DEVELOPMENT', '#0ea5e9', '#1e3a8a'), title: 'Odisha Development Ad', placement: 'Sidebar', link: LINK, start: '2026-12-08T09:00', end: '2026-12-20T23:59', status: 'Active', views: 8700 },
-  { id: 3, image: art('Sports', 'Odisha', '#ea580c', '#1d4ed8'), title: 'Sports Promotion Ad', placement: 'Home Page', link: LINK, start: '2026-12-05T09:00', end: '2026-12-18T23:59', status: 'Active', views: 6300 },
-  { id: 4, image: art('Green', 'Odisha', '#65a30d', '#065f46'), title: 'Green Odisha Campaign', placement: 'Others', link: LINK, start: '2026-12-01T09:00', end: '2026-12-15T23:59', status: 'Inactive', views: 4800 },
-  { id: 5, image: art('Cultural', 'Fest', '#7c2d12', '#1e1b4b'), title: 'Cultural Festival Ad', placement: 'Gallery', link: LINK, start: '2026-11-28T09:00', end: '2026-12-12T23:59', status: 'Active', views: 7100 },
-]
 
 // Only normal web links are allowed (blocks "javascript:" and other unsafe links)
 const isWebLink = (value) => {
@@ -487,14 +487,23 @@ const Filter = ({ filters, onApply }) => {
 
 /* ---------- Main component ---------- */
 const AllAdvertisement = () => {
-  const [ads, setAds] = useState(initialAds)
+  const navigate = useNavigate()
+  const [ads, setAds] = useState([])
   const [search, setSearch] = useState('')
   const [filters, setFilters] = useState(emptyFilters)
   const [sort, setSort] = useState('default')
   const [page, setPage] = useState(1)
   const [perPage, setPerPage] = useState(5)
   const [modal, setModal] = useState(null) // { type, id }
+  const [togglingId, setTogglingId] = useState(null)
   const [toast, setToast] = useState(null)
+
+  useEffect(() => {
+    fetch(ADS_API)
+      .then((r) => (r.ok ? r.json() : []))
+      .then((data) => setAds(data.map(normalizeAd)))
+      .catch(() => setToast({ text: 'Failed to load advertisements', key: Date.now() }))
+  }, [])
 
   useEffect(() => {
     if (!toast) return undefined
@@ -525,23 +534,63 @@ const AllAdvertisement = () => {
   const active = ads.find((a) => a.id === modal?.id)
 
   const changeSort = (value) => { setSort(value); setPage(1) }
-  const addAd = (data) => {
-    setAds((list) => [{ ...data, id: Date.now(), views: 0 }, ...list])
-    setSearch('')
-    setFilters(emptyFilters)
-    setSort('default')
-    setPage(1)
-    notify('Advertisement added')
+  const addAd = async (data) => {
+    try {
+      const res = await fetch(ADS_API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: data.title,
+          placement: data.placement,
+          link: data.link,
+          image: data.image,
+          startDate: data.start,
+          endDate: data.end,
+          status: data.status || 'Active',
+        }),
+      })
+      const created = await res.json()
+      if (!res.ok) throw new Error(created.message || 'Failed to add advertisement')
+      setAds((list) => [normalizeAd(created), ...list])
+      setSearch('')
+      setFilters(emptyFilters)
+      setSort('default')
+      setPage(1)
+      notify('Advertisement added')
+    } catch (err) {
+      notify(err.message || 'Failed to add advertisement')
+    }
   }
-  const updateAd = (data) => {
-    setAds((list) => list.map((a) => (a.id === data.id ? data : a)))
-    setModal(null)
-    notify('Advertisement updated')
+  const deleteAd = async (id) => {
+    try {
+      const res = await fetch(`${ADS_API}/${id}`, { method: 'DELETE' })
+      if (!res.ok) throw new Error('Failed to delete advertisement')
+      setAds((list) => list.filter((a) => a.id !== id))
+      setModal(null)
+      notify('Advertisement deleted')
+    } catch {
+      notify('Failed to delete advertisement')
+    }
   }
-  const deleteAd = (id) => {
-    setAds((list) => list.filter((a) => a.id !== id))
-    setModal(null)
-    notify('Advertisement deleted')
+  const toggleAdStatus = async (ad) => {
+    const nextStatus = ad.status === 'Active' ? 'Inactive' : 'Active'
+    setTogglingId(ad.id)
+    try {
+      const res = await fetch(`${ADS_API}/${ad.id}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: nextStatus }),
+      })
+      const updated = await res.json()
+      if (!res.ok) throw new Error(updated.message || 'Failed to update status')
+      const normalized = normalizeAd(updated)
+      setAds((list) => list.map((a) => (a.id === normalized.id ? normalized : a)))
+      notify(`${normalized.title} is now ${normalized.status}`)
+    } catch (err) {
+      notify(err.message || 'Failed to update status')
+    } finally {
+      setTogglingId(null)
+    }
   }
 
   return (
@@ -596,15 +645,34 @@ const AllAdvertisement = () => {
                 </td>
                 <td data-label="Start Date"><div className="AllAdvertisement-date">{formatDate(a.start)}<span>{formatTime(a.start)}</span></div></td>
                 <td data-label="End Date"><div className="AllAdvertisement-date">{formatDate(a.end)}<span>{formatTime(a.end)}</span></div></td>
-                <td data-label="Status"><Badge value={a.status} /></td>
+                <td data-label="Status">
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={a.status === 'Active'}
+                    aria-label={`Toggle ${a.title} status`}
+                    disabled={togglingId === a.id}
+                    className={`AllAdvertisement-toggle AllAdvertisement-toggle${a.status}`}
+                    onClick={() => toggleAdStatus(a)}
+                  >
+                    <span className="AllAdvertisement-toggleTrack" aria-hidden="true">
+                      <span className="AllAdvertisement-toggleThumb" />
+                    </span>
+                    <span>{a.status}</span>
+                  </button>
+                </td>
                 <td data-label="Views"><strong>{formatViews(a.views)}</strong></td>
                 <td className="AllAdvertisement-cellActions">
                   <div className="AllAdvertisement-actions">
-                    {[['view', 'eye', 'View'], ['edit', 'edit', 'Edit'], ['delete', 'trash', 'Delete']].map(([type, icon, label]) => (
-                      <button type="button" key={type} className={`AllAdvertisement-action AllAdvertisement-action${label}`} title={label} aria-label={`${label} ${a.title}`} onClick={() => setModal({ type, id: a.id })}>
-                        <Icon name={icon} />
-                      </button>
-                    ))}
+                    <button type="button" className="AllAdvertisement-action AllAdvertisement-actionView" title="View" aria-label={`View ${a.title}`} onClick={() => setModal({ type: 'view', id: a.id })}>
+                      <Icon name="eye" />
+                    </button>
+                    <button type="button" className="AllAdvertisement-action AllAdvertisement-actionEdit" title="Edit" aria-label={`Edit ${a.title}`} onClick={() => navigate(`/advertisements/add?edit=${a.id}`, { state: { ad: a } })}>
+                      <Icon name="edit" />
+                    </button>
+                    <button type="button" className="AllAdvertisement-action AllAdvertisement-actionDelete" title="Delete" aria-label={`Delete ${a.title}`} onClick={() => setModal({ type: 'delete', id: a.id })}>
+                      <Icon name="trash" />
+                    </button>
                   </div>
                 </td>
               </tr>
@@ -648,12 +716,6 @@ const AllAdvertisement = () => {
               </div>
             </div>
           )}
-        </Modal>
-      )}
-
-      {modal?.type === 'edit' && active && (
-        <Modal title="Edit Advertisement" onClose={closeModal}>
-          {(close) => <AdForm ad={active} onSave={updateAd} onCancel={close} />}
         </Modal>
       )}
 

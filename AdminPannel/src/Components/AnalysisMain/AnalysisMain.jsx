@@ -51,13 +51,20 @@ const useCountUp = (target, run, duration = 1800) => {
   return number
 }
 
+const toSafeNum = n => {
+  const parsed = Number(typeof n === 'string' ? n.replace(/,/g, '') : n)
+  return Number.isFinite(parsed) ? parsed : 0
+}
+
 const Card = ({ stat, index, run }) => {
-  const value = useCountUp(stat.value, run)
-  const growth = useCountUp(stat.growth, run)
-  const down = stat.growth < 0
+  const safeVal = toSafeNum(stat.value)
+  const safeGrowth = toSafeNum(stat.growth)
+  const value = useCountUp(safeVal, run)
+  const growth = useCountUp(safeGrowth, run)
+  const down = safeGrowth < 0
   return (
     <article className="AnalysisMain-card" style={{ '--delay': `${index * 0.12}s` }}
-      aria-label={`${stat.title}: ${stat.value.toLocaleString('en-US')}, ${down ? 'down' : 'up'} ${Math.abs(stat.growth)}%`}>
+      aria-label={`${stat.title}: ${safeVal.toLocaleString('en-US')}, ${down ? 'down' : 'up'} ${Math.abs(safeGrowth)}%`}>
       <span className="AnalysisMain-badge"><Icon name={stat.icon} className="AnalysisMain-icon" /></span>
       <div className="AnalysisMain-info" aria-hidden="true">
         <span className="AnalysisMain-title">{stat.title}</span>

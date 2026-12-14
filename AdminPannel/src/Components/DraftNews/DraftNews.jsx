@@ -1,29 +1,23 @@
 import React, { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import "./DraftNews.css";
 
-const categories = {
+const BASE_API = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
+const NEWS_API = `${BASE_API}/news`;
+const CATEGORIES_API = `${BASE_API}/categories?status=Active`;
+const AUTHORS_API = `${BASE_API}/authors`;
+
+const categoryStyles = {
   Culture: ["#e06a12", "🛕"], Education: ["#0b7fd1", "🎓"], Sports: ["#15934a", "⚽"], Development: ["#7c22c9", "🛣️"],
   Health: ["#0c8ec9", "🩺"], Environment: ["#5a8f0b", "🌱"], Religion: ["#8b46c7", "🙏"], Technology: ["#2463d8", "🤖"],
 };
-
-/* 28 sample drafts (12 in December, 18 pending, 10 ready). Replace with your API data. */
-const seed = [
-  ["Odisha to Host Grand Cultural Festival 2026", "Culture", "13T11:20"],
-  ["New Education Policy Guidelines for Odisha", "Education", "12T17:45"],
-  ["Odisha Football Team Prepares for Next Match", "Sports", "12T16:30"],
-  ["Major Road Project Approved in Odisha", "Development", "11T15:10"],
-  ["Health Department Launches New Scheme", "Health", "10T19:25"],
-  ["Green Odisha Mission Gets Momentum", "Environment", "10T14:40"],
-  ["Puri Jagannath Temple Management Update", "Religion", "09T18:15"],
-  ["Odisha Gets New AI Innovation Hub", "Technology", "09T16:50"],
-];
-const sample = Array.from({ length: 28 }, (_, i) => {
-  const [title, category, stamp] = seed[i % 8];
-  const updated = i < 8 ? `2026-12-${stamp}`
-    : i < 12 ? `2026-12-0${16 - i}T10:00`
-    : `2026-11-${String(42 - i).padStart(2, "0")}T10:00`;
-  return { id: i + 1, title, category, updated, author: "Admin", review: i < 18 ? "Pending" : "Ready", image: "", content: `${title}. Draft story goes here.` };
-});
+const palette = ["#e06a12", "#0b7fd1", "#15934a", "#7c22c9", "#0c8ec9", "#5a8f0b", "#8b46c7", "#2463d8"];
+const getCategoryMeta = (name = "", dynamicList = []) => {
+  if (categoryStyles[name]) return categoryStyles[name];
+  const found = dynamicList.find((c) => c.name === name);
+  const hash = [...name].reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+  return [palette[hash % palette.length], found?.emoji || "📰"];
+};
 
 const today = (offset = 0) => {
   const d = new Date();
@@ -43,6 +37,7 @@ const authorList = ["Admin", "News Desk", "Reporter"];
 const paths = {
   view: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6",
   edit: "M4 20l1-5L16 4l4 4L9 19zM14 6l4 4",
+  archive: "M4 4h16v4H4zM5 8h14v12H5zM10 12h4",
   delete: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5",
   calendar: "M4 6h16v15H4zM4 10h16M8 3v5M16 3v5",
   search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14M16 16l4 4",
@@ -138,11 +133,14 @@ const Modal = ({ title, onClose, children }) => {
   );
 };
 
-const Thumb = ({ news }) => (
-  <span className="DraftNews__thumb" style={{ "--tone": categories[news.category][0] }}>
-    {news.image ? <img src={news.image} alt="" /> : categories[news.category][1]}
-  </span>
-);
+const Thumb = ({ news, categoryList = [] }) => {
+  const [tone, emoji] = getCategoryMeta(news.category, categoryList);
+  return (
+    <span className="DraftNews__thumb" style={{ "--tone": tone }}>
+      {news.image ? <img src={news.image} alt="" /> : emoji}
+    </span>
+  );
+};
 
 const NewsForm = ({ initial, onSave, onCancel }) => {
   const [data, setData] = useState(initial);
@@ -207,14 +205,51 @@ const stats = [
   ["Ready to Publish", (n) => n.review === "Ready", 12, "check", "#17a85a"],
 ];
 
-const DraftNews = ({ initialNews = sample, onChange = () => {}, onPublish = () => {} }) => {
-  const [news, setNews] = useState(initialNews);
+const DraftNews = ({ onChange = () => {}, onPublish = () => {} }) => {
+  const navigate = useNavigate();
+  const [news, setNews] = useState([]);
+  const [activeCategories, setActiveCategories] = useState([]);
+  const [authors, setAuthors] = useState(authorList);
   const [filters, setFilters] = useState({ category: "All", author: "All", from: "", to: "", query: "" });
   const [text, setText] = useState("");
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
   const [popup, setPopup] = useState(null);
   const [toast, setToast] = useState("");
+
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        const [newsRes, catRes, authRes] = await Promise.all([
+          fetch(`${NEWS_API}?status=Draft`),
+          fetch(CATEGORIES_API),
+          fetch(AUTHORS_API),
+        ]);
+        if (newsRes.ok) {
+          const data = await newsRes.json();
+          const normalized = data.map((n) => ({
+            ...n,
+            updated: (n.updatedAt || `${n.publishDate || today()}T${n.publishTime || "12:00"}`).slice(0, 16),
+            review: n.review || "Pending",
+          }));
+          setNews(normalized);
+          onChange(normalized);
+        }
+        if (catRes.ok) {
+          const cats = await catRes.json();
+          setActiveCategories(cats.filter((c) => c.status === "Active"));
+        }
+        if (authRes.ok) {
+          const auths = await authRes.json();
+          const names = auths.filter((a) => a.status === "Active").map((a) => a.name);
+          if (names.length) setAuthors(names);
+        }
+      } catch {
+        setToast("Failed to load drafts");
+      }
+    };
+    loadData();
+  }, []);
 
   useEffect(() => {
     if (!toast) return;
@@ -225,12 +260,18 @@ const DraftNews = ({ initialNews = sample, onChange = () => {}, onPublish = () =
   const filter = (changes) => { setFilters((f) => ({ ...f, ...changes })); setPage(1); };
   const commit = (list, message) => { setNews(list); onChange(list); setToast(message); };
 
-  const save = (draft) => {
-    const item = { ...draft, updated: now() };
-    if (item.id) return commit(news.map((n) => (n.id === item.id ? item : n)), "Changes saved");
-    commit([{ ...item, id: Math.max(0, ...news.map((n) => n.id)) + 1 }, ...news], "Draft added");
-    setText("");
-    filter({ category: "All", author: "All", from: "", to: "", query: "" });
+  const moveStatus = async (target, nextStatus, reason, message) => {
+    try {
+      const res = await fetch(`${NEWS_API}/${target.id}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: nextStatus, reason }),
+      });
+      if (!res.ok) throw new Error("Failed to update status");
+      commit(news.filter((n) => n.id !== target.id), message);
+    } catch {
+      setToast("Failed to update draft");
+    }
   };
 
   const { category, author, from, to, query } = filters;
@@ -281,9 +322,11 @@ const DraftNews = ({ initialNews = sample, onChange = () => {}, onPublish = () =
       <section className="DraftNews__panel">
         <div className="DraftNews__toolbar">
           <Select label="Category filter" value={category} format={all("All Categories")}
-            options={["All", ...Object.keys(categories)]} onChange={(v) => filter({ category: v })} />
+            options={["All", ...new Set([...activeCategories.map((c) => c.name), ...news.map((n) => n.category).filter(Boolean)])]}
+            onChange={(v) => filter({ category: v })} />
           <Select label="Author filter" value={author} format={all("All Authors")}
-            options={["All", ...authorList]} onChange={(v) => filter({ author: v })} />
+            options={["All", ...new Set([...authors, ...news.map((n) => n.author).filter(Boolean)])]}
+            onChange={(v) => filter({ author: v })} />
           <Dropdown label="Date range" icon="calendar" text={dateText}>
             {(close) => (
               <>
@@ -309,7 +352,7 @@ const DraftNews = ({ initialNews = sample, onChange = () => {}, onPublish = () =
               </button>
             )}
           </form>
-          <button type="button" className="DraftNews__btn DraftNews__add" onClick={() => setPopup({ type: "add", item: blank })}>
+          <button type="button" className="DraftNews__btn DraftNews__add" onClick={() => navigate("/news/add")}>
             <Icon name="plus" /> Add News
           </button>
         </div>
@@ -322,20 +365,30 @@ const DraftNews = ({ initialNews = sample, onChange = () => {}, onPublish = () =
             {rows.map((n, i) => (
               <tr key={n.id}>
                 <td data-label="#">{start + i + 1}</td>
-                <td data-label="Image"><Thumb news={n} /></td>
+                <td data-label="Image"><Thumb news={n} categoryList={activeCategories} /></td>
                 <td data-label="Title" className="DraftNews__titleCell">{n.title}</td>
-                <td data-label="Category"><span className="DraftNews__tag" style={{ "--tone": categories[n.category][0] }}>{n.category}</span></td>
+                <td data-label="Category"><span className="DraftNews__tag" style={{ "--tone": getCategoryMeta(n.category, activeCategories)[0] }}>{n.category}</span></td>
                 <td data-label="Author">{n.author}</td>
                 <td data-label="Updated On">{showStamp(n.updated)}</td>
                 <td data-label="Status"><span className="DraftNews__status">● Draft</span></td>
                 <td data-label="Actions">
                   <span className="DraftNews__inline">
-                    {["view", "edit", "delete"].map((type) => (
-                      <button key={type} type="button" title={type} aria-label={`${type} ${n.title}`}
-                        className={`DraftNews__action DraftNews__action--${type}`} onClick={() => setPopup({ type, item: n })}>
-                        <Icon name={type} />
-                      </button>
-                    ))}
+                    <button type="button" title="view" aria-label={`view ${n.title}`}
+                      className="DraftNews__action DraftNews__action--view" onClick={() => setPopup({ type: "view", item: n })}>
+                      <Icon name="view" />
+                    </button>
+                    <button type="button" title="edit" aria-label={`edit ${n.title}`}
+                      className="DraftNews__action DraftNews__action--edit" onClick={() => navigate(`/news/add?edit=${n.id}`, { state: { news: n } })}>
+                      <Icon name="edit" />
+                    </button>
+                    <button type="button" title="Archive" aria-label={`archive ${n.title}`}
+                      className="DraftNews__action DraftNews__action--view" onClick={() => moveStatus(n, "Archived", "Archived from Drafts", "Moved to archive")}>
+                      <Icon name="archive" />
+                    </button>
+                    <button type="button" title="delete" aria-label={`delete ${n.title}`}
+                      className="DraftNews__action DraftNews__action--delete" onClick={() => setPopup({ type: "delete", item: n })}>
+                      <Icon name="delete" />
+                    </button>
                   </span>
                 </td>
               </tr>
@@ -365,35 +418,32 @@ const DraftNews = ({ initialNews = sample, onChange = () => {}, onPublish = () =
             if (popup.type === "view")
               return (
                 <div className="DraftNews__view">
-                  <Thumb news={item} />
+                  <Thumb news={item} categoryList={activeCategories} />
                   <h4>{item.title}</h4>
-                  <p>{item.category} • {item.author} • {showStamp(item.updated)} • {item.review === "Ready" ? "Ready to Publish" : "Pending Review"}</p>
-                  <div>{item.content}</div>
+                  <p>{item.category} • {item.author} • {showStamp(item.updated)}</p>
+                  <div dangerouslySetInnerHTML={{ __html: item.content }} />
                   <div className="DraftNews__buttons">
                     <button type="button" className="DraftNews__btn DraftNews__btn--soft" onClick={close}>Close</button>
-                    {item.review === "Ready" && (
-                      <button type="button" className="DraftNews__btn"
-                        onClick={() => { onPublish(item); commit(news.filter((n) => n.id !== item.id), "News published"); close(); }}>
-                        Publish Now
-                      </button>
-                    )}
+                    <button type="button" className="DraftNews__btn"
+                      onClick={async () => { onPublish(item); await moveStatus(item, "Published", "", "News published"); close(); }}>
+                      Publish Now
+                    </button>
                   </div>
                 </div>
               );
             if (popup.type === "delete")
               return (
                 <div className="DraftNews__view">
-                  <p>Delete <strong>{item.title}</strong>? This cannot be undone.</p>
+                  <p>Move <strong>{item.title}</strong> to Trash?</p>
                   <div className="DraftNews__buttons">
                     <button type="button" className="DraftNews__btn DraftNews__btn--soft" onClick={close}>Cancel</button>
                     <button type="button" className="DraftNews__btn"
-                      onClick={() => { commit(news.filter((n) => n.id !== item.id), "Draft deleted"); close(); }}>
-                      Delete
+                      onClick={async () => { await moveStatus(item, "Trash", "Moved to trash from Drafts", "Moved to trash"); close(); }}>
+                      Move to Trash
                     </button>
                   </div>
                 </div>
               );
-            return <NewsForm initial={item} onCancel={close} onSave={(data) => { save(data); close(); }} />;
           }}
         </Modal>
       )}

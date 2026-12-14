@@ -171,7 +171,7 @@ const CategoryForm = ({ initial = blank, categories, onSubmit, editing, onCancel
     if (file.size > 2 * 1024 * 1024) return setError("Image must be 2MB or smaller.");
     const reader = new FileReader();
     reader.onload = () => {
-      set({ image: reader.result });
+      set({ image: reader.result, imageFile: file });
       setError("");
     };
     reader.readAsDataURL(file);
@@ -309,11 +309,14 @@ const Category = ({ onChange = () => {} }) => {
   };
 
   const add = async (item) => {
-    const res = await fetch(API_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(item),
-    });
+    const body = new FormData();
+    body.append("name", item.name);
+    body.append("slug", item.slug);
+    body.append("description", item.description || "");
+    body.append("status", item.status || "Active");
+    if (item.imageFile) body.append("image", item.imageFile);
+
+    const res = await fetch(API_URL, { method: "POST", body });
     const result = await res.json();
     if (!res.ok) throw new Error(result.message || "Failed to add category");
     const list = [...categories, result];
@@ -324,11 +327,15 @@ const Category = ({ onChange = () => {} }) => {
   };
 
   const edit = async (next) => {
-    const res = await fetch(`${API_URL}/${next.id}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(next),
-    });
+    const body = new FormData();
+    body.append("name", next.name);
+    body.append("slug", next.slug);
+    body.append("description", next.description || "");
+    body.append("status", next.status || "Active");
+    if (next.imageFile) body.append("image", next.imageFile);
+    else if (!next.image) body.append("image", "");
+
+    const res = await fetch(`${API_URL}/${next.id}`, { method: "PUT", body });
     const result = await res.json();
     if (!res.ok) throw new Error(result.message || "Failed to update category");
     save(categories.map((c) => (c.id === result.id ? result : c)), "Changes saved");

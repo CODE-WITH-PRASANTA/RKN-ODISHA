@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const BreakingNews = require("../model/breakingNewsModel");
+const { processImage, removeUploadedFile } = require("../middleware/upload");
 
 const getBreakingNews = async (req, res) => {
   try {
@@ -38,11 +39,17 @@ const createBreakingNews = async (req, res) => {
     const now = new Date();
     const localDate = `${now.toLocaleDateString("en-CA")}T${now.toTimeString().slice(0, 5)}`;
 
+    let imageUrl = req.body.image || "";
+    if (req.file) {
+      const processed = await processImage(req.file, "breaking-news", req);
+      imageUrl = processed.url;
+    }
+
     const item = await BreakingNews.create({
       title,
       category,
       description,
-      image: req.body.image || "",
+      image: imageUrl,
       author: (req.body.author || "Admin").trim(),
       status: req.body.status === "Inactive" ? "Inactive" : "Active",
       date: req.body.date || localDate,
@@ -81,7 +88,14 @@ const updateBreakingNews = async (req, res) => {
       if (!description) return res.status(400).json({ message: "Short description is required" });
       item.description = description;
     }
-    if (req.body.image !== undefined) item.image = req.body.image;
+    if (req.file) {
+      const processed = await processImage(req.file, "breaking-news", req);
+      removeUploadedFile(item.image);
+      item.image = processed.url;
+    } else if (req.body.image !== undefined) {
+      if (!req.body.image) removeUploadedFile(item.image);
+      item.image = req.body.image;
+    }
     if (req.body.author !== undefined) item.author = req.body.author.trim() || "Admin";
     if (req.body.date !== undefined) item.date = req.body.date;
     if (req.body.status !== undefined) {
@@ -133,6 +147,7 @@ const deleteBreakingNews = async (req, res) => {
     if (!deleted) {
       return res.status(404).json({ message: "Breaking news not found" });
     }
+    removeUploadedFile(deleted.image);
 
     res.json({ message: "Breaking news deleted", id: deleted._id.toString() });
   } catch (error) {

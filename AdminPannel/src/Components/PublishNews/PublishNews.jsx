@@ -1,12 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import "./PublishNews.css";
 
-const sampleNews = {
-  title: "Odisha to Lead India’s AI Revolution: New Policy for Innovation",
-  summary: "The Government of Odisha has announced a new AI policy to boost innovation, create jobs and promote digital growth across the state.",
-  category: "Technology", author: "Admin User", views: "12.5K", comments: 24, image: "",
-  date: "2026-12-13", time: "12:00",
-};
+const BASE_API = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
+const NEWS_API = `${BASE_API}/news`;
+
+const stripHtml = (html = "") =>
+  new DOMParser().parseFromString(html, "text/html").body.textContent?.trim() || "";
 
 const paths = {
   doc: "M6 3h8l4 4v14H6zM9 11h6M9 15h6",
@@ -111,22 +111,116 @@ const Modal = ({ title, text, confirm, onConfirm, onClose }) => {
   );
 };
 
+const emptyNews = {
+  id: "",
+  title: "No news selected",
+  summary: "Create or select a news article to configure publishing options.",
+  category: "News",
+  author: "Admin",
+  views: 0,
+  comments: 0,
+  image: "",
+  date: new Date().toLocaleDateString("en-CA"),
+  time: "12:00",
+};
+
+const toViewNews = (n) => ({
+  ...n,
+  summary: n.metaDescription || stripHtml(n.content).slice(0, 180) || "No summary available.",
+  views: n.views ?? 0,
+  comments: n.comments ?? 0,
+  date: n.publishDate || n.date || new Date().toLocaleDateString("en-CA"),
+  time: n.publishTime || "12:00",
+});
+
 const PublishNews = ({
-  news = sampleNews,
-  onPublish = async (data) => console.log(data),
-  onBack = () => window.history.back(),
+  news: propNews,
+  onPublish,
+  onBack,
 }) => {
-  const [data, setData] = useState(() => ({
-    publishDate: news.date, publishTime: news.time, expiryDate: "", expiryTime: "",
-    status: "Published", featured: true, seoTitle: news.title, metaDescription: news.summary,
-  }));
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const targetId = searchParams.get("id") || location.state?.news?.id || propNews?.id || "";
+
+  const [news, setNews] = useState(() => (propNews ? toViewNews(propNews) : emptyNews));
+  const [data, setData] = useState({
+    publishDate: new Date().toLocaleDateString("en-CA"),
+    publishTime: "12:00",
+    expiryDate: "",
+    expiryTime: "",
+    status: "Published",
+    featured: false,
+    seoTitle: "",
+    metaDescription: "",
+  });
   const [changed, setChanged] = useState(false);
   const [error, setError] = useState("");
   const [popup, setPopup] = useState(null);
   const [busy, setBusy] = useState(false);
   const set = (values) => { setData((d) => ({ ...d, ...values })); setChanged(true); setError(""); };
 
+  useEffect(() => {
+    const applyLoaded = (raw) => {
+      if (!raw) return;
+      const mapped = toViewNews(raw);
+      setNews(mapped);
+      setData({
+        publishDate: mapped.date,
+        publishTime: mapped.time,
+        expiryDate: raw.expiryDate || "",
+        expiryTime: raw.expiryTime || "",
+        status: raw.status && ["Published", "Draft", "Scheduled"].includes(raw.status) ? raw.status : "Published",
+        featured: Boolean(raw.featured),
+        seoTitle: raw.metaTitle || raw.title || "",
+        metaDescription: raw.metaDescription || mapped.summary || "",
+      });
+      setChanged(false);
+    };
+
+    if (location.state?.news) {
+      applyLoaded(location.state.news);
+      return;
+    }
+    if (propNews) {
+      applyLoaded(propNews);
+      return;
+    }
+
+    const loadNews = async () => {
+      try {
+        if (targetId) {
+          const res = await fetch(`${NEWS_API}/${targetId}`);
+          if (res.ok) applyLoaded(await res.json());
+          return;
+        }
+        const res = await fetch(`${NEWS_API}?status=Published`);
+        if (res.ok) {
+          const list = await res.json();
+          if (list.length) {
+            applyLoaded(list[0]);
+            return;
+          }
+        }
+        const allRes = await fetch(NEWS_API);
+        if (allRes.ok) {
+          const all = await allRes.json();
+          if (all.length) applyLoaded(all[0]);
+        }
+      } catch {
+        setError("Failed to load news from server.");
+      }
+    };
+    loadNews();
+  }, [targetId, location.state, propNews]);
+
+  const handleBack = () => {
+    if (typeof onBack === "function") return onBack();
+    navigate("/news");
+  };
+
   const validate = () => {
+    if (!news.id) return "No news article found in database to publish.";
     const publish = `${data.publishDate}T${data.publishTime}`;
     if (!data.publishDate || !data.publishTime) return "Select the publish date and time.";
     if (data.status === "Scheduled" && new Date(publish) <= new Date()) return "Scheduled news needs a future date and time.";
@@ -138,13 +232,31 @@ const PublishNews = ({
   const action = { Published: "Publish News Now", Draft: "Save as Draft", Scheduled: "Schedule News" }[data.status];
 
   const publish = async () => {
+    if (!news.id) return;
     setBusy(true);
     try {
-      await onPublish({ ...news, ...data });
+      const res = await fetch(`${NEWS_API}/${news.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          publishDate: data.publishDate,
+          publishTime: data.publishTime,
+          expiryDate: data.expiryDate || "",
+          expiryTime: data.expiryTime || "",
+          status: data.status,
+          featured: data.featured,
+          metaTitle: data.seoTitle.trim(),
+          metaDescription: data.metaDescription.trim(),
+        }),
+      });
+      const updated = await res.json();
+      if (!res.ok) throw new Error(updated.message || "Could not save the news.");
+      setNews(toViewNews(updated));
+      await onPublish?.(updated);
       setChanged(false);
       setPopup("done");
-    } catch {
-      setError("Could not save the news. Please try again.");
+    } catch (err) {
+      setError(err.message || "Could not save the news. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -245,10 +357,10 @@ const PublishNews = ({
       {error && <p className="PublishNews__error" role="alert">{error}</p>}
 
       <div className="PublishNews__bar">
-        <button type="button" className="PublishNews__btn PublishNews__btn--soft" onClick={() => (changed ? setPopup("leave") : onBack())}>
+        <button type="button" className="PublishNews__btn PublishNews__btn--soft" onClick={() => (changed ? setPopup("leave") : handleBack())}>
           <Icon name="back" /> Back to News
         </button>
-        <button type="submit" className="PublishNews__btn" disabled={busy}>
+        <button type="submit" className="PublishNews__btn" disabled={busy || !news.id}>
           <Icon name="send" /> {busy ? "Saving..." : action}
         </button>
       </div>
@@ -259,7 +371,7 @@ const PublishNews = ({
       )}
       {popup === "done" && <Modal title="✓ Success" text="Your news has been saved." confirm="OK" onClose={() => setPopup(null)} />}
       {popup === "leave" && (
-        <Modal title="Leave this page?" text="Your changes will be lost." confirm="Leave" onConfirm={onBack} onClose={() => setPopup(null)} />
+        <Modal title="Leave this page?" text="Your changes will be lost." confirm="Leave" onConfirm={handleBack} onClose={() => setPopup(null)} />
       )}
     </form>
   );

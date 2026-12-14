@@ -1310,6 +1310,60 @@
   cursor: default;
 }
 
+.AuthorReports-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 11px 4px 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #15803d;
+  background: #e1f7e8;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, opacity 0.2s;
+}
+
+.AuthorReports-toggle:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.AuthorReports-toggleTrack {
+  position: relative;
+  width: 30px;
+  height: 17px;
+  background: #16a34a;
+  border-radius: 999px;
+  transition: background 0.2s;
+}
+
+.AuthorReports-toggleThumb {
+  position: absolute;
+  top: 2px;
+  left: 15px;
+  width: 13px;
+  height: 13px;
+  background: #fff;
+  border-radius: 50%;
+  transition: left 0.2s;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+.AuthorReports-toggle--inactive {
+  color: #b4232f;
+  background: #ffe6e9;
+}
+
+.AuthorReports-toggle--inactive .AuthorReports-toggleTrack {
+  background: #dc2626;
+}
+
+.AuthorReports-toggle--inactive .AuthorReports-toggleThumb {
+  left: 2px;
+}
+
 /* actions */
 
 .AuthorReports-actions {
