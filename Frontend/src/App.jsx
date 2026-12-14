@@ -1,4 +1,3 @@
-
 import React from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 
@@ -9,9 +8,10 @@ import Footer from "./Components/Footer/Footer.jsx";
 import Home from "./Pages/Home/Home.jsx";
 import Startegy from "./Components/Startegy/Startegy.jsx";
 import Article from "./Pages/Article/Article.jsx";
-import AccountLogin from "./Components/AccountLogin/AccountLogin.jsx";
 
 import "./App.css";
+import AccountLogin from "./Components/AccountLogin/AccountLogin.jsx";
+import Products from "./Components/Products/Products.jsx";
 
 function App() {
   return (
@@ -23,10 +23,14 @@ function App() {
         <Route path="/" element={<Home />} />
         <Route path="/startegy" element={<Startegy />} />
 
-        {/* All Category Pages */}
+       
+
+        {/* Article & Section Pages */}
+        <Route path="/article" element={<Article />} />
         <Route path="/article/:category" element={<Article />} />
 
-        <Route path="/account" element={<AccountLogin />} />
+         <Route path="/account" element={<AccountLogin/>} />
+         <Route path="/products" element={<Products/>} />
 
       </Routes>
 

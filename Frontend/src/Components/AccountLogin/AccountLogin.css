@@ -1,391 +1,254 @@
-/* Wrapper & Trigger Button */
-.AccountLogin-wrapper {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
 
-.AccountLogin-trigger-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  border: none;
-  background: transparent;
-  color: #18181b;
-  cursor: pointer;
-  transition: background-color 0.2s ease, transform 0.2s ease, color 0.2s ease;
-}
-
-.AccountLogin-trigger-btn:hover {
-  background-color: rgba(0, 0, 0, 0.06);
-  transform: translateY(-1px);
-}
-
-.AccountLogin-trigger-btn:active {
-  transform: scale(0.95);
-}
-
-/* Backdrop Overlay */
 .AccountLogin-overlay {
   position: fixed;
   inset: 0;
-  z-index: 9999;
-  background-color: rgba(15, 15, 18, 0.58);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  z-index: 99999;
+  background: rgba(0, 0, 0, 0.60);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 20px;
-  animation: AccountLogin-fadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  backdrop-filter: blur(3px);
+  animation: AccountLoginFade 0.25s ease;
 }
 
-.AccountLogin-overlay--closing {
-  animation: AccountLogin-fadeOut 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-/* Modal Card (Top-to-Bottom Drop) */
 .AccountLogin-modal {
   position: relative;
   width: 100%;
-  max-width: 460px;
-  background-color: #ffffff;
-  border-radius: 10px;
-  padding: 48px 44px 42px;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.22), 0 4px 16px rgba(0, 0, 0, 0.08);
-  animation: AccountLogin-dropDown 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen,
-    Ubuntu, Cantarell, sans-serif;
+  max-width: 625px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: #fff;
+  border-radius: 11px;
+  padding: 78px 70px;
+  box-shadow: 0 20px 70px rgba(0, 0, 0, 0.2);
+  animation: AccountLoginSlide 0.3s ease;
 }
 
-.AccountLogin-modal--closing {
-  animation: AccountLogin-liftUp 0.32s cubic-bezier(0.4, 0, 0.2, 1) forwards;
-}
-
-/* Close (X) Button */
-.AccountLogin-close-btn {
+.AccountLogin-close {
   position: absolute;
-  top: 20px;
+  top: 19px;
   right: 20px;
-  width: 34px;
-  height: 34px;
   border: none;
-  border-radius: 50%;
   background: transparent;
-  color: #3f3f46;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  color: #17212a;
   cursor: pointer;
-  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+  transition: 0.25s;
 }
 
-.AccountLogin-close-btn:hover {
-  background-color: #f4f4f5;
-  color: #111111;
+.AccountLogin-close:hover {
+  color: #d71920;
   transform: rotate(90deg);
 }
 
-/* Smooth View Transition Container */
-.AccountLogin-content {
-  opacity: 1;
-  transform: translateY(0);
-  transition: opacity 0.2s ease, transform 0.2s ease;
-}
-
-.AccountLogin-content--fading {
-  opacity: 0;
-  transform: translateY(8px);
-}
-
-/* Editorial Serif Title (Matches Screenshot) */
 .AccountLogin-title {
-  margin: 0 0 28px;
   text-align: center;
-  font-family: Georgia, 'Times New Roman', Times, serif;
-  font-size: 30px;
-  font-weight: 500;
-  letter-spacing: -0.01em;
-  color: #111111;
+  font-family: Georgia, serif;
+  font-size: 32px;
+  font-weight: 600;
+  color: #151515;
+  margin: 0 0 12px;
 }
 
-/* Google Login Button */
-.AccountLogin-google-btn {
-  width: 100%;
-  height: 48px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  background-color: #ffffff;
-  color: #1f2937;
-  border: 1px solid #e4e4e7;
-  border-radius: 8px;
-  font-size: 14.5px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background-color 0.2s ease, border-color 0.2s ease,
-    box-shadow 0.2s ease, transform 0.15s ease;
-}
-
-.AccountLogin-google-btn:hover:not(:disabled) {
-  background-color: #fafafa;
-  border-color: #d4d4d8;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-}
-
-.AccountLogin-google-btn:active:not(:disabled) {
-  transform: scale(0.99);
-}
-
-.AccountLogin-google-btn:disabled {
-  opacity: 0.65;
-  cursor: not-allowed;
-}
-
-/* Divider ("or") */
-.AccountLogin-divider {
-  position: relative;
+.AccountLogin-subtitle {
   text-align: center;
-  margin: 20px 0;
-}
-
-.AccountLogin-divider::before {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background-color: #e4e4e7;
-}
-
-.AccountLogin-divider span {
-  position: relative;
-  background-color: #ffffff;
-  padding: 0 12px;
   font-size: 13px;
-  color: #71717a;
+  color: #777;
+  margin-bottom: 30px;
 }
 
-/* Form & Inputs */
 .AccountLogin-form {
   display: flex;
   flex-direction: column;
+  gap: 19px;
 }
 
-.AccountLogin-input-group {
-  margin-bottom: 16px;
-}
-
-.AccountLogin-input {
+.AccountLogin-form > input,
+.AccountLogin-password input {
   width: 100%;
-  height: 48px;
+  height: 51px;
+  border: 1px solid #dedede;
+  border-radius: 11px;
   padding: 0 16px;
   font-size: 15px;
-  color: #18181b;
-  background-color: #ffffff;
-  border: 1px solid #e4e4e7;
-  border-radius: 8px;
   outline: none;
-  box-sizing: border-box;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  color: #222;
+  background: #fff;
+  transition: 0.25s;
 }
 
-.AccountLogin-input::placeholder {
-  color: #71717a;
+.AccountLogin-form input:focus {
+  border-color: #cf1e28;
+  box-shadow: 0 0 0 3px rgba(207, 30, 40, 0.08);
 }
 
-.AccountLogin-input:focus {
-  border-color: #18181b;
-  box-shadow: 0 0 0 3px rgba(24, 24, 27, 0.08);
+.AccountLogin-password {
+  position: relative;
 }
 
-/* Checkbox & Forgot Password Row */
+.AccountLogin-password input {
+  padding-right: 50px;
+}
+
+.AccountLogin-password button {
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  transform: translateY(-50%);
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: #777;
+}
+
+.AccountLogin-password button svg {
+  width: 19px;
+}
+
 .AccountLogin-options {
   display: flex;
-  align-items: center;
   justify-content: space-between;
-  margin: 2px 0 22px;
-  gap: 12px;
-}
-
-.AccountLogin-checkbox-label {
-  display: inline-flex;
   align-items: center;
   gap: 10px;
   font-size: 14px;
-  color: #27272a;
-  cursor: pointer;
-  user-select: none;
 }
 
-.AccountLogin-checkbox-label input[type='checkbox'] {
-  width: 16px;
-  height: 16px;
-  accent-color: #e52421;
-  border-radius: 4px;
+.AccountLogin-options label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #333;
   cursor: pointer;
-  margin: 0;
 }
 
-/* Primary Crimson Submit Button (Matches Screenshot) */
-.AccountLogin-submit-btn {
-  width: 100%;
-  height: 48px;
-  background-color: #e52421;
-  color: #ffffff;
+.AccountLogin-options input {
+  width: 19px;
+  height: 19px;
+  accent-color: #d71920;
+}
+
+.AccountLogin-options button,
+.AccountLogin-bottom button {
   border: none;
-  border-radius: 8px;
+  background: transparent;
+  color: #d71920;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.AccountLogin-submit {
+  height: 51px;
+  border: none;
+  border-radius: 10px;
+  background: #df2028;
+  color: #fff;
   font-size: 15px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
+  font-weight: 700;
   cursor: pointer;
-  transition: background-color 0.2s ease, transform 0.15s ease,
-    box-shadow 0.2s ease;
+  transition: 0.3s;
+  margin-top: 13px;
 }
 
-.AccountLogin-submit-btn:hover:not(:disabled) {
-  background-color: #cc1d1a;
-  box-shadow: 0 6px 18px rgba(229, 36, 33, 0.28);
-  transform: translateY(-1px);
+.AccountLogin-submit:hover {
+  background: #b91520;
+  transform: translateY(-2px);
+  box-shadow: 0 7px 18px rgba(215, 25, 32, 0.2);
 }
 
-.AccountLogin-submit-btn:active:not(:disabled) {
-  transform: translateY(0) scale(0.99);
+.AccountLogin-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 28px 0;
+  color: #555;
+  font-size: 13px;
 }
 
-.AccountLogin-submit-btn:disabled {
-  opacity: 0.7;
-  cursor: not-allowed;
+.AccountLogin-divider span {
+  flex: 1;
+  height: 1px;
+  background: #eee;
 }
 
-/* Status / Feedback Message */
-.AccountLogin-status {
-  margin: 0 0 14px;
-  padding: 10px 12px;
-  border-radius: 6px;
-  background-color: #fef2f2;
-  color: #b91c1c;
-  font-size: 13.5px;
-  text-align: center;
-  font-weight: 500;
+.AccountLogin-socials {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 19px;
 }
 
-/* Footer Links */
-.AccountLogin-footer-text {
-  margin: 24px 0 0;
-  text-align: center;
-  font-size: 14px;
-  color: #27272a;
-}
-
-.AccountLogin-link-btn {
-  background: none;
-  border: none;
-  padding: 0;
-  font-size: 14px;
-  font-weight: 500;
-  color: #52525b;
+.AccountLogin-socials button {
+  height: 51px;
+  border: 1px solid #e5e5e5;
+  border-radius: 10px;
+  background: #fff;
+  color: #171717;
+  font-size: 24px;
+  font-weight: 700;
   cursor: pointer;
-  transition: color 0.2s ease;
+  transition: 0.25s;
 }
 
-.AccountLogin-link-btn:hover {
-  color: #18181b;
-  text-decoration: underline;
+.AccountLogin-socials button:hover {
+  border-color: #d71920;
+  color: #d71920;
+  background: #fffafa;
 }
 
-.AccountLogin-link-btn--red {
-  color: #e52421;
-  font-weight: 600;
+.AccountLogin-bottom {
+  text-align: center;
+  margin-top: 43px;
+  font-size: 15px;
+  color: #444;
 }
 
-.AccountLogin-link-btn--red:hover {
-  color: #b91c1c;
+.AccountLogin-bottom button {
+  margin-left: 5px;
+  font-size: 15px;
 }
 
-/* Keyframe Animations: Top-to-Bottom Entry & Smooth Exit */
-@keyframes AccountLogin-fadeIn {
+@keyframes AccountLoginFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes AccountLoginSlide {
   from {
     opacity: 0;
+    transform: translateY(20px) scale(0.98);
   }
   to {
-    opacity: 1;
-  }
-}
-
-@keyframes AccountLogin-fadeOut {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
-}
-
-@keyframes AccountLogin-dropDown {
-  0% {
-    opacity: 0;
-    transform: translateY(-55px) scale(0.97);
-  }
-  100% {
     opacity: 1;
     transform: translateY(0) scale(1);
   }
 }
 
-@keyframes AccountLogin-liftUp {
-  0% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(-40px) scale(0.97);
-  }
-}
-
-/* Responsive Breakpoints */
-@media (max-width: 520px) {
-  .AccountLogin-overlay {
-    padding: 14px;
-  }
-
+@media (max-width: 600px) {
   .AccountLogin-modal {
-    padding: 40px 24px 32px;
-    border-radius: 10px;
+    padding: 65px 23px 35px;
+    max-height: 92vh;
   }
 
   .AccountLogin-title {
-    font-size: 26px;
-    margin-bottom: 22px;
+    font-size: 28px;
   }
 
-  .AccountLogin-close-btn {
-    top: 14px;
-    right: 14px;
+  .AccountLogin-subtitle {
+    font-size: 12px;
   }
 
-  .AccountLogin-input,
-  .AccountLogin-google-btn,
-  .AccountLogin-submit-btn {
-    height: 45px;
-    font-size: 14px;
+  .AccountLogin-socials {
+    gap: 10px;
+  }
+
+  .AccountLogin-bottom {
+    font-size: 13px;
+    margin-top: 32px;
   }
 }
 
 @media (max-width: 360px) {
-  .AccountLogin-modal {
-    padding: 36px 18px 28px;
-  }
-
   .AccountLogin-options {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
+    font-size: 12px;
   }
 }

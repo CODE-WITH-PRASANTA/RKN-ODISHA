@@ -1,0 +1,194 @@
+@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap");
+
+.DashboardOne {
+  container-type: inline-size;
+  width: 100%;
+  font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+}
+
+.DashboardOne *,
+.DashboardOne *::before,
+.DashboardOne *::after {
+  box-sizing: border-box;
+}
+
+.DashboardOne__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 22px;
+  padding: 16px;
+}
+
+.DashboardOne__card {
+  container-type: inline-size;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  min-height: 150px;
+  overflow: hidden;
+  border: 1px solid #f6d5d9;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #ffffff 35%, var(--tint));
+  box-shadow: 0 1px 2px rgba(140, 12, 30, 0.05), 0 12px 28px rgba(183, 20, 42, 0.09);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+/* red accent line, like the line under your header */
+.DashboardOne__card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+  background: linear-gradient(90deg, var(--from), var(--to));
+}
+
+/* full red fill that fades in on hover */
+.DashboardOne__card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(135deg, var(--from), var(--to));
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.DashboardOne__card--crimson { --from: #f0394a; --to: #b31221; --tint: #ffe3e6; }
+.DashboardOne__card--wine    { --from: #b81d3c; --to: #740a20; --tint: #fbe0e6; }
+.DashboardOne__card--coral   { --from: #ff6b55; --to: #d42a22; --tint: #ffe7e1; }
+.DashboardOne__card--rose    { --from: #ee4676; --to: #b30f45; --tint: #ffe2ec; }
+
+.DashboardOne__watermark {
+  position: absolute;
+  right: -12px;
+  bottom: -16px;
+  width: 112px;
+  height: 112px;
+  color: var(--to);
+  opacity: 0.08;
+  transform: rotate(-10deg);
+  pointer-events: none;
+  --eye-hole: var(--tint);
+  transition: color 0.3s ease, opacity 0.3s ease, transform 0.3s ease;
+}
+
+.DashboardOne__body {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 6cqi, 22px);
+  width: 100%;
+  padding: 24px clamp(16px, 7cqi, 26px);
+}
+
+.DashboardOne__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: clamp(56px, 22cqi, 76px);
+  aspect-ratio: 1;
+  color: #fff;
+  border-radius: 18px;
+  background: linear-gradient(145deg, var(--from), var(--to));
+  box-shadow: 0 10px 20px rgba(179, 18, 33, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transition: background 0.3s ease, color 0.3s ease;
+}
+
+.DashboardOne__iconSvg {
+  width: 48%;
+  height: 48%;
+  --eye-hole: var(--to);
+}
+
+.DashboardOne__content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.DashboardOne__label {
+  margin: 0;
+  color: #7a4a52;
+  font-size: clamp(14px, 5cqi, 17px);
+  font-weight: 600;
+}
+
+.DashboardOne__value {
+  margin: 2px 0 8px;
+  color: #3d0a12;
+  font-size: clamp(30px, 12cqi, 42px);
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.DashboardOne__change {
+  padding: 4px 12px;
+  color: #137a3d;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  background: #e5f6ea;
+  border: 1px solid #c3e8ce;
+  border-radius: 999px;
+}
+
+.DashboardOne__label,
+.DashboardOne__value {
+  transition: color 0.3s ease;
+}
+
+.DashboardOne__card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 20px 36px rgba(183, 20, 42, 0.28);
+}
+
+.DashboardOne__card:hover::after {
+  opacity: 1;
+}
+
+.DashboardOne__card:hover .DashboardOne__label,
+.DashboardOne__card:hover .DashboardOne__value {
+  color: #fff;
+}
+
+.DashboardOne__card:hover .DashboardOne__icon {
+  color: var(--to);
+  background: #fff;
+}
+
+.DashboardOne__card:hover .DashboardOne__iconSvg {
+  --eye-hole: #fff;
+}
+
+.DashboardOne__card:hover .DashboardOne__watermark {
+  color: #fff;
+  opacity: 0.16;
+  transform: rotate(0deg) scale(1.08);
+  --eye-hole: var(--to);
+}
+
+@container (max-width: 1099px) {
+  .DashboardOne__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+
+@container (max-width: 559px) {
+  .DashboardOne__grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .DashboardOne__card,
+  .DashboardOne__card * {
+    transition: none;
+  }
+}

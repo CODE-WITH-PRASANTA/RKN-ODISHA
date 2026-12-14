@@ -1,0 +1,64 @@
+@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap");
+
+.DashboardThree { container-type: inline-size; width: 100%; font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif; color: #3d0a12; }
+.DashboardThree *, .DashboardThree *::before, .DashboardThree *::after { box-sizing: border-box; }
+.DashboardThree button { font-family: inherit; cursor: pointer; }
+
+.DashboardThree__grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 22px; padding: 16px; align-items: stretch; }
+
+.DashboardThree__card {
+  container-type: inline-size; min-width: 0; padding: 18px 20px;
+  background: linear-gradient(145deg, #fff 55%, #fff0f2); border: 1px solid #f6d5d9; border-top: 4px solid #d91c30; border-radius: 20px;
+  box-shadow: 0 12px 28px rgba(183, 20, 42, 0.09);
+}
+/* keep the open menu above the next card on mobile */
+.DashboardThree__card:focus-within { position: relative; z-index: 2; }
+
+.DashboardThree__header { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.DashboardThree__headerIcon { display: grid; place-items: center; flex: none; width: 36px; height: 36px; color: #fff; background: linear-gradient(145deg, #f0394a, #b31221); border-radius: 11px; box-shadow: 0 6px 14px rgba(179, 18, 33, 0.28); }
+.DashboardThree__headerIcon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.DashboardThree__title { flex: 1; margin: 0; font-size: 17px; font-weight: 800; }
+.DashboardThree__viewAll { padding: 6px 12px; font-size: 12.5px; font-weight: 700; color: #a50f1c; background: transparent; border: 1px solid #f3c9cf; border-radius: 999px; transition: background 0.2s, color 0.2s; }
+.DashboardThree__viewAll:hover { color: #fff; background: #c81628; }
+
+.DashboardThree__list, .DashboardThree__timeline { margin: 0; padding: 0; list-style: none; }
+.DashboardThree__article { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto auto; grid-template-areas: "thumb info badge more"; align-items: center; column-gap: 14px; padding: 10px 6px; border-radius: 12px; transition: background 0.2s; }
+.DashboardThree__article + .DashboardThree__article { border-top: 1px solid #f8e3e5; }
+.DashboardThree__article:hover { background: #fff0f2; }
+.DashboardThree__thumb { grid-area: thumb; display: grid; place-items: center; width: 100%; height: 52px; object-fit: cover; font-size: 22px; font-weight: 800; color: #fff; background: linear-gradient(135deg, #f0394a, #740a20); border-radius: 10px; }
+.DashboardThree__info { grid-area: info; min-width: 0; }
+.DashboardThree__name { margin: 0; overflow: hidden; font-size: 14px; font-weight: 700; white-space: nowrap; text-overflow: ellipsis; }
+.DashboardThree__meta { display: block; margin: 3px 0 0; font-size: 12px; color: #8a6a70; }
+.DashboardThree__badge { grid-area: badge; padding: 4px 12px; font-size: 12px; font-weight: 700; border-radius: 999px; }
+.DashboardThree__badge--published { color: #137a3d; background: #e5f6ea; }
+.DashboardThree__badge--draft { color: #92600a; background: #fff1cf; }
+
+.DashboardThree__menuWrap { grid-area: more; position: relative; }
+.DashboardThree__more { width: 32px; height: 32px; font-size: 18px; color: #7a4a52; background: none; border: 0; border-radius: 8px; }
+.DashboardThree__more:hover { background: #ffe0e4; }
+.DashboardThree__menu { position: absolute; top: 36px; right: 0; z-index: 20; display: flex; flex-direction: column; min-width: 140px; padding: 6px; background: #fff; border: 1px solid #f3c9cf; border-radius: 12px; box-shadow: 0 16px 32px rgba(61, 10, 18, 0.18); }
+.DashboardThree__menu button { padding: 8px 10px; font-size: 13px; font-weight: 600; color: #3d0a12; text-align: left; background: none; border: 0; border-radius: 8px; }
+.DashboardThree__menu button:hover { background: #fff0f2; }
+.DashboardThree__menu .DashboardThree__delete { color: #c81628; }
+
+.DashboardThree__event { position: relative; padding: 11px 0 11px 30px; }
+.DashboardThree__event::before { content: ""; position: absolute; top: 15px; left: 6px; width: 11px; height: 11px; background: #e5172f; border-radius: 50%; box-shadow: 0 0 0 4px #ffe0e4; }
+.DashboardThree__event:not(:last-child)::after { content: ""; position: absolute; top: 30px; bottom: -11px; left: 11px; width: 1px; background: #f3b9c0; }
+.DashboardThree__eventText { margin: 0; font-size: 13.5px; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
+
+.DashboardThree__empty { font-size: 13px; color: #8a6a70; }
+
+/* narrow card: badge moves under the title */
+@container (max-width: 459px) {
+  .DashboardThree__article { grid-template-columns: 56px minmax(0, 1fr) auto; grid-template-areas: "thumb info more" "thumb badge more"; column-gap: 10px; }
+  .DashboardThree__badge { justify-self: start; margin-top: 6px; padding: 2px 9px; font-size: 11px; }
+  .DashboardThree__name { white-space: normal; }
+}
+
+@container (max-width: 899px) {
+  .DashboardThree__grid { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .DashboardThree * { transition: none !important; }
+}
