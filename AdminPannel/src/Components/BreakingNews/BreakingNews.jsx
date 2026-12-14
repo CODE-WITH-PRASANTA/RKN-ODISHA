@@ -1,24 +1,29 @@
 import React, { useEffect, useRef, useState } from "react";
 import "./BreakingNews.css";
 
-const categories = {
-  Culture: ["#e06a12", "🛕"], Education: ["#0b7fd1", "🎓"], Sports: ["#15934a", "⚽"], Development: ["#7c22c9", "🛣️"],
-  Health: ["#0c8ec9", "🩺"], Environment: ["#5a8f0b", "🌱"], Religion: ["#8b46c7", "🙏"], Technology: ["#2463d8", "🤖"],
+const BASE_API = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
+const BREAKING_API = `${BASE_API}/breaking-news`;
+const CATEGORIES_API = `${BASE_API}/categories?status=Active`;
+
+const categoryStyles = {
+  Culture: ["#e06a12", "🛕"],
+  Education: ["#0b7fd1", "🎓"],
+  Sports: ["#15934a", "⚽"],
+  Development: ["#7c22c9", "🛣️"],
+  Health: ["#0c8ec9", "🩺"],
+  Environment: ["#5a8f0b", "🌱"],
+  Religion: ["#8b46c7", "🙏"],
+  Technology: ["#2463d8", "🤖"],
 };
 
-/* 12 sample items so pagination is visible. Replace with your API data. */
-const seed = [
-  ["Odisha to Host Grand Cultural Festival 2026", "Culture", "10:30"],
-  ["New Education Policy Guidelines for Odisha", "Education", "14:15"],
-  ["Odisha Football Team Prepares for Next Match", "Sports", "11:45"],
-  ["Major Road Project Approved in Odisha", "Development", "09:20"],
-  ["Health Department Launches New Scheme", "Health", "15:10"],
-  ["Green Odisha Mission Gets Momentum", "Environment", "12:00"],
-];
-const sample = Array.from({ length: 12 }, (_, i) => {
-  const [title, category, time] = seed[i % 6];
-  return { id: i + 1, title, category, author: "Admin", status: "Active", image: "", description: `${title}. Short update goes here.`, date: `2026-12-${String(20 - i).padStart(2, "0")}T${time}` };
-});
+const palette = ["#e06a12", "#0b7fd1", "#15934a", "#7c22c9", "#0c8ec9", "#5a8f0b", "#8b46c7", "#2463d8"];
+
+const getCategoryMeta = (name = "", dynamicList = []) => {
+  if (categoryStyles[name]) return categoryStyles[name];
+  const found = dynamicList.find((c) => c.name === name);
+  const hash = [...name].reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+  return [palette[hash % palette.length], found?.emoji || "📰"];
+};
 
 const today = (offset = 0) => {
   const d = new Date();
@@ -138,11 +143,14 @@ const Modal = ({ title, onClose, children }) => {
   );
 };
 
-const Thumb = ({ news }) => (
-  <span className="BreakingNews__thumb" style={{ "--tone": categories[news.category][0] }}>
-    {news.image ? <img src={news.image} alt="" /> : categories[news.category][1]}
-  </span>
-);
+const Thumb = ({ news, categoryList = [] }) => {
+  const [tone, emoji] = getCategoryMeta(news.category, categoryList);
+  return (
+    <span className="BreakingNews__thumb" style={{ "--tone": tone }}>
+      {news.image ? <img src={news.image} alt="" /> : emoji}
+    </span>
+  );
+};
 
 /* Date range calendar with presets and hover preview */
 const RangeCalendar = ({ from, to, onChange, close }) => {
@@ -220,8 +228,8 @@ const RangeCalendar = ({ from, to, onChange, close }) => {
 
 const blank = { title: "", category: "", description: "", image: "", status: "Active" };
 
-/* Used for "Add" and for the edit popup */
-const BreakingForm = ({ initial = blank, onSave }) => {
+/* Used for "Add" and "Edit" in the main panel */
+const BreakingForm = ({ initial = blank, categoryOptions = [], onSave, onCancel }) => {
   const [data, setData] = useState(initial);
   const [error, setError] = useState("");
   const [version, setVersion] = useState(0);
@@ -238,14 +246,19 @@ const BreakingForm = ({ initial = blank, onSave }) => {
     reader.readAsDataURL(file);
   };
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
     if (!data.title.trim()) return setError("Enter the news title.");
     if (!data.category) return setError("Select a category.");
     if (!data.description.trim()) return setError("Enter a short description.");
     if (!editing && !data.image) return setError("Upload a news image.");
-    onSave({ ...data, title: data.title.trim() });
-    if (!editing) reset();
+    try {
+      await onSave({ ...data, title: data.title.trim(), description: data.description.trim() });
+      setError("");
+      if (!editing) reset();
+    } catch (err) {
+      setError(err.message || "Failed to save breaking news.");
+    }
   };
 
   return (
@@ -257,9 +270,17 @@ const BreakingForm = ({ initial = blank, onSave }) => {
       <div className="BreakingNews__field">
         <span>Category <em>*</em></span>
         <Dropdown label="Category" icon="calendar" text={data.category || "Select Category"}>
-          {(close) => Object.keys(categories).map((c) => (
-            <Option key={c} active={c === data.category} onSelect={() => { set("category", c); close(); }}>{c}</Option>
-          ))}
+          {(close) =>
+            categoryOptions.length ? (
+              categoryOptions.map((c) => (
+                <Option key={c.id || c.name} active={c.name === data.category} onSelect={() => { set("category", c.name); close(); }}>
+                  {c.name}
+                </Option>
+              ))
+            ) : (
+              <Option active={false} onSelect={close}>No active categories</Option>
+            )
+          }
         </Dropdown>
       </div>
       <label className="BreakingNews__field">
@@ -291,18 +312,47 @@ const BreakingForm = ({ initial = blank, onSave }) => {
         <button type="button" className="BreakingNews__btn BreakingNews__btn--soft" onClick={reset}>
           <Icon name="restore" /> Reset Form
         </button>
+        {editing && onCancel && (
+          <button type="button" className="BreakingNews__btn BreakingNews__btn--soft" onClick={onCancel}>
+            Cancel
+          </button>
+        )}
       </div>
     </form>
   );
 };
 
-const BreakingNews = ({ initialNews = sample, onChange = () => {} }) => {
-  const [news, setNews] = useState(initialNews);
+const BreakingNews = ({ onChange = () => {} }) => {
+  const [news, setNews] = useState([]);
+  const [activeCategories, setActiveCategories] = useState([]);
   const [filters, setFilters] = useState({ status: "All", from: "", to: "", query: "" });
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(5);
   const [popup, setPopup] = useState(null);
+  const [editingNews, setEditingNews] = useState(null);
+  const [togglingId, setTogglingId] = useState(null);
   const [toast, setToast] = useState("");
+  const formPanelRef = useRef(null);
+
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        const [newsRes, catRes] = await Promise.all([fetch(BREAKING_API), fetch(CATEGORIES_API)]);
+        if (newsRes.ok) {
+          const newsData = await newsRes.json();
+          setNews(newsData);
+          onChange(newsData);
+        }
+        if (catRes.ok) {
+          const catData = await catRes.json();
+          setActiveCategories(catData.filter((c) => c.status === "Active"));
+        }
+      } catch (err) {
+        setToast(err.message || "Failed to load breaking news");
+      }
+    };
+    loadData();
+  }, []);
 
   useEffect(() => {
     if (!toast) return;
@@ -312,11 +362,66 @@ const BreakingNews = ({ initialNews = sample, onChange = () => {} }) => {
 
   const filter = (changes) => { setFilters((f) => ({ ...f, ...changes })); setPage(1); };
   const commit = (list, message) => { setNews(list); onChange(list); setToast(message); };
-  const add = (item) => {
+
+  const add = async (item) => {
     const date = `${today()}T${new Date().toTimeString().slice(0, 5)}`;
-    const id = Math.max(0, ...news.map((n) => n.id)) + 1;
-    commit([{ ...item, id, date, author: "Admin" }, ...news], "Set as breaking news");
+    const res = await fetch(BREAKING_API, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...item, date, author: "Admin" }),
+    });
+    const result = await res.json();
+    if (!res.ok) throw new Error(result.message || "Failed to create breaking news");
+    commit([result, ...news], "Set as breaking news");
     filter({ status: "All", from: "", to: "", query: "" });
+  };
+
+  const edit = async (next) => {
+    const res = await fetch(`${BREAKING_API}/${next.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(next),
+    });
+    const result = await res.json();
+    if (!res.ok) throw new Error(result.message || "Failed to update breaking news");
+    commit(news.map((n) => (n.id === result.id ? result : n)), "Changes saved");
+    setEditingNews(null);
+  };
+
+  const remove = async (target) => {
+    const res = await fetch(`${BREAKING_API}/${target.id}`, { method: "DELETE" });
+    const result = await res.json();
+    if (!res.ok) return setToast(result.message || "Failed to delete breaking news");
+    commit(news.filter((n) => n.id !== target.id), "News deleted");
+    if (editingNews?.id === target.id) setEditingNews(null);
+  };
+
+  const startEdit = (target) => {
+    setEditingNews(target);
+    formPanelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const toggleStatus = async (target) => {
+    const nextStatus = target.status === "Active" ? "Inactive" : "Active";
+    setTogglingId(target.id);
+    try {
+      const res = await fetch(`${BREAKING_API}/${target.id}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      const result = await res.json();
+      if (!res.ok) throw new Error(result.message || "Failed to update status");
+      commit(
+        news.map((n) => (n.id === result.id ? result : n)),
+        `${result.title} is now ${result.status}`
+      );
+      if (editingNews?.id === result.id) setEditingNews(result);
+    } catch (err) {
+      setToast(err.message || "Failed to update status");
+    } finally {
+      setTogglingId(null);
+    }
   };
 
   const { status, from, to, query } = filters;
@@ -343,9 +448,17 @@ const BreakingNews = ({ initialNews = sample, onChange = () => {} }) => {
 
   return (
     <div className="BreakingNews">
-      <section className="BreakingNews__panel">
-        <div className="BreakingNews__head"><h2><i><Icon name="plus" /></i> Add Breaking News</h2></div>
-        <BreakingForm onSave={add} />
+      <section ref={formPanelRef} className="BreakingNews__panel">
+        <div className="BreakingNews__head">
+          <h2><i><Icon name={editingNews ? "edit" : "plus"} /></i> {editingNews ? "Edit Breaking News" : "Add Breaking News"}</h2>
+        </div>
+        <BreakingForm
+          key={editingNews?.id || "new"}
+          initial={editingNews || blank}
+          categoryOptions={activeCategories}
+          onSave={editingNews ? edit : add}
+          onCancel={editingNews ? () => setEditingNews(null) : undefined}
+        />
       </section>
 
       <section className="BreakingNews__panel">
@@ -382,22 +495,37 @@ const BreakingNews = ({ initialNews = sample, onChange = () => {} }) => {
             {rows.map((n, i) => (
               <tr key={n.id}>
                 <td data-label="#">{start + i + 1}</td>
-                <td data-label="Image"><Thumb news={n} /></td>
+                <td data-label="Image"><Thumb news={n} categoryList={activeCategories} /></td>
                 <td data-label="Title" className="BreakingNews__titleCell">{n.title}</td>
-                <td data-label="Category"><span className="BreakingNews__tag" style={{ "--tone": categories[n.category][0] }}>{n.category}</span></td>
+                <td data-label="Category"><span className="BreakingNews__tag" style={{ "--tone": getCategoryMeta(n.category, activeCategories)[0] }}>{n.category}</span></td>
                 <td data-label="Author">{n.author}</td>
                 <td data-label="Set Date">{showStamp(n.date)}</td>
                 <td data-label="Status">
-                  <span className={`BreakingNews__status BreakingNews__status--${n.status}`}><Icon name="bolt" />{n.status}</span>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={n.status === "Active"}
+                    aria-label={`Toggle ${n.title} status`}
+                    disabled={togglingId === n.id}
+                    className={`BreakingNews__toggle BreakingNews__toggle--${n.status}`}
+                    onClick={() => toggleStatus(n)}
+                  >
+                    <span className="BreakingNews__toggleTrack" aria-hidden="true">
+                      <span className="BreakingNews__toggleThumb" />
+                    </span>
+                    <span>{n.status}</span>
+                  </button>
                 </td>
                 <td data-label="Actions">
                   <span className="BreakingNews__inline">
-                    {["view", "edit", "delete"].map((type) => (
-                      <button key={type} type="button" title={type} aria-label={`${type} ${n.title}`}
-                        className={`BreakingNews__action BreakingNews__action--${type}`} onClick={() => setPopup({ type, item: n })}>
-                        <Icon name={type} />
-                      </button>
-                    ))}
+                    <button type="button" title="edit" aria-label={`edit ${n.title}`}
+                      className="BreakingNews__action BreakingNews__action--edit" onClick={() => startEdit(n)}>
+                      <Icon name="edit" />
+                    </button>
+                    <button type="button" title="delete" aria-label={`delete ${n.title}`}
+                      className="BreakingNews__action BreakingNews__action--delete" onClick={() => setPopup({ type: "delete", item: n })}>
+                      <Icon name="delete" />
+                    </button>
                   </span>
                 </td>
               </tr>
@@ -420,41 +548,22 @@ const BreakingNews = ({ initialNews = sample, onChange = () => {} }) => {
         </div>
       </section>
 
-      {popup && (
-        <Modal onClose={() => setPopup(null)}
-          title={{ view: "Breaking News Preview", edit: "Edit Breaking News", delete: "Delete Breaking News" }[popup.type]}>
-          {(close) => {
-            if (popup.type === "edit")
-              return (
-                <BreakingForm initial={item}
-                  onSave={(next) => { commit(news.map((n) => (n.id === next.id ? next : n)), "Changes saved"); close(); }} />
-              );
-            return (
-              <div className="BreakingNews__view">
-                {popup.type === "view" ? (
-                  <>
-                    <Thumb news={item} />
-                    <h4>{item.title}</h4>
-                    <p>{item.category} • {item.author} • {showStamp(item.date)} • {item.status}</p>
-                    <div>{item.description}</div>
-                  </>
-                ) : (
-                  <p>Delete <strong>{item.title}</strong>? This cannot be undone.</p>
-                )}
-                <div className="BreakingNews__buttons">
-                  <button type="button" className="BreakingNews__btn BreakingNews__btn--soft" onClick={close}>
-                    {popup.type === "view" ? "Close" : "Cancel"}
-                  </button>
-                  {popup.type === "delete" && (
-                    <button type="button" className="BreakingNews__btn"
-                      onClick={() => { commit(news.filter((n) => n.id !== item.id), "News deleted"); close(); }}>
-                      Delete
-                    </button>
-                  )}
-                </div>
+      {popup?.type === "delete" && (
+        <Modal onClose={() => setPopup(null)} title="Delete Breaking News">
+          {(close) => (
+            <div className="BreakingNews__view">
+              <p>Delete <strong>{item.title}</strong>? This cannot be undone.</p>
+              <div className="BreakingNews__buttons">
+                <button type="button" className="BreakingNews__btn BreakingNews__btn--soft" onClick={close}>
+                  Cancel
+                </button>
+                <button type="button" className="BreakingNews__btn"
+                  onClick={async () => { await remove(item); close(); }}>
+                  Delete
+                </button>
               </div>
-            );
-          }}
+            </div>
+          )}
         </Modal>
       )}
 

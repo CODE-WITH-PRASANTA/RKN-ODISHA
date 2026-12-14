@@ -1,19 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import "./Category.css";
 
-/* Sample data: replace with your API data */
-const sample = [
-  ["Culture", "🛕", "Cultural events and heritage news.", 120],
-  ["Education", "🎓", "Education related news and results.", 98],
-  ["Sports", "⚽", "Sports news and updates.", 112],
-  ["Technology", "💻", "Tech news and innovations.", 105],
-  ["Environment", "🌿", "Environment and green news.", 76],
-  ["Politics", "🏛️", "Political news and analysis.", 143],
-  ["Business", "💼", "Business and market updates.", 89],
-  ["Health", "🩺", "Health and wellness stories.", 64],
-].map(([name, emoji, description, total], i) => ({
-  id: i + 1, name, slug: name.toLowerCase(), description, emoji, image: "", total, status: "Active",
-}));
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api/categories";
 
 const blank = { name: "", slug: "", description: "", image: "", status: "Active" };
 
@@ -162,8 +150,8 @@ const CategoryEditor = ({ initial, onChange }) => {
   );
 };
 
-/* Used for both "Add" and the "Edit" popup */
-const CategoryForm = ({ initial = blank, categories, onSubmit, editing }) => {
+/* Used for both "Add" and "Edit" in the main form */
+const CategoryForm = ({ initial = blank, categories, onSubmit, editing, onCancel }) => {
   const [data, setData] = useState(initial);
   const [touchedSlug, setTouchedSlug] = useState(Boolean(editing));
   const [error, setError] = useState("");
@@ -189,14 +177,19 @@ const CategoryForm = ({ initial = blank, categories, onSubmit, editing }) => {
     reader.readAsDataURL(file);
   };
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
     const name = data.name.trim();
     const slug = slugify(data.slug || name);
     if (!name || !slug) return setError("Enter a category name and slug.");
     if (categories.some((c) => c.slug === slug && c.id !== data.id)) return setError("This slug already exists.");
-    onSubmit({ ...data, name, slug, description: clean(data.description) });
-    if (!editing) reset();
+    try {
+      await onSubmit({ ...data, name, slug, description: clean(data.description) });
+      setError("");
+      if (!editing) reset();
+    } catch (err) {
+      setError(err.message || "Failed to save category.");
+    }
   };
 
   return (
@@ -244,6 +237,9 @@ const CategoryForm = ({ initial = blank, categories, onSubmit, editing }) => {
           {editing ? "Save Changes" : <><Icon name="send" /> Add Category</>}
         </button>
         <button type="button" className="Category__btn" onClick={reset}><Icon name="reset" /> Reset Form</button>
+        {editing && onCancel && (
+          <button type="button" className="Category__btn" onClick={onCancel}>Cancel</button>
+        )}
       </div>
     </form>
   );
@@ -272,14 +268,32 @@ const Thumb = ({ item }) => (
   <span className="Category__thumb">{item.image ? <img src={item.image} alt="" /> : item.emoji || "🗂️"}</span>
 );
 
-const Category = ({ initialCategories = sample, onChange = () => {} }) => {
-  const [categories, setCategories] = useState(initialCategories);
+const Category = ({ onChange = () => {} }) => {
+  const [categories, setCategories] = useState([]);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All");
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(5);
   const [popup, setPopup] = useState(null);
+  const [editingCategory, setEditingCategory] = useState(null);
+  const [togglingId, setTogglingId] = useState(null);
   const [toast, setToast] = useState("");
+  const formCardRef = useRef(null);
+
+  useEffect(() => {
+    const loadCategories = async () => {
+      try {
+        const res = await fetch(API_URL);
+        if (!res.ok) throw new Error("Failed to load categories");
+        const data = await res.json();
+        setCategories(data);
+        onChange(data);
+      } catch (err) {
+        setToast(err.message || "Failed to load categories");
+      }
+    };
+    loadCategories();
+  }, []);
 
   useEffect(() => {
     if (!toast) return;
@@ -294,13 +308,67 @@ const Category = ({ initialCategories = sample, onChange = () => {} }) => {
     setPopup(null);
   };
 
-  const add = (item) => {
-    const id = Math.max(0, ...categories.map((c) => c.id)) + 1;
-    const list = [...categories, { ...item, id, total: 0 }];
-    save(list, `${item.name} added`);
+  const add = async (item) => {
+    const res = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(item),
+    });
+    const result = await res.json();
+    if (!res.ok) throw new Error(result.message || "Failed to add category");
+    const list = [...categories, result];
+    save(list, `${result.name} added`);
     setSearch("");
     setFilter("All");
     setPage(Math.ceil(list.length / perPage));
+  };
+
+  const edit = async (next) => {
+    const res = await fetch(`${API_URL}/${next.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(next),
+    });
+    const result = await res.json();
+    if (!res.ok) throw new Error(result.message || "Failed to update category");
+    save(categories.map((c) => (c.id === result.id ? result : c)), "Changes saved");
+    setEditingCategory(null);
+  };
+
+  const remove = async (target) => {
+    const res = await fetch(`${API_URL}/${target.id}`, { method: "DELETE" });
+    const result = await res.json();
+    if (!res.ok) return setToast(result.message || "Failed to delete category");
+    save(categories.filter((c) => c.id !== target.id), `${target.name} deleted`);
+    if (editingCategory?.id === target.id) setEditingCategory(null);
+  };
+
+  const startEdit = (category) => {
+    setEditingCategory(category);
+    formCardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const toggleStatus = async (category) => {
+    const nextStatus = category.status === "Active" ? "Inactive" : "Active";
+    setTogglingId(category.id);
+    try {
+      const res = await fetch(`${API_URL}/${category.id}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      const result = await res.json();
+      if (!res.ok) throw new Error(result.message || "Failed to update status");
+      save(
+        categories.map((c) => (c.id === result.id ? result : c)),
+        `${result.name} is now ${result.status}`
+      );
+      if (editingCategory?.id === result.id) setEditingCategory(result);
+    } catch (err) {
+      setToast(err.message || "Failed to update status");
+    } finally {
+      setTogglingId(null);
+    }
   };
 
   const query = search.trim().toLowerCase();
@@ -328,9 +396,21 @@ const Category = ({ initialCategories = sample, onChange = () => {} }) => {
 
   return (
     <div className="Category">
-      <section className="Category__card">
-        <div className="Category__head"><h2><i className="Category__plus"><Icon name="plus" /></i> Add New Category</h2></div>
-        <CategoryForm categories={categories} onSubmit={add} />
+      <section ref={formCardRef} className="Category__card">
+        <div className="Category__head">
+          <h2>
+            <i className="Category__plus"><Icon name={editingCategory ? "edit" : "plus"} /></i>
+            {editingCategory ? " Edit Category" : " Add New Category"}
+          </h2>
+        </div>
+        <CategoryForm
+          key={editingCategory?.id || "new"}
+          editing={Boolean(editingCategory)}
+          initial={editingCategory || blank}
+          categories={categories}
+          onSubmit={editingCategory ? edit : add}
+          onCancel={editingCategory ? () => setEditingCategory(null) : undefined}
+        />
       </section>
 
       <section className="Category__card">
@@ -365,13 +445,29 @@ const Category = ({ initialCategories = sample, onChange = () => {} }) => {
                 <td data-label="Name"><strong>{c.name}</strong></td>
                 <td data-label="Slug">{c.slug}</td>
                 <td data-label="Description"><span className="Category__desc">{plain(c.description) || "—"}</span></td>
-                <td data-label="Status"><span className={`Category__badge Category__badge--${c.status}`}>{c.status}</span></td>
+                <td data-label="Status">
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={c.status === "Active"}
+                    aria-label={`Toggle ${c.name} status`}
+                    disabled={togglingId === c.id}
+                    className={`Category__toggle Category__toggle--${c.status}`}
+                    onClick={() => toggleStatus(c)}
+                  >
+                    <span className="Category__toggleTrack" aria-hidden="true">
+                      <span className="Category__toggleThumb" />
+                    </span>
+                    <span className="Category__toggleText">{c.status}</span>
+                  </button>
+                </td>
                 <td data-label="Total News">{c.total}</td>
                 <td data-label="Actions">
                   <span className="Category__actions">
                     {["view", "edit", "delete"].map((type) => (
                       <button key={type} type="button" title={type} aria-label={`${type} ${c.name}`}
-                        className={`Category__action Category__action--${type}`} onClick={() => setPopup({ type, item: c })}>
+                        className={`Category__action Category__action--${type}`}
+                        onClick={() => (type === "edit" ? startEdit(c) : setPopup({ type, item: c }))}>
                         <Icon name={type} />
                       </button>
                     ))}
@@ -409,19 +505,11 @@ const Category = ({ initialCategories = sample, onChange = () => {} }) => {
         </CategoryModal>
       )}
 
-      {popup?.type === "edit" && (
-        <CategoryModal title="Edit Category" onClose={() => setPopup(null)}>
-          <CategoryForm editing initial={item} categories={categories}
-            onSubmit={(next) => save(categories.map((c) => (c.id === next.id ? next : c)), "Changes saved")} />
-        </CategoryModal>
-      )}
-
       {popup?.type === "delete" && (
         <CategoryModal title="Delete Category" onClose={() => setPopup(null)}>
           <p className="Category__confirm">Delete <strong>{item.name}</strong>? This cannot be undone.</p>
           <div className="Category__buttons">
-            <button type="button" className="Category__btn Category__btn--primary"
-              onClick={() => save(categories.filter((c) => c.id !== item.id), `${item.name} deleted`)}>
+            <button type="button" className="Category__btn Category__btn--primary" onClick={() => remove(item)}>
               Delete Category
             </button>
             <button type="button" className="Category__btn" onClick={() => setPopup(null)}>Cancel</button>
