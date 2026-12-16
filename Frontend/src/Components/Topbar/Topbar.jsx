@@ -1,8 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import './Topbar.css';
 
 const Topbar = () => {
-  const [isHiddenOnScroll, setIsHiddenOnScroll] = useState(false);
 
   const newsHeadlines = [
     {
@@ -35,19 +34,8 @@ const Topbar = () => {
   // Duplicating the items creates a seamless, infinite continuous marquee loop
   const seamlessNewsList = [...newsHeadlines, ...newsHeadlines];
 
-  useEffect(() => {
-    const handleScroll = () => {
-      const currentScrollY = window.scrollY || window.pageYOffset || 0;
-      setIsHiddenOnScroll(currentScrollY > 40);
-    };
-
-    handleScroll();
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
-
   return (
-    <div className={`Topbar ${isHiddenOnScroll ? 'is-scrolled-hidden' : ''}`}>
+    <div className="Topbar">
       <div className="Topbar-container">
         <div className="Topbar-track">
           {seamlessNewsList.map((item, index) => (

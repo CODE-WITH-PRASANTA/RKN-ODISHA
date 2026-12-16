@@ -1,24 +1,46 @@
 import React, { useEffect, useRef, useState } from 'react'
 import './Orders.css'
 
-const PAYMENTS = ['Paid', 'COD']
-const STATUSES = ['Pending', 'Processing', 'Shipped', 'Delivered']
-const MARKS = { Paid: '✓', Delivered: '✓', COD: '◈', Processing: '◈', Shipped: '⬢', Pending: '' }
+const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api'
+const PAYMENTS = ['Paid']
+const STATUSES = ['Pending', 'Processing', 'Shipped', 'Out for Delivery', 'Delivered', 'Cancelled']
+const MARKS = {
+  Paid: '✓',
+  Delivered: '✓',
+  Failed: '✕',
+  Cancelled: '✕',
+  Processing: '◈',
+  Shipped: '⬢',
+  'Out for Delivery': '▸',
+  Pending: '•',
+}
 
-const make = (n, name, payment, status, date, items) => ({
-  id: `#RKN${1000 + n}`, name, email: `${name.split(' ')[0].toLowerCase()}@gmail.com`,
-  avatar: `/avatars/${name.split(' ')[0].toLowerCase()}.png`, payment, status, date: new Date(date),
-  items: items.map(([title, qty, price]) => ({ title, qty, price })),
+const mapApiOrder = (o) => ({
+  _id: o._id || o.id,
+  id: o.orderNumber || `#RKN${String(o._id || o.id || '').slice(-6).toUpperCase()}`,
+  name: o.customerName || o.userId?.name || 'Customer',
+  email: o.customerEmail || o.userId?.email || '',
+  avatar: o.userId?.profilePicture || '',
+  payment: o.paymentStatus || 'Pending',
+  status: o.status || 'Pending',
+  date: new Date(o.createdAt || Date.now()),
+  totalAmount: o.total,
+  shippingAddress: o.shippingAddress || {},
+  razorpayPaymentId: o.razorpayPaymentId || '',
+  tracking: {
+    nearestHub: o.tracking?.nearestHub || '',
+    expectedDate: o.tracking?.expectedDate || '',
+    speedPostId: o.tracking?.speedPostId || '',
+    deliveryBoyName: o.tracking?.deliveryBoyName || '',
+  },
+  items: (o.items || []).map((i) => ({
+    title: i.name || i.title || 'Item',
+    qty: Number(i.quantity || i.qty || 1),
+    price: Number(i.price || 0),
+  })),
 })
-const INITIAL = [
-  make(1, 'Rahul Sharma', 'Paid', 'Processing', '2026-12-13T11:45', [['Bhagavad Gita', 1, 499], ['Brass Diya Set', 1, 1000]]),
-  make(2, 'Priya Das', 'Paid', 'Delivered', '2026-12-12T17:20', [['Cotton Kurti', 1, 799]]),
-  make(3, 'Amit Kumar', 'COD', 'Shipped', '2026-12-12T15:15', [['Running Shoes', 1, 1299], ['Water Bottle', 1, 900], ['Agarbatti Pack', 1, 300]]),
-  make(4, 'Sneha Patel', 'Paid', 'Pending', '2026-12-11T13:30', [['Wall Clock', 1, 999]]),
-  make(5, 'Deepak Mishra', 'COD', 'Delivered', '2026-12-10T09:25', [['Bluetooth Speaker', 1, 1200], ['Notebook Set', 1, 499]]),
-]
 
-const total = o => o.items.reduce((sum, i) => sum + i.qty * i.price, 0)
+const total = o => o.totalAmount != null ? Number(o.totalAmount) : o.items.reduce((sum, i) => sum + i.qty * i.price, 0)
 const count = o => o.items.reduce((sum, i) => sum + Number(i.qty), 0)
 const money = n => '₹' + n.toLocaleString('en-IN')
 const day = d => d.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' })
@@ -38,7 +60,11 @@ const PATHS = {
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5',
 }
 const Icon = ({ name }) => <svg className="Orders-icon" viewBox="0 0 24 24" aria-hidden="true"><path d={PATHS[name]} /></svg>
-const Tag = ({ value }) => <span className={`Orders-tag is-${value.toLowerCase()}`}>{MARKS[value]} {value}</span>
+const Tag = ({ value }) => (
+  <span className={`Orders-tag is-${String(value || '').toLowerCase().replace(/\s+/g, '-')}`}>
+    {MARKS[value] || ''} {value}
+  </span>
+)
 const Avatar = ({ order }) => {
   const [bad, setBad] = useState(false)
   return order.avatar && !bad
@@ -197,10 +223,125 @@ const OrderForm = ({ order, close, onSave }) => {
   )
 }
 
+const MODAL_STATUSES = ['Shipped', 'Out for Delivery', 'Delivered', 'Cancelled']
+
+const StatusForm = ({ order, close, onSave }) => {
+  const initialStatus = MODAL_STATUSES.includes(order?.status) ? order.status : 'Shipped'
+  const [status, setStatus] = useState(initialStatus)
+  const [tracking, setTracking] = useState({
+    nearestHub: order?.tracking?.nearestHub || '',
+    expectedDate: order?.tracking?.expectedDate || '',
+    speedPostId: order?.tracking?.speedPostId || '',
+    deliveryBoyName: order?.tracking?.deliveryBoyName || '',
+  })
+  const [error, setError] = useState('')
+
+  const setTrack = (key, val) => setTracking(t => ({ ...t, [key]: val }))
+
+  const submit = e => {
+    e.preventDefault()
+    if (status === 'Shipped') {
+      if (!tracking.nearestHub.trim()) return setError('Enter the nearest hub.')
+      if (!tracking.expectedDate.trim()) return setError('Select the expected delivery date.')
+      if (!tracking.speedPostId.trim()) return setError('Enter the Speed Post ID.')
+    }
+    if (status === 'Out for Delivery' && !tracking.deliveryBoyName.trim()) {
+      return setError('Enter the delivery boy name.')
+    }
+    setError('')
+    close(() => onSave({ orderId: order._id, status, tracking }))
+  }
+
+  return (
+    <form className="Orders-statusForm" onSubmit={submit} noValidate>
+      <div className="Orders-statusMeta">
+        <span>Order: <strong>{order.id}</strong></span>
+        <span>Customer: <strong>{order.name}</strong></span>
+      </div>
+
+      <div className="Orders-wide">
+        <span className="Orders-fieldLabel">Select Next Status</span>
+        <div className="Orders-statusPills" role="radiogroup" aria-label="Order Status">
+          {MODAL_STATUSES.map(s => (
+            <button
+              key={s}
+              type="button"
+              className={`Orders-statusPill ${status === s ? 'is-active' : ''}`}
+              onClick={() => { setStatus(s); setError('') }}
+            >
+              {MARKS[s] || ''} {s}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {status === 'Shipped' && (
+        <div className="Orders-statusFields Orders-wide">
+          <label>
+            <span>Nearest Hub *</span>
+            <input
+              className="Orders-control"
+              placeholder="e.g. Bhubaneswar Hub"
+              value={tracking.nearestHub}
+              onChange={e => setTrack('nearestHub', e.target.value)}
+            />
+          </label>
+          <label>
+            <span>Expected Date *</span>
+            <input
+              type="date"
+              className="Orders-control"
+              value={tracking.expectedDate}
+              onChange={e => setTrack('expectedDate', e.target.value)}
+            />
+          </label>
+          <label className="Orders-wide">
+            <span>Speed Post ID *</span>
+            <input
+              className="Orders-control"
+              placeholder="e.g. EM123456789IN"
+              value={tracking.speedPostId}
+              onChange={e => setTrack('speedPostId', e.target.value)}
+            />
+          </label>
+        </div>
+      )}
+
+      {status === 'Out for Delivery' && (
+        <div className="Orders-statusFields Orders-wide">
+          <label className="Orders-wide">
+            <span>Delivery Boy Name *</span>
+            <input
+              className="Orders-control"
+              placeholder="Enter delivery boy name"
+              value={tracking.deliveryBoyName}
+              onChange={e => setTrack('deliveryBoyName', e.target.value)}
+            />
+          </label>
+        </div>
+      )}
+
+      {status === 'Delivered' && (
+        <p className="Orders-deliveredNote Orders-wide">
+          ✓ This order will be marked as <strong>Delivered</strong>.
+        </p>
+      )}
+
+      {error && <p className="Orders-error Orders-wide" role="alert">{error}</p>}
+
+      <footer className="Orders-wide">
+        <button type="button" className="Orders-btn is-light" onClick={() => close()}>Cancel</button>
+        <button type="submit" className="Orders-btn">Update Status</button>
+      </footer>
+    </form>
+  )
+}
+
 const EMPTY = { status: 'All Statuses', payment: 'All Payments', range: [null, null], search: '' }
 
 const Orders = () => {
-  const [orders, setOrders] = useState(INITIAL)
+  const [orders, setOrders] = useState([])
+  const [loading, setLoading] = useState(true)
   const [draft, setDraft] = useState(EMPTY)
   const [filters, setFilters] = useState(EMPTY)
   const [page, setPage] = useState(1)
@@ -208,6 +349,25 @@ const Orders = () => {
   const [selected, setSelected] = useState([])
   const [modal, setModal] = useState(null)
   const [toast, setToast] = useState('')
+
+  useEffect(() => {
+    let active = true
+    setLoading(true)
+    fetch(`${API_BASE}/orders`)
+      .then(r => r.json())
+      .then(json => {
+        if (active && Array.isArray(json?.data)) {
+          setOrders(json.data.filter(o => o.paymentStatus === 'Paid').map(mapApiOrder))
+        }
+      })
+      .catch(() => {
+        if (active) setToast('Failed to load orders')
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => { active = false }
+  }, [])
 
   useEffect(() => {
     if (!toast) return
@@ -230,35 +390,39 @@ const Orders = () => {
 
   const apply = next => { setFilters(next); setPage(1); setSelected([]) }
   const reset = () => { setDraft(EMPTY); apply(EMPTY) }
-  const save = data => {
-    if (data.id) setOrders(all => all.map(o => o.id === data.id ? data : o))
-    else {
-      const next = Math.max(1000, ...orders.map(o => +o.id.slice(4))) + 1
-      setOrders([{ ...data, id: `#RKN${next}` }, ...orders])
-      reset()
+  const updateStatus = async ({ orderId, status, tracking }) => {
+    try {
+      const res = await fetch(`${API_BASE}/orders/${orderId}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status, tracking }),
+      })
+      const json = await res.json()
+      if (!res.ok || !json?.success) throw new Error(json?.message || 'Update failed')
+      const updated = mapApiOrder(json.data)
+      setOrders(all => all.map(o => o._id === updated._id ? updated : o))
+      setToast(`Order marked as ${updated.status}`)
+    } catch (err) {
+      setToast(err?.message || 'Failed to update status')
     }
-    setToast(data.id ? 'Changes saved' : 'Order added')
   }
-  const remove = id => {
-    setOrders(all => all.filter(o => o.id !== id))
-    setSelected(s => s.filter(x => x !== id))
+  const remove = async order => {
+    const targetId = order?._id || order
+    if (order?._id) {
+      try {
+        const res = await fetch(`${API_BASE}/orders/${order._id}`, { method: 'DELETE' })
+        const json = await res.json()
+        if (!res.ok || !json?.success) throw new Error(json?.message || 'Delete failed')
+      } catch (err) {
+        setToast(err?.message || 'Failed to delete order')
+        return
+      }
+    }
+    setOrders(all => all.filter(o => (o._id || o.id) !== targetId))
+    setSelected(s => s.filter(x => x !== order?.id))
     setToast('Order deleted')
   }
-  const exportCsv = () => {
-    const data = selected.length ? list.filter(o => selected.includes(o.id)) : list
-    if (!data.length) return setToast('No orders to export')
-    const cell = v => `"${String(v).replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`
-    const lines = [['Order ID', 'Customer', 'Email', 'Items', 'Total', 'Payment', 'Status', 'Date'],
-      ...data.map(o => [o.id, o.name, o.email, count(o), total(o), o.payment, o.status, `${day(o.date)} ${time(o.date)}`])]
-    const url = URL.createObjectURL(new Blob(['\ufeff' + lines.map(l => l.map(cell).join(',')).join('\n')], { type: 'text/csv;charset=utf-8' }))
-    const a = document.createElement('a')
-    a.href = url
-    a.download = 'orders.csv'
-    a.click()
-    URL.revokeObjectURL(url)
-    setToast(`Exported ${data.length} orders`)
-  }
-  const titles = { view: 'Order details', items: 'Order items', delete: 'Delete order' }
+  const titles = { view: 'Order details', items: 'Order items', delete: 'Delete order', status: 'Update Order Status' }
 
   return (
     <div className="Orders">
@@ -276,10 +440,6 @@ const Orders = () => {
       <section className="Orders-card">
         <header className="Orders-header">
           <h2><Icon name="list" />All Orders</h2>
-          <div>
-            <button type="button" className="Orders-white" onClick={() => setModal({ type: 'form' })}>+ Add Order</button>
-            <button type="button" className="Orders-white" onClick={exportCsv}><Icon name="export" />Export Orders</button>
-          </div>
         </header>
         <div className="Orders-scroll">
           <table className="Orders-table">
@@ -301,12 +461,21 @@ const Orders = () => {
                     <button type="button" className="Orders-link" onClick={() => setModal({ type: 'items', order: o })}>View</button></div></td>
                   <td data-label="Total Amount">{money(total(o))}</td>
                   <td data-label="Payment"><Tag value={o.payment} /></td>
-                  <td data-label="Status"><Tag value={o.status} /></td>
+                  <td data-label="Status">
+                    <button
+                      type="button"
+                      className="Orders-statusBtn"
+                      title="Click to update order status"
+                      onClick={() => setModal({ type: 'status', order: o })}
+                    >
+                      <Tag value={o.status} />
+                    </button>
+                  </td>
                   <td data-label="Order Date"><div>{day(o.date)}<br />{time(o.date)}</div></td>
                   <td data-label="Actions">
                     <div className="Orders-actions">
-                      {[['view', 'eye'], ['form', 'edit'], ['delete', 'trash']].map(([type, icon]) => (
-                        <button type="button" key={type} className={`is-${icon}`} aria-label={`${type === 'form' ? 'Edit' : type} ${o.id}`} onClick={() => setModal({ type, order: o })}><Icon name={icon} /></button>
+                      {[['view', 'eye'], ['delete', 'trash']].map(([type, icon]) => (
+                        <button type="button" key={type} className={`is-${icon}`} aria-label={`${type} ${o.id}`} onClick={() => setModal({ type, order: o })}><Icon name={icon} /></button>
                       ))}
                     </div>
                   </td>
@@ -314,7 +483,9 @@ const Orders = () => {
               ))}
             </tbody>
           </table>
-          {!rows.length && <p className="Orders-empty">No orders found. Press Reset to clear the filters.</p>}
+          {loading ? (
+            <p className="Orders-empty">Loading orders...</p>
+          ) : !rows.length && <p className="Orders-empty">No orders found. Press Reset to clear the filters.</p>}
         </div>
         <div className="Orders-footer">
           <span>Showing {list.length ? start + 1 : 0} to {start + rows.length} of {list.length} orders</span>
@@ -330,14 +501,14 @@ const Orders = () => {
       </section>
 
       {modal && (
-        <Modal onClose={() => setModal(null)} title={titles[modal.type] || (modal.order ? 'Edit order' : 'Add new order')}>
-          {close => modal.type === 'form' ? <OrderForm order={modal.order} close={close} onSave={save} />
+        <Modal onClose={() => setModal(null)} title={titles[modal.type] || 'Order'}>
+          {close => modal.type === 'status' ? <StatusForm order={modal.order} close={close} onSave={updateStatus} />
             : modal.type === 'delete' ? (
               <div className="Orders-body">
                 <p>Delete order {modal.order.id} for {modal.order.name}? This cannot be undone.</p>
                 <footer>
                   <button type="button" className="Orders-btn is-light" onClick={() => close()}>Cancel</button>
-                  <button type="button" className="Orders-btn" onClick={() => close(() => remove(modal.order.id))}>Delete</button>
+                  <button type="button" className="Orders-btn" onClick={() => close(() => remove(modal.order))}>Delete</button>
                 </footer>
               </div>
             ) : (
@@ -346,6 +517,14 @@ const Orders = () => {
                   <div className="Orders-customer"><Avatar order={modal.order} /><div>{modal.order.name}<small>{modal.order.email}</small></div></div>
                   <p>{modal.order.id}, {day(modal.order.date)} at {time(modal.order.date)}</p>
                   <p><Tag value={modal.order.payment} /> <Tag value={modal.order.status} /></p>
+                  {(modal.order.tracking?.nearestHub || modal.order.tracking?.speedPostId || modal.order.tracking?.deliveryBoyName) && (
+                    <div className="Orders-trackingBox">
+                      {modal.order.tracking.nearestHub && <div><span>Nearest Hub:</span> <strong>{modal.order.tracking.nearestHub}</strong></div>}
+                      {modal.order.tracking.expectedDate && <div><span>Expected Date:</span> <strong>{modal.order.tracking.expectedDate}</strong></div>}
+                      {modal.order.tracking.speedPostId && <div><span>Speed Post ID:</span> <strong>{modal.order.tracking.speedPostId}</strong></div>}
+                      {modal.order.tracking.deliveryBoyName && <div><span>Delivery Boy:</span> <strong>{modal.order.tracking.deliveryBoyName}</strong></div>}
+                    </div>
+                  )}
                 </>}
                 <ul>
                   {modal.order.items.map((item, i) => <li key={i}><span>{item.title} × {item.qty}</span><b>{money(item.qty * item.price)}</b></li>)}

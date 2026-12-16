@@ -1,7 +1,7 @@
+
 import React from "react";
 import "./Loader.css";
 
-// Update this path to where your logo lives in your project
 import logo from "../../assets/logo.png";
 
 const Loader = ({ text = "Loading", exit = false }) => {
@@ -13,24 +13,33 @@ const Loader = ({ text = "Loading", exit = false }) => {
       aria-label={text}
     >
       <div className="rkn-loader__stage">
-        {/* soft pulsing glow */}
+
+        {/* Background Glow */}
         <span className="rkn-loader__glow" />
 
-        {/* rotating gradient ring */}
+        {/* Outer Rotating Ring */}
         <span className="rkn-loader__ring rkn-loader__ring--outer" />
 
-        {/* counter-rotating dashed ring */}
+        {/* Dashed Rotating Ring */}
         <span className="rkn-loader__ring rkn-loader__ring--dashed" />
 
-        {/* circle holding the logo */}
+        {/* Logo Circle */}
         <div className="rkn-loader__circle">
-          <img className="rkn-loader__logo" src={logo} alt="RKN Odisha" draggable="false" />
+          <img
+            className="rkn-loader__logo"
+            src={logo}
+            alt="RKN Odisha"
+            draggable="false"
+          />
+
           <span className="rkn-loader__shine" />
         </div>
       </div>
 
+      {/* Loading Text */}
       <p className="rkn-loader__text">
         {text}
+
         <span className="rkn-loader__dots">
           <i></i>
           <i></i>

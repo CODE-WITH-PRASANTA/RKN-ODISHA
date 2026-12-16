@@ -1,4 +1,7 @@
-/* ===== RKN Odisha premium loader ===== */
+
+/* =========================================
+   RKN ODISHA - PREMIUM WEBSITE LOADER
+========================================= */
 
 .rkn-loader {
   --red: #e10600;
@@ -6,39 +9,88 @@
   --red-bright: #ff3b30;
   --size: clamp(150px, 42vmin, 260px);
 
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
+  /* Full Screen Overlay */
+  position: fixed !important;
+  inset: 0 !important;
+
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+
+  /* Always stay above website elements */
+  z-index: 2147483647 !important;
+
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+
   gap: calc(var(--size) * 0.16);
   padding: 16px;
+
   background:
-    radial-gradient(circle at 50% 42%, #ffffff 0%, #fff4f3 55%, #fde3e1 100%);
+    radial-gradient(
+      circle at 50% 42%,
+      #ffffff 0%,
+      #fff4f3 55%,
+      #fde3e1 100%
+    );
+
   overflow: hidden;
+  isolation: isolate;
+
   animation: rkn-fade-in 0.5s ease both;
+
+  pointer-events: auto;
+  box-sizing: border-box;
 }
+
+/* Prevent interaction with website during loading */
+.rkn-loader,
+.rkn-loader * {
+  box-sizing: border-box;
+}
+
+/* =========================================
+   ANIMATION STAGE
+========================================= */
 
 .rkn-loader__stage {
   position: relative;
+
   width: var(--size);
   height: var(--size);
+
   display: grid;
   place-items: center;
+
+  flex-shrink: 0;
 }
 
-/* ---------- glow ---------- */
+/* =========================================
+   BACKGROUND GLOW
+========================================= */
+
 .rkn-loader__glow {
   position: absolute;
   inset: -12%;
+
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(225, 6, 0, 0.35) 0%, rgba(225, 6, 0, 0) 68%);
+
+  background:
+    radial-gradient(
+      circle,
+      rgba(225, 6, 0, 0.35) 0%,
+      rgba(225, 6, 0, 0) 68%
+    );
+
   animation: rkn-glow 2.4s ease-in-out infinite;
 }
 
-/* ---------- rings ---------- */
+/* =========================================
+   ROTATING RINGS
+========================================= */
+
 .rkn-loader__ring {
   position: absolute;
   border-radius: 50%;
@@ -46,79 +98,139 @@
 
 .rkn-loader__ring--outer {
   inset: 0;
-  background: conic-gradient(
-    from 0deg,
-    rgba(225, 6, 0, 0) 0%,
-    rgba(225, 6, 0, 0) 35%,
-    var(--red-deep) 70%,
-    var(--red-bright) 100%
+
+  background:
+    conic-gradient(
+      from 0deg,
+      rgba(225, 6, 0, 0) 0%,
+      rgba(225, 6, 0, 0) 35%,
+      var(--red-deep) 70%,
+      var(--red-bright) 100%
+    );
+
+  -webkit-mask:
+    radial-gradient(
+      farthest-side,
+      transparent calc(100% - 5px),
+      #000 calc(100% - 4px)
+    );
+
+  mask:
+    radial-gradient(
+      farthest-side,
+      transparent calc(100% - 5px),
+      #000 calc(100% - 4px)
+    );
+
+  animation: rkn-spin 1.6s ease-in-out infinite;
+
+  filter: drop-shadow(
+    0 0 6px rgba(225, 6, 0, 0.45)
   );
-  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
-          mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
-  animation: rkn-spin 1.6s cubic-bezier(0.55, 0.15, 0.45, 0.85) infinite;
-  filter: drop-shadow(0 0 6px rgba(225, 6, 0, 0.45));
 }
 
 .rkn-loader__ring--dashed {
   inset: 7%;
+
   border: 2px dashed rgba(225, 6, 0, 0.35);
+
   animation: rkn-spin-reverse 9s linear infinite;
 }
 
-/* ---------- logo circle ---------- */
+/* =========================================
+   LOGO CIRCLE
+========================================= */
+
 .rkn-loader__circle {
   position: relative;
+
   width: 80%;
   height: 80%;
+
   border-radius: 50%;
+
   display: grid;
   place-items: center;
+
   overflow: hidden;
-  background: radial-gradient(circle at 30% 25%, #ffffff 0%, #fafafa 60%, #f1f1f1 100%);
+
+  background:
+    radial-gradient(
+      circle at 30% 25%,
+      #ffffff 0%,
+      #fafafa 60%,
+      #f1f1f1 100%
+    );
+
   box-shadow:
     0 0 0 3px #fff,
     0 0 0 5px rgba(225, 6, 0, 0.9),
     0 18px 40px -12px rgba(143, 0, 0, 0.55),
     inset 0 -8px 18px rgba(0, 0, 0, 0.06);
+
   animation: rkn-float 2.4s ease-in-out infinite;
 }
 
+/* Logo */
 .rkn-loader__logo {
   width: 84%;
   height: auto;
   max-height: 70%;
+
   object-fit: contain;
+
   user-select: none;
   -webkit-user-drag: none;
+
   animation: rkn-breathe 2.4s ease-in-out infinite;
 }
 
-/* light sweep across the circle */
+/* Shine Effect */
 .rkn-loader__shine {
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    115deg,
-    transparent 35%,
-    rgba(255, 255, 255, 0.85) 50%,
-    transparent 65%
-  );
+
+  background:
+    linear-gradient(
+      115deg,
+      transparent 35%,
+      rgba(255, 255, 255, 0.85) 50%,
+      transparent 65%
+    );
+
   transform: translateX(-120%);
+
   animation: rkn-shine 2.8s ease-in-out infinite;
+
   pointer-events: none;
 }
 
-/* ---------- text ---------- */
+/* =========================================
+   LOADING TEXT
+========================================= */
+
 .rkn-loader__text {
   margin: 0;
-  font-family: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  font-family:
+    "Segoe UI",
+    system-ui,
+    -apple-system,
+    Roboto,
+    Arial,
+    sans-serif;
+
   font-size: clamp(0.8rem, 2.6vmin, 1rem);
+
   font-weight: 600;
   letter-spacing: 0.22em;
   text-transform: uppercase;
+
   color: var(--red-deep);
+
   display: inline-flex;
   align-items: baseline;
+
   gap: 0.25em;
 }
 
@@ -131,69 +243,163 @@
 .rkn-loader__dots i {
   width: 0.38em;
   height: 0.38em;
+
   border-radius: 50%;
+
   background: var(--red);
+
   animation: rkn-dot 1.2s ease-in-out infinite;
 }
-.rkn-loader__dots i:nth-child(2) { animation-delay: 0.15s; }
-.rkn-loader__dots i:nth-child(3) { animation-delay: 0.3s; }
 
-/* ---------- keyframes ---------- */
-@keyframes rkn-spin          { to { transform: rotate(360deg); } }
-@keyframes rkn-spin-reverse  { to { transform: rotate(-360deg); } }
+.rkn-loader__dots i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.rkn-loader__dots i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+/* =========================================
+   KEYFRAME ANIMATIONS
+========================================= */
+
+@keyframes rkn-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes rkn-spin-reverse {
+  to {
+    transform: rotate(-360deg);
+  }
+}
 
 @keyframes rkn-glow {
-  0%, 100% { transform: scale(0.92); opacity: 0.6; }
-  50%      { transform: scale(1.08); opacity: 1; }
+  0%, 100% {
+    transform: scale(0.92);
+    opacity: 0.6;
+  }
+
+  50% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
 }
 
 @keyframes rkn-float {
-  0%, 100% { transform: translateY(0) scale(1); }
-  50%      { transform: translateY(-4px) scale(1.025); }
+  0%, 100% {
+    transform: translateY(0) scale(1);
+  }
+
+  50% {
+    transform: translateY(-4px) scale(1.025);
+  }
 }
 
 @keyframes rkn-breathe {
-  0%, 100% { transform: scale(1); }
-  50%      { transform: scale(1.05); }
+  0%, 100% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.05);
+  }
 }
 
 @keyframes rkn-shine {
-  0%, 35%  { transform: translateX(-120%); }
-  75%, 100% { transform: translateX(120%); }
+  0%, 35% {
+    transform: translateX(-120%);
+  }
+
+  75%, 100% {
+    transform: translateX(120%);
+  }
 }
 
 @keyframes rkn-dot {
-  0%, 80%, 100% { transform: translateY(0); opacity: 0.35; }
-  40%           { transform: translateY(-0.4em); opacity: 1; }
+  0%, 80%, 100% {
+    transform: translateY(0);
+    opacity: 0.35;
+  }
+
+  40% {
+    transform: translateY(-0.4em);
+    opacity: 1;
+  }
 }
 
 @keyframes rkn-fade-in {
-  from { opacity: 0; }
-  to   { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
 
-/* ---------- small phones & landscape ---------- */
+/* =========================================
+   SMOOTH EXIT ANIMATION
+========================================= */
+
+.rkn-loader.rkn-loader--exit {
+  animation: rkn-fade-out 0.4s ease forwards;
+}
+
+@keyframes rkn-fade-out {
+  from {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+/* =========================================
+   RESPONSIVE DESIGN
+========================================= */
+
+@media (max-width: 576px) {
+  .rkn-loader {
+    --size: clamp(145px, 48vw, 210px);
+    gap: 28px;
+  }
+
+  .rkn-loader__text {
+    font-size: 13px;
+  }
+}
+
 @media (max-height: 420px) {
-  .rkn-loader { flex-direction: row; gap: 24px; }
+  .rkn-loader {
+    flex-direction: row;
+    gap: 24px;
+  }
+
+  .rkn-loader {
+    --size: 140px;
+  }
 }
 
-/* ---------- accessibility ---------- */
+/* =========================================
+   ACCESSIBILITY
+========================================= */
+
 @media (prefers-reduced-motion: reduce) {
   .rkn-loader__ring--dashed,
   .rkn-loader__shine,
   .rkn-loader__circle,
   .rkn-loader__logo,
-  .rkn-loader__glow { animation: none; }
-  .rkn-loader__ring--outer { animation-duration: 4s; }
-}
+  .rkn-loader__glow,
+  .rkn-loader__dots i {
+    animation: none;
+  }
 
-/* ---------- exit (smooth fade out before unmount) ---------- */
-.rkn-loader.rkn-loader--exit {
-  animation: rkn-fade-out 0.4s ease forwards;
-  pointer-events: none;
-}
-
-@keyframes rkn-fade-out {
-  from { opacity: 1; }
-  to   { opacity: 0; }
+  .rkn-loader__ring--outer {
+    animation-duration: 4s;
+  }
 }

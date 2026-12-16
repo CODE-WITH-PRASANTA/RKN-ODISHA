@@ -6,7 +6,7 @@ const BASE_API = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api
 const PRODUCTS_API = `${BASE_API}/products`
 const PRODUCT_CATEGORIES_API = `${BASE_API}/product-categories?status=Active`
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
-const emptyForm = () => ({ title: '', category: '', price: '', discount: '', specs: '', tags: [], active: true, date: new Date(), image: null, preview: '' })
+const emptyForm = () => ({ title: '', brandName: '', category: '', price: '', discount: '', stock: '', returnPolicy: '', returnPolicyFile: null, returnPolicyName: '', specs: '', tags: [], active: true, date: new Date(), imageItems: [] })
 
 const PATHS = {
   down: 'M6 9l6 6 6-6',
@@ -32,18 +32,52 @@ const useOutside = (ref, close) => useEffect(() => {
   return () => document.removeEventListener('pointerdown', handle)
 }, [])
 
-const Dropdown = ({ value, options, onChange, placeholder, label = v => v }) => {
+const toCategoryImg = img => {
+  if (!img) return ''
+  if (img.startsWith('http') || img.startsWith('data:') || img.startsWith('blob:')) return img
+  return `http://localhost:5000${img.startsWith('/') ? '' : '/'}${img}`
+}
+
+const Dropdown = ({ value, options, onChange, placeholder, label = v => v, showImage = false }) => {
   const [open, setOpen] = useState(false)
   const ref = useRef(null)
   useOutside(ref, () => setOpen(false))
+
+  const normalized = options.map(o =>
+    typeof o === 'object' && o !== null
+      ? { value: o.name ?? o.value ?? '', image: toCategoryImg(o.image || '') }
+      : { value: o, image: '' }
+  )
+  const selected = normalized.find(o => o.value === value)
+
+  const renderThumb = (opt, sizeClass = '') => {
+    if (!showImage) return null
+    if (opt?.image) {
+      return <img src={opt.image} alt="" className={`AddNewProducts-optImg ${sizeClass}`} />
+    }
+    const letter = String(opt?.value || '?').charAt(0).toUpperCase()
+    return <span className={`AddNewProducts-optFallback ${sizeClass}`} aria-hidden="true">{letter}</span>
+  }
+
   return (
     <div ref={ref} className={`AddNewProducts-dropdown ${open ? 'is-open' : ''}`} onKeyDown={e => e.key === 'Escape' && setOpen(false)}>
       <button type="button" className="AddNewProducts-control" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span>{value === '' ? placeholder : label(value)}</span><Icon name="down" />
+        <span className="AddNewProducts-optRow">
+          {value !== '' && renderThumb(selected)}
+          <span>{value === '' ? placeholder : label(value)}</span>
+        </span>
+        <Icon name="down" />
       </button>
       <ul className="AddNewProducts-menu">
-        {options.map(o => (
-          <li key={o}><button type="button" className={o === value ? 'is-selected' : ''} onClick={() => { onChange(o); setOpen(false) }}>{label(o)}</button></li>
+        {normalized.map(o => (
+          <li key={o.value}>
+            <button type="button" className={o.value === value ? 'is-selected' : ''} onClick={() => { onChange(o.value); setOpen(false) }}>
+              <span className="AddNewProducts-optRow">
+                {renderThumb(o)}
+                <span>{label(o.value)}</span>
+              </span>
+            </button>
+          </li>
         ))}
       </ul>
     </div>
@@ -193,9 +227,11 @@ const AddNewProducts = ({ onAdd }) => {
   const [words, setWords] = useState(0)
   const [modal, setModal] = useState('')
   const [drag, setDrag] = useState(false)
+  const [policyDrag, setPolicyDrag] = useState(false)
   const [busy, setBusy] = useState(false)
   const editor = useRef(null)
   const fileInput = useRef(null)
+  const policyFileInput = useRef(null)
 
   useEffect(() => {
     const loadCategories = async () => {
@@ -203,7 +239,13 @@ const AddNewProducts = ({ onAdd }) => {
         const res = await fetch(PRODUCT_CATEGORIES_API)
         if (!res.ok) return
         const data = await res.json()
-        setCategories(data.filter(c => c.status === 'Active').map(c => c.name))
+        setCategories(
+          Array.isArray(data)
+            ? data
+                .filter(c => c.status === 'Active')
+                .map(c => ({ name: c.name, image: c.image || '' }))
+            : []
+        )
       } catch {
         // leave categories empty if request fails
       }
@@ -215,17 +257,26 @@ const AddNewProducts = ({ onAdd }) => {
     if (!editId) return
     const applyProduct = p => {
       if (!p) return
+      const existingUrls = Array.isArray(p.images) && p.images.length
+        ? p.images
+        : p.image
+          ? [p.image]
+          : []
       setForm({
         title: p.title || '',
+        brandName: p.brandName || '',
         category: p.category || '',
         price: p.price ?? '',
         discount: p.discount ?? '',
+        stock: p.stock ?? '',
+        returnPolicy: p.returnPolicy || '',
+        returnPolicyFile: null,
+        returnPolicyName: p.returnPolicy ? p.returnPolicy.split('/').pop() : '',
         specs: p.specs || '',
         tags: Array.isArray(p.tags) ? p.tags : [],
         active: p.status !== 'Inactive',
         date: p.date ? new Date(p.date) : new Date(),
-        image: null,
-        preview: p.image || '',
+        imageItems: existingUrls.map((url, idx) => ({ id: `existing-${idx}-${url}`, url, file: null })),
       })
       if (editor.current) {
         editor.current.innerHTML = p.description || ''
@@ -256,13 +307,60 @@ const AddNewProducts = ({ onAdd }) => {
     setWords(count)
     setErrors(e => ({ ...e, description: '' }))
   }
-  const takeFile = file => {
+  const takeFiles = fileList => {
+    const files = Array.from(fileList || [])
+    if (!files.length) return
+    const valid = []
+    for (const file of files) {
+      if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 5 * 1024 * 1024) {
+        setErrors(e => ({ ...e, image: 'Choose JPG, PNG or WEBP images under 5MB each.' }))
+        continue
+      }
+      valid.push({
+        id: `new-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        url: URL.createObjectURL(file),
+        file,
+      })
+    }
+    if (valid.length) {
+      setForm(f => ({ ...f, imageItems: [...f.imageItems, ...valid] }))
+      setErrors(e => ({ ...e, image: '' }))
+    }
+    if (fileInput.current) fileInput.current.value = ''
+  }
+  const removeImageItem = id => {
+    setForm(f => {
+      const target = f.imageItems.find(item => item.id === id)
+      if (target?.file && target.url?.startsWith('blob:')) {
+        URL.revokeObjectURL(target.url)
+      }
+      return { ...f, imageItems: f.imageItems.filter(item => item.id !== id) }
+    })
+  }
+  const takePolicyFile = file => {
     if (!file) return
-    if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 5 * 1024 * 1024)
-      return setErrors(e => ({ ...e, image: 'Choose a JPG, PNG or WEBP under 5MB.' }))
-    const reader = new FileReader()
-    reader.onload = () => { set('image', file); set('preview', reader.result) }
-    reader.readAsDataURL(file)
+    if (!/^(image\/(jpeg|png|webp)|application\/pdf)$/.test(file.type) || file.size > 5 * 1024 * 1024) {
+      return setErrors(e => ({ ...e, returnPolicy: 'Choose JPG, PNG, WEBP or PDF under 5MB.' }))
+    }
+    const previewUrl = file.type === 'application/pdf' ? 'pdf' : URL.createObjectURL(file)
+    setForm(f => {
+      if (f.returnPolicy?.startsWith('blob:')) URL.revokeObjectURL(f.returnPolicy)
+      return {
+        ...f,
+        returnPolicy: previewUrl,
+        returnPolicyFile: file,
+        returnPolicyName: file.name,
+      }
+    })
+    setErrors(e => ({ ...e, returnPolicy: '' }))
+    if (policyFileInput.current) policyFileInput.current.value = ''
+  }
+  const clearPolicyFile = () => {
+    setForm(f => {
+      if (f.returnPolicy?.startsWith('blob:')) URL.revokeObjectURL(f.returnPolicy)
+      return { ...f, returnPolicy: '', returnPolicyFile: null, returnPolicyName: '' }
+    })
+    if (policyFileInput.current) policyFileInput.current.value = ''
   }
   const addTag = () => {
     const next = tagInput.trim()
@@ -281,7 +379,8 @@ const AddNewProducts = ({ onAdd }) => {
     setErrors({})
     setWords(0)
     editor.current.innerHTML = ''
-    fileInput.current.value = ''
+    if (fileInput.current) fileInput.current.value = ''
+    if (policyFileInput.current) policyFileInput.current.value = ''
   }
   const submit = async e => {
     e.preventDefault()
@@ -290,8 +389,9 @@ const AddNewProducts = ({ onAdd }) => {
     if (!form.category) found.category = 'Select a category.'
     if (!(Number(form.price) > 0)) found.price = 'Enter a price above 0.'
     if (Number(form.discount) < 0 || Number(form.discount) > 100) found.discount = 'Discount must be 0 to 100.'
+    if (form.stock !== '' && Number(form.stock) < 0) found.stock = 'Stock cannot be negative.'
     if (!words && !editor.current.querySelector('img,iframe,video')) found.description = 'Write a product description.'
-    if (!isEditing && !form.image && !form.preview) found.image = 'Upload a product image.'
+    if (!isEditing && !form.imageItems.length) found.image = 'Upload at least one product image.'
     setErrors(found)
     if (Object.keys(found).length) return
     setBusy(true)
@@ -303,15 +403,26 @@ const AddNewProducts = ({ onAdd }) => {
 
       const body = new FormData()
       body.append('title', form.title.trim())
+      body.append('brandName', form.brandName.trim())
       body.append('category', form.category)
       body.append('price', String(Number(form.price)))
       body.append('discount', String(Number(form.discount || 0)))
+      body.append('stock', String(Math.max(0, Number(form.stock || 0))))
+      if (form.returnPolicyFile) {
+        body.append('returnPolicyFile', form.returnPolicyFile)
+      } else {
+        body.append('returnPolicy', form.returnPolicy || '')
+      }
       body.append('description', editor.current.innerHTML)
       body.append('specs', form.specs || '')
       body.append('tags', JSON.stringify(finalTags))
       body.append('status', form.active ? 'Active' : 'Inactive')
       body.append('date', form.date instanceof Date ? form.date.toISOString() : new Date().toISOString())
-      if (form.image) body.append('image', form.image)
+      const existingUrls = form.imageItems.filter(item => !item.file).map(item => item.url)
+      body.append('existingImages', JSON.stringify(existingUrls))
+      form.imageItems.filter(item => item.file).forEach(item => {
+        body.append('images', item.file)
+      })
 
       const url = isEditing ? `${PRODUCTS_API}/${editId}` : PRODUCTS_API
       const method = isEditing ? 'PUT' : 'POST'
@@ -353,21 +464,73 @@ const AddNewProducts = ({ onAdd }) => {
         <div className="AddNewProducts-top">
           <div className="AddNewProducts-column">
             {field('title', 'Product Title', true, input('title', 'Enter product title...'))}
-            {field('category', 'Category', true, <Dropdown value={form.category} options={categories} placeholder={categories.length ? 'Select Category' : 'No active categories'} onChange={v => set('category', v)} />)}
+            {field('brandName', 'Brand Name', false, input('brandName', 'Enter brand name...'))}
+            {field('category', 'Category', true, <Dropdown showImage value={form.category} options={categories} placeholder={categories.length ? 'Select Category' : 'No active categories'} onChange={v => set('category', v)} />)}
             {field('price', 'Price (₹)', true, input('price', 'Enter price...', 'number'))}
             {field('discount', 'Discount (%)', false, input('discount', 'Enter discount percentage...', 'number'))}
+            {field('stock', 'Stock Quantity', false, input('stock', 'Enter stock quantity...', 'number'))}
           </div>
           {field('description', 'Product Description', true, <Editor editor={editor} onChange={typed} words={words} error={errors.description} />)}
         </div>
         <div className="AddNewProducts-bottom">
-          {field('image', 'Product Image', true, (
-            <label className={`AddNewProducts-upload ${drag ? 'is-drag' : ''}`}
-              onDragOver={e => { e.preventDefault(); setDrag(true) }} onDragLeave={() => setDrag(false)}
-              onDrop={e => { e.preventDefault(); setDrag(false); takeFile(e.dataTransfer.files[0]) }}>
-              <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" onChange={e => takeFile(e.target.files[0])} />
-              {form.preview ? <><img src={form.preview} alt="Selected product" /><small>Click or drop to replace</small></>
-                : <><Icon name="upload" /><strong>Click to upload image</strong><small>Supports: JPG, PNG, WEBP (Max: 5MB)</small></>}
-            </label>
+          {field('image', 'Product Images', true, (
+            <div className="AddNewProducts-uploadWrap">
+              <label className={`AddNewProducts-upload ${drag ? 'is-drag' : ''}`}
+                onDragOver={e => { e.preventDefault(); setDrag(true) }} onDragLeave={() => setDrag(false)}
+                onDrop={e => { e.preventDefault(); setDrag(false); takeFiles(e.dataTransfer.files) }}>
+                <input ref={fileInput} type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={e => takeFiles(e.target.files)} />
+                <Icon name="upload" />
+                <strong>Click or drop to upload images</strong>
+                <small>Supports multiple: JPG, PNG, WEBP (Max: 5MB each)</small>
+              </label>
+              {form.imageItems.length > 0 && (
+                <div className="AddNewProducts-gallery">
+                  {form.imageItems.map((item, idx) => (
+                    <div key={item.id} className="AddNewProducts-thumb">
+                      <img src={item.url} alt={`Product preview ${idx + 1}`} />
+                      <button type="button" aria-label={`Remove image ${idx + 1}`} onClick={() => removeImageItem(item.id)}>×</button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          ))}
+          {field('returnPolicy', 'Return & Policy (Image / PDF)', false, (
+            <div className="AddNewProducts-uploadWrap">
+              <label className={`AddNewProducts-upload ${policyDrag ? 'is-drag' : ''}`}
+                onDragOver={e => { e.preventDefault(); setPolicyDrag(true) }} onDragLeave={() => setPolicyDrag(false)}
+                onDrop={e => { e.preventDefault(); setPolicyDrag(false); takePolicyFile(e.dataTransfer.files[0]) }}>
+                <input ref={policyFileInput} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={e => takePolicyFile(e.target.files[0])} />
+                {form.returnPolicy ? (
+                  form.returnPolicy === 'pdf' || /\.pdf($|\?)/i.test(form.returnPolicy) ? (
+                    <div className="AddNewProducts-policyPreview">
+                      <span className="AddNewProducts-pdfBadge">PDF</span>
+                      <span className="AddNewProducts-pdfName">{form.returnPolicyName || 'Return Policy.pdf'}</span>
+                      <small>Click or drop to replace</small>
+                    </div>
+                  ) : (
+                    <>
+                      <img src={form.returnPolicy} alt="Return policy preview" />
+                      <small>Click or drop to replace</small>
+                    </>
+                  )
+                ) : (
+                  <>
+                    <Icon name="upload" />
+                    <strong>Click or drop image / PDF</strong>
+                    <small>Supports: JPG, PNG, WEBP, PDF (Max: 5MB)</small>
+                  </>
+                )}
+              </label>
+              {form.returnPolicy && (
+                <div className="AddNewProducts-policyActions">
+                  {/^https?:\/\//i.test(form.returnPolicy) && (
+                    <a href={form.returnPolicy} target="_blank" rel="noreferrer" className="AddNewProducts-policyLink">View Uploaded File</a>
+                  )}
+                  <button type="button" className="AddNewProducts-policyRemove" onClick={clearPolicyFile}>Remove File</button>
+                </div>
+              )}
+            </div>
           ))}
           {field('specs', 'Product Specifications', false, <textarea className="AddNewProducts-control" placeholder="Enter product specifications..." value={form.specs} onChange={e => set('specs', e.target.value)} />)}
           <div className="AddNewProducts-column">
