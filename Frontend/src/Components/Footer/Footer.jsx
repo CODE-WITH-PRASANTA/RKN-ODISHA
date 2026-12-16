@@ -216,6 +216,18 @@ const Footer = () => {
             © {new Date().getFullYear()} <span>RKN Odisha</span>. All rights reserved.
           </p>
 
+          <p className="Footer-credit">
+            Developed by{' '}
+            <a
+              href="https://prwebstock.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="Footer-credit-link"
+            >
+              PR WEBSTOCK
+            </a>
+          </p>
+
           <div className="Footer-bottom-right">
             <span className="Footer-tagline">Trusted Regional & Digital Journalism</span>
             <button
