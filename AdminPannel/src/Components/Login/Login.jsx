@@ -13,7 +13,7 @@ import {
 import { FaUser } from "react-icons/fa";
 
 import "./Login.css";
-import brandLogo from "../../assets/hero.png";
+import brandLogo from "../../assets/logo.png";
 
 const AUTH_KEY = "isAdminAuthenticated";
 const DEMO_USER = "Admin";

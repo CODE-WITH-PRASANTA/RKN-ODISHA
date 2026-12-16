@@ -1,0 +1,260 @@
+/* =========================================================
+   FLOATING ICONS — RKN ODISHA
+   Palette matched to the website: News Red, Ink Charcoal, White
+   ========================================================= */
+
+.FloatingIcons {
+  --fi-red: #d90f0f;
+  --fi-red-bright: #f02a22;
+  --fi-red-deep: #8f0000;
+  --fi-ink: #1b1e27;
+  --fi-ink-deep: #11131a;
+  --fi-white: #ffffff;
+
+  position: fixed;
+  right: 24px;
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+/* ---------- base button ---------- */
+.FloatingIcons__btn {
+  position: relative;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  border: 0;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  cursor: pointer;
+  color: var(--fi-white);
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  box-shadow:
+    0 0 0 3px var(--fi-white),
+    0 10px 24px rgba(17, 19, 26, 0.28);
+  transition:
+    transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.3s ease,
+    background 0.3s ease,
+    color 0.3s ease,
+    opacity 0.3s ease;
+}
+
+.FloatingIcons__btn:hover {
+  transform: translateY(-4px) scale(1.07);
+}
+
+.FloatingIcons__btn:active {
+  transform: scale(0.94);
+}
+
+.FloatingIcons__btn:focus-visible {
+  outline: 3px solid var(--fi-red);
+  outline-offset: 4px;
+}
+
+.FloatingIcons__svg {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+}
+
+.FloatingIcons__svg--lg {
+  width: 26px;
+  height: 26px;
+}
+
+/* ---------- call (news red) ---------- */
+.FloatingIcons__btn--call {
+  background: linear-gradient(145deg, var(--fi-red-bright) 0%, var(--fi-red) 55%, var(--fi-red-deep) 100%);
+  box-shadow:
+    0 0 0 3px var(--fi-white),
+    0 12px 26px rgba(217, 15, 15, 0.45);
+}
+
+.FloatingIcons__btn--call:hover {
+  box-shadow:
+    0 0 0 3px var(--fi-white),
+    0 16px 32px rgba(217, 15, 15, 0.6);
+}
+
+.FloatingIcons__btn--call .FloatingIcons__svg {
+  animation: fi-ring 3.2s ease-in-out infinite;
+  transform-origin: 50% 50%;
+}
+
+/* soft pulse behind the call button */
+.FloatingIcons__pulse {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--fi-red);
+  opacity: 0;
+  z-index: -1;
+  animation: fi-pulse 2.4s ease-out infinite;
+}
+
+/* ---------- whatsapp (ink charcoal) ---------- */
+.FloatingIcons__btn--whatsapp {
+  background: linear-gradient(145deg, #2b2f3b 0%, var(--fi-ink) 55%, var(--fi-ink-deep) 100%);
+}
+
+.FloatingIcons__btn--whatsapp:hover {
+  background: linear-gradient(145deg, var(--fi-red-bright) 0%, var(--fi-red) 60%, var(--fi-red-deep) 100%);
+  box-shadow:
+    0 0 0 3px var(--fi-white),
+    0 16px 32px rgba(217, 15, 15, 0.5);
+}
+
+/* ---------- scroll to top (white with progress ring) ---------- */
+.FloatingIcons__btn--scroll {
+  background: var(--fi-white);
+  color: var(--fi-ink);
+  box-shadow: 0 10px 24px rgba(17, 19, 26, 0.22);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(14px) scale(0.8);
+}
+
+.FloatingIcons__btn--scroll.FloatingIcons__btn--visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+
+.FloatingIcons__btn--scroll.FloatingIcons__btn--visible:hover {
+  background: var(--fi-red);
+  color: var(--fi-white);
+  transform: translateY(-4px) scale(1.07);
+}
+
+.FloatingIcons__ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.FloatingIcons__ring circle {
+  fill: none;
+  stroke-width: 3;
+}
+
+.FloatingIcons__ring-track {
+  stroke: rgba(217, 15, 15, 0.16);
+}
+
+.FloatingIcons__ring-bar {
+  stroke: var(--fi-red);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.15s linear, stroke 0.3s ease;
+}
+
+.FloatingIcons__btn--scroll:hover .FloatingIcons__ring-bar {
+  stroke: var(--fi-white);
+}
+
+.FloatingIcons__btn--scroll:hover .FloatingIcons__ring-track {
+  stroke: rgba(255, 255, 255, 0.3);
+}
+
+/* ---------- hover label (desktop) ---------- */
+.FloatingIcons__label {
+  position: absolute;
+  right: calc(100% + 14px);
+  top: 50%;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--fi-ink);
+  color: var(--fi-white);
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(8px, -50%);
+  box-shadow: 0 8px 20px rgba(17, 19, 26, 0.3);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+/* little arrow pointing at the button */
+.FloatingIcons__label::after {
+  content: "";
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  margin-top: -5px;
+  border: 5px solid transparent;
+  border-left-color: var(--fi-ink);
+}
+
+.FloatingIcons__btn:hover .FloatingIcons__label,
+.FloatingIcons__btn:focus-visible .FloatingIcons__label {
+  opacity: 1;
+  transform: translate(0, -50%);
+}
+
+/* ---------- keyframes ---------- */
+@keyframes fi-pulse {
+  0%   { transform: scale(1);   opacity: 0.45; }
+  100% { transform: scale(1.7); opacity: 0; }
+}
+
+@keyframes fi-ring {
+  0%, 82%, 100% { transform: rotate(0); }
+  86%  { transform: rotate(-14deg); }
+  90%  { transform: rotate(12deg); }
+  94%  { transform: rotate(-8deg); }
+  98%  { transform: rotate(5deg); }
+}
+
+/* ---------- tablet & mobile ---------- */
+@media (max-width: 768px) {
+  .FloatingIcons {
+    right: 14px;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    gap: 12px;
+  }
+
+  .FloatingIcons__btn {
+    width: 48px;
+    height: 48px;
+  }
+
+  .FloatingIcons__svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .FloatingIcons__svg--lg {
+    width: 23px;
+    height: 23px;
+  }
+}
+
+/* touch devices: no hover labels */
+@media (hover: none) {
+  .FloatingIcons__label { display: none; }
+  .FloatingIcons__btn:hover { transform: none; }
+}
+
+/* ---------- accessibility ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .FloatingIcons__btn,
+  .FloatingIcons__label,
+  .FloatingIcons__ring-bar { transition: none; }
+  .FloatingIcons__pulse,
+  .FloatingIcons__btn--call .FloatingIcons__svg { animation: none; }
+}

@@ -5,7 +5,37 @@ import "./AddNewNews.css";
 const BASE_API = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
 const NEWS_API = `${BASE_API}/news`;
 const CATEGORIES_API = `${BASE_API}/categories?status=Active`;
-const AUTHORS_API = `${BASE_API}/authors`;
+const API_ORIGIN = BASE_API.replace(/\/api\/?$/, "");
+
+const MAX_IMAGES = 10;
+const MAX_TAGS = 15;
+const MAX_FILE = 5 * 1024 * 1024;
+
+/* same categories as the website menu (top bar + "more" menu) */
+const SITE_CATEGORIES = [
+  "Latest", "Trending", "Politics", "Opinions", "World", "Media", "Tech", "Business",
+  "Fashion","Gallery", "Arts & Entertainments", "Arts", "Entertainments", "Food", "Economy", "Finance",
+  "Education", "Health", "National", "Products", "Press", "Podcasts", "Weather",
+];
+const mergeUnique = (...lists) => {
+  const seen = new Set();
+  return lists.flat().filter((name) => {
+    const key = String(name || "").trim().toLowerCase();
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+};
+
+const uid = () => `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+const assetUrl = (p) => (!p ? "" : /^(https?:|data:|blob:)/i.test(p) ? p : `${API_ORIGIN}/${String(p).replace(/^\/+/, "")}`);
+const youtubeId = (url = "") => url.match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/)?.[1] || "";
+const newVideo = () => ({ key: uid(), url: "", title: "", description: "" });
+const readFile = (file) => new Promise((resolve) => {
+  const reader = new FileReader();
+  reader.onload = () => resolve({ key: uid(), src: reader.result, file });
+  reader.readAsDataURL(file);
+});
 
 const paths = {
   doc: "M6 3h8l4 4v14H6zM9 11h6M9 15h6",
@@ -32,10 +62,20 @@ const paths = {
   undo: "M9 7L4 12l5 5M4 12h11a5 5 0 0 1 0 10",
   redo: "M15 7l5 5-5 5M20 12H9a5 5 0 0 0 0 10",
   code: "M8 7l-5 5 5 5M16 7l5 5-5 5",
+  youtube: "M3 8a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM10 9.5v5l4.5-2.5z",
+  play: "M8 5v14l11-7z",
+  plus: "M12 5v14M5 12h14",
+  trash: "M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6",
+  info: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 11v6M12 7.5h.01",
+  star: "M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8 6.6 19.7l1.1-6.1L3.2 9.4l6.1-.8z",
 };
 const Icon = ({ name }) => (
   <svg className="AddNewNews__icon" viewBox="0 0 24 24" aria-hidden="true"><path d={paths[name]} /></svg>
 );
+
+const Avatar = ({ name, image }) => (image
+  ? <img className="AddNewNews__avatar" src={image} alt="" />
+  : <span className="AddNewNews__avatar">{(name || "A").charAt(0).toUpperCase()}</span>);
 
 /* keeps editor formatting and removes anything unsafe */
 const clean = (html) => {
@@ -60,19 +100,22 @@ const clean = (html) => {
   return doc.body.innerHTML;
 };
 
+/* options can be plain strings, or { label, image, avatar } for people */
 const Select = ({ value, options, onChange, placeholder, icon, label }) => {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
+  const items = options.map((o) => (typeof o === "string" ? { label: o } : o));
 
   const onKeyDown = (e) => {
     if (e.key === "Escape") setOpen(false);
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
     e.preventDefault();
     if (!open) return setOpen(true);
-    const items = [...ref.current.querySelectorAll("li button")];
-    const from = items.indexOf(document.activeElement);
+    const buttons = [...ref.current.querySelectorAll("li button")];
+    if (!buttons.length) return;
+    const from = buttons.indexOf(document.activeElement);
     const step = e.key === "ArrowDown" ? 1 : -1;
-    items[from < 0 ? 0 : (from + step + items.length) % items.length].focus();
+    buttons[from < 0 ? 0 : (from + step + buttons.length) % buttons.length].focus();
   };
 
   return (
@@ -85,11 +128,13 @@ const Select = ({ value, options, onChange, placeholder, icon, label }) => {
         <Icon name="chevron" />
       </button>
       <ul className={`AddNewNews__menu ${open ? "AddNewNews__menu--open" : ""}`}>
-        {options.map((o) => (
-          <li key={o}>
-            <button type="button" className={o === value ? "AddNewNews__selected" : ""}
-              onMouseDown={(e) => e.preventDefault()} onClick={() => { onChange(o); setOpen(false); }}>
-              {o} {o === value && <Icon name="check" />}
+        {items.map((o) => (
+          <li key={o.label}>
+            <button type="button" className={o.label === value ? "AddNewNews__selected" : ""}
+              onMouseDown={(e) => e.preventDefault()} onClick={() => { onChange(o.label); setOpen(false); }}>
+              {o.avatar && <Avatar name={o.label} image={o.image} />}
+              <span>{o.label}</span>
+              {o.label === value && <Icon name="check" />}
             </button>
           </li>
         ))}
@@ -143,7 +188,7 @@ const Editor = ({ value, onChange }) => {
     }
     if (command === "video") {
       const url = window.prompt("Paste a YouTube link");
-      const id = url?.match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/)?.[1];
+      const id = youtubeId(url || "");
       if (url && !id) return window.alert("That is not a valid YouTube link.");
       return id && run("insertHTML", `<iframe src="https://www.youtube.com/embed/${id}" allowfullscreen></iframe><p><br></p>`);
     }
@@ -154,7 +199,7 @@ const Editor = ({ value, onChange }) => {
   const addImage = (e) => {
     const picked = e.target.files[0];
     e.target.value = "";
-    if (!picked || picked.size > 5 * 1024 * 1024) return;
+    if (!picked || picked.size > MAX_FILE) return;
     const reader = new FileReader();
     reader.onload = () => run("insertImage", reader.result);
     reader.readAsDataURL(picked);
@@ -189,6 +234,124 @@ const Editor = ({ value, onChange }) => {
   );
 };
 
+/* compact rich text editor used for video descriptions */
+const miniTools = [
+  ["bold", "B", "Bold"], ["italic", "I", "Italic"], ["underline", "U", "Underline"], null,
+  ["insertUnorderedList", "bullets", "Bulleted list"], ["insertOrderedList", "numbers", "Numbered list"], null,
+  ["createLink", "link", "Link"], ["removeFormat", "close", "Clear formatting"],
+];
+
+const MiniEditor = ({ value, onChange, placeholder, label }) => {
+  const area = useRef(null);
+
+  useEffect(() => {
+    area.current.innerHTML = clean(value || "");
+  }, []);
+
+  const run = (command) => {
+    area.current.focus();
+    let arg;
+    if (command === "createLink") {
+      arg = window.prompt("Link URL", "https://");
+      if (!arg) return;
+    }
+    document.execCommand(command, false, arg);
+    onChange(area.current.innerHTML);
+  };
+
+  const paste = (e) => {
+    e.preventDefault();
+    document.execCommand("insertText", false, e.clipboardData.getData("text/plain"));
+  };
+
+  return (
+    <div className="AddNewNews__editor AddNewNews__editor--mini">
+      <div className="AddNewNews__toolbar">
+        {miniTools.map((t, i) => t ? (
+          <button key={t[0]} type="button" title={t[2]} aria-label={t[2]}
+            className={`AddNewNews__tool AddNewNews__tool--${t[0]}`}
+            onMouseDown={(e) => e.preventDefault()} onClick={() => run(t[0])}>
+            {paths[t[1]] ? <Icon name={t[1]} /> : t[1]}
+          </button>
+        ) : <i key={i} className="AddNewNews__divider" />)}
+      </div>
+      <div ref={area} className="AddNewNews__content AddNewNews__content--mini" contentEditable role="textbox"
+        aria-label={label} data-placeholder={placeholder} onPaste={paste}
+        onInput={(e) => onChange(e.currentTarget.innerHTML)} />
+    </div>
+  );
+};
+
+/* YouTube Video Manager: several videos, each with title, rich description and live preview */
+const VideoManager = ({ videos, onChange }) => {
+  const update = (key, field, value) => onChange(videos.map((v) => (v.key === key ? { ...v, [field]: value } : v)));
+  const remove = (key) => {
+    const rest = videos.filter((v) => v.key !== key);
+    onChange(rest.length ? rest : [newVideo()]);
+  };
+  const filled = videos.filter((v) => youtubeId(v.url)).length;
+
+  return (
+    <div className="AddNewNews__yt">
+      <header className="AddNewNews__yt-head">
+        <span className="AddNewNews__yt-badge"><Icon name="youtube" /></span>
+        <div>
+          <h3>YouTube Video Manager</h3>
+          <p>Add one or more videos to show with this article.</p>
+        </div>
+        <em className="AddNewNews__pill">{filled ? `${filled} added` : "Multiple videos"}</em>
+      </header>
+
+      {videos.map((v, i) => {
+        const id = youtubeId(v.url);
+        const invalid = v.url.trim() && !id;
+        return (
+          <article key={v.key} className="AddNewNews__yt-item">
+            <div className="AddNewNews__yt-bar">
+              <strong>Video {i + 1}</strong>
+              <button type="button" aria-label={`Remove video ${i + 1}`} onClick={() => remove(v.key)}><Icon name="trash" /></button>
+            </div>
+
+            <label className="AddNewNews__field">
+              <b>YouTube Video URL</b>
+              <input className={`AddNewNews__input ${invalid ? "AddNewNews__input--bad" : ""}`} placeholder="https://www.youtube.com/watch?v=VIDEO_ID"
+                value={v.url} onChange={(e) => update(v.key, "url", e.target.value)} />
+              {invalid && <small className="AddNewNews__hint AddNewNews__hint--bad">This is not a valid YouTube link.</small>}
+            </label>
+
+            <label className="AddNewNews__field">
+              <b>Video Title</b>
+              <input className="AddNewNews__input" placeholder="Enter video title" value={v.title} onChange={(e) => update(v.key, "title", e.target.value)} />
+            </label>
+
+            <div className="AddNewNews__field">
+              <b>Video Description</b>
+              <MiniEditor label={`Video ${i + 1} description`} placeholder="Write video description..." value={v.description} onChange={(html) => update(v.key, "description", html)} />
+            </div>
+
+            <div className={`AddNewNews__yt-preview ${id ? "AddNewNews__yt-preview--live" : ""}`}>
+              {id ? (
+                <iframe src={`https://www.youtube.com/embed/${id}`} title={v.title || `Video ${i + 1} preview`} loading="lazy"
+                  allow="accelerometer; encrypted-media; gyroscope; picture-in-picture" allowFullScreen />
+              ) : (
+                <>
+                  <span><Icon name="play" /></span>
+                  <strong>YouTube Video Preview</strong>
+                  <small>The embedded video appears here after you add a valid URL.</small>
+                </>
+              )}
+            </div>
+          </article>
+        );
+      })}
+
+      <button type="button" className="AddNewNews__yt-add" onClick={() => onChange([...videos, newVideo()])}>
+        <Icon name="plus" /> Add Another Video
+      </button>
+    </div>
+  );
+};
+
 const Modal = ({ title, text, confirm, onConfirm, onClose }) => {
   const ref = useRef(null);
   const [closing, setClosing] = useState(false);
@@ -216,51 +379,71 @@ const Head = ({ icon, children }) => (
 );
 
 const blank = () => ({
-  title: "", image: "", imageFile: null, content: "", category: "", author: "", tags: "", status: "Published",
+  title: "", images: [], content: "", category: "", author: "", authorImage: "", authorImageFile: null, authorDesignation: "",
+  tags: [], status: "Published",
   featured: false, publishDate: new Date().toLocaleDateString("en-CA"), publishTime: "12:00",
-  expiryDate: "", expiryTime: "", metaTitle: "", metaDescription: "",
+  expiryDate: "", expiryTime: "", metaTitle: "", metaDescription: "", videos: [newVideo()],
 });
 
-const AddNewNews = ({ onSubmit }) => {
+const parseVideos = (raw) => {
+  let list = raw;
+  if (typeof raw === "string") {
+    try { list = JSON.parse(raw); } catch { list = []; }
+  }
+  const items = Array.isArray(list) ? list.map((v) => ({ ...newVideo(), url: v.url || "", title: v.title || "", description: v.description || "" })) : [];
+  return items.length ? items : [newVideo()];
+};
+
+const parseTags = (raw) => {
+  if (Array.isArray(raw)) return raw.map(String);
+  if (typeof raw === "string") {
+    try { const parsed = JSON.parse(raw); if (Array.isArray(parsed)) return parsed.map(String); } catch { /* plain text */ }
+    return raw.split(",").map((t) => t.trim()).filter(Boolean);
+  }
+  return [];
+};
+
+const parseImages = (n) => {
+  const gallery = Array.isArray(n.gallery) ? n.gallery : Array.isArray(n.images) ? n.images : [];
+  return mergeUnique([n.image, ...gallery]).map((src) => ({ key: uid(), src, file: null }));
+};
+
+/* Works as a page, or inside a popup: pass onClose (and optionally news to edit) */
+const AddNewNews = ({ onSubmit, onClose, news: popupNews }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
-  const editId = searchParams.get("edit") || location.state?.news?.id || "";
+  const editId = popupNews
+    ? String(popupNews.id ?? popupNews._id ?? "")
+    : searchParams.get("edit") || location.state?.news?.id || "";
   const isEditing = Boolean(editId);
 
-  const [categories, setCategories] = useState([]);
-  const [authors, setAuthors] = useState([]);
+  const [categories, setCategories] = useState(SITE_CATEGORIES);
   const [data, setData] = useState(blank);
+  const [tagInput, setTagInput] = useState("");
   const [error, setError] = useState("");
   const [version, setVersion] = useState(0);
   const [popup, setPopup] = useState(null);
   const [busy, setBusy] = useState(false);
+  const tagField = useRef(null);
   const set = (key, value) => { setData((d) => ({ ...d, [key]: value })); setError(""); };
   const bind = (key) => ({ value: data[key], onChange: (e) => set(key, e.target.value) });
-  const tags = data.tags.split(",").map((t) => t.trim()).filter(Boolean);
 
   useEffect(() => {
     const loadMeta = async () => {
       try {
-        const [catRes, authRes] = await Promise.all([fetch(CATEGORIES_API), fetch(AUTHORS_API)]);
+        const catRes = await fetch(CATEGORIES_API);
         if (catRes.ok) {
           const catData = await catRes.json();
-          setCategories(catData.filter((c) => c.status === "Active").map((c) => c.name));
-        }
-        if (authRes.ok) {
-          const authData = await authRes.json();
-          const activeAuthors = authData.filter((a) => a.status === "Active").map((a) => a.name);
-          setAuthors(activeAuthors);
-          if (!isEditing && activeAuthors.length) {
-            setData((d) => (d.author ? d : { ...d, author: activeAuthors[0] }));
-          }
+          const fromApi = catData.filter((c) => c.status === "Active").map((c) => c.name);
+          setCategories(mergeUnique(SITE_CATEGORIES, fromApi));
         }
       } catch {
-        // leave lists empty if request fails
+        // keep the website categories if the request fails
       }
     };
     loadMeta();
-  }, [isEditing]);
+  }, []);
 
   useEffect(() => {
     if (!editId) return;
@@ -268,12 +451,14 @@ const AddNewNews = ({ onSubmit }) => {
       if (!n) return;
       setData({
         title: n.title || "",
-        image: n.image || "",
-        imageFile: null,
+        images: parseImages(n),
         content: n.content || "",
         category: n.category || "",
         author: n.author || "",
-        tags: Array.isArray(n.tags) ? n.tags.join(", ") : (n.tags || ""),
+        authorImage: assetUrl(n.authorImage || n.author_image || n.authorPhoto),
+        authorImageFile: null,
+        authorDesignation: n.authorDesignation || n.designation || "",
+        tags: parseTags(n.tags),
         status: n.status || "Published",
         featured: Boolean(n.featured),
         publishDate: n.publishDate || n.date || new Date().toLocaleDateString("en-CA"),
@@ -282,12 +467,14 @@ const AddNewNews = ({ onSubmit }) => {
         expiryTime: n.expiryTime || "",
         metaTitle: n.metaTitle || "",
         metaDescription: n.metaDescription || "",
+        videos: parseVideos(n.videos),
       });
+      if (n.category) setCategories((list) => mergeUnique(list, [n.category]));
       setVersion((v) => v + 1);
     };
 
-    const fromState = location.state?.news;
-    if (fromState && String(fromState.id) === String(editId)) {
+    const fromState = popupNews || location.state?.news;
+    if (fromState && String(fromState.id ?? fromState._id) === String(editId)) {
       applyNews(fromState);
       return;
     }
@@ -296,35 +483,88 @@ const AddNewNews = ({ onSubmit }) => {
       .then((r) => (r.ok ? r.json() : null))
       .then(applyNews)
       .catch(() => {});
-  }, [editId, location.state]);
+  }, [editId, location.state, popupNews]);
 
   const reset = () => {
-    setData({ ...blank(), author: authors[0] || "" });
+    setData(blank());
+    setTagInput("");
     setError("");
     setVersion((v) => v + 1);
   };
 
-  const upload = (file) => {
-    if (!file) return;
-    if (!file.type.startsWith("image/") || file.size > 5 * 1024 * 1024) return setError("Choose an image up to 5MB.");
-    const reader = new FileReader();
-    reader.onload = () => {
-      setData((d) => ({ ...d, image: reader.result, imageFile: file }));
-      setError("");
-    };
-    reader.readAsDataURL(file);
+  /* ---------- images ---------- */
+  const addImages = async (fileList) => {
+    const files = [...(fileList || [])];
+    if (!files.length) return;
+    const valid = files.filter((f) => f.type.startsWith("image/") && f.size <= MAX_FILE);
+    const room = MAX_IMAGES - data.images.length;
+    if (valid.length < files.length) setError("Some files were skipped. Use images up to 5MB.");
+    else if (files.length > room) setError(`You can add up to ${MAX_IMAGES} images.`);
+    else setError("");
+    if (room <= 0 || !valid.length) return;
+    const added = await Promise.all(valid.slice(0, room).map(readFile));
+    setData((d) => ({ ...d, images: [...d.images, ...added].slice(0, MAX_IMAGES) }));
   };
+  const removeImage = (key) => set("images", data.images.filter((i) => i.key !== key));
+  const makeCover = (key) => {
+    const picked = data.images.find((i) => i.key === key);
+    set("images", [picked, ...data.images.filter((i) => i.key !== key)]);
+  };
+
+  /* ---------- author photo ---------- */
+  const pickAuthorImage = async (fileList) => {
+    const file = fileList?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/") || file.size > MAX_FILE) return setError("Choose an author image up to 5MB.");
+    const { src } = await readFile(file);
+    setData((d) => ({ ...d, authorImage: src, authorImageFile: file }));
+    setError("");
+  };
+
+  /* ---------- tags ---------- */
+  const addTags = (raw) => {
+    const incoming = raw.split(",").map((t) => t.trim().replace(/^#+/, "")).filter(Boolean);
+    setTagInput("");
+    if (!incoming.length) return;
+    setData((d) => {
+      const seen = new Set(d.tags.map((t) => t.toLowerCase()));
+      const next = [...d.tags];
+      incoming.forEach((t) => {
+        if (next.length < MAX_TAGS && !seen.has(t.toLowerCase())) { seen.add(t.toLowerCase()); next.push(t); }
+      });
+      return { ...d, tags: next };
+    });
+    setError("");
+  };
+  const removeTag = (index) => set("tags", data.tags.filter((_, i) => i !== index));
+  const onTagKey = (e) => {
+    if (e.key === "Enter" || e.key === ",") {
+      e.preventDefault();
+      addTags(tagInput);
+    } else if (e.key === "Backspace" && !tagInput && data.tags.length) {
+      removeTag(data.tags.length - 1);
+    }
+  };
+
+  const isScheduled = data.status === "Scheduled";
+  const isPublished = data.status === "Published";
+  const isDraft = data.status === "Draft";
 
   const validate = () => {
     const body = new DOMParser().parseFromString(data.content, "text/html").body;
-    const publish = `${data.publishDate}T${data.publishTime}`;
+    const publishAt = isScheduled ? new Date(`${data.publishDate}T${data.publishTime}`) : new Date();
     if (!data.title.trim()) return "Enter the news title.";
-    if (!isEditing && !data.image && !data.imageFile) return "Add a featured image.";
+    if (!isEditing && !data.images.length) return "Add at least one featured image.";
     if (!body.textContent.trim() && !body.querySelector("img,iframe")) return "Write the news content.";
     if (!data.category) return "Select a category.";
-    if (!data.publishDate || !data.publishTime) return "Set the publish date and time.";
-    if (data.status === "Scheduled" && new Date(publish) <= new Date()) return "Scheduled news needs a future date and time.";
-    if (data.expiryDate && `${data.expiryDate}T${data.expiryTime || "23:59"}` <= publish) return "Expiry must be after the publish date.";
+    if (data.videos.some((v) => v.url.trim() && !youtubeId(v.url))) return "One of the YouTube links is not valid.";
+    if (isScheduled) {
+      if (!data.publishDate || !data.publishTime) return "Set the publish date and time.";
+      if (publishAt <= new Date()) return "Scheduled news needs a future date and time.";
+    }
+    if (!isDraft && data.expiryDate && new Date(`${data.expiryDate}T${data.expiryTime || "23:59"}`) <= publishAt) {
+      return "Expiry must be after the publish date.";
+    }
     return "";
   };
 
@@ -334,22 +574,49 @@ const AddNewNews = ({ onSubmit }) => {
     if (problem) return setError(problem);
     setBusy(true);
     try {
+      const now = new Date();
+      const today = now.toLocaleDateString("en-CA");
+      const nowTime = now.toTimeString().slice(0, 5);
+
+      /* include a tag that was typed but not confirmed with Enter */
+      const pending = tagInput.split(",").map((t) => t.trim().replace(/^#+/, "")).filter(Boolean);
+      const finalTags = mergeUnique(data.tags, pending).slice(0, MAX_TAGS);
+
+      const videos = data.videos
+        .filter((v) => youtubeId(v.url))
+        .map((v) => {
+          const description = clean(v.description || "");
+          const hasText = new DOMParser().parseFromString(description, "text/html").body.textContent.trim();
+          return { id: youtubeId(v.url), url: v.url.trim(), title: v.title.trim(), description: hasText ? description : "" };
+        });
+
       const body = new FormData();
       body.append("title", data.title.trim());
       body.append("content", clean(data.content));
       body.append("category", data.category);
-      body.append("author", data.author || authors[0] || "Admin");
-      body.append("tags", JSON.stringify(tags));
+      body.append("author", data.author.trim() || "Admin");
+      body.append("authorDesignation", data.authorDesignation.trim());
+      if (data.authorImageFile) body.append("authorImage", data.authorImageFile);
+      else if (isEditing && !data.authorImage) body.append("authorImage", "");
+      body.append("tags", JSON.stringify(finalTags));
       body.append("status", data.status);
       body.append("featured", String(Boolean(data.featured)));
-      body.append("publishDate", data.publishDate);
-      body.append("publishTime", data.publishTime);
-      body.append("expiryDate", data.expiryDate || "");
-      body.append("expiryTime", data.expiryTime || "");
+      /* Scheduled keeps the chosen date; Published goes live now; Draft has no dates */
+      body.append("publishDate", isScheduled ? data.publishDate : isPublished ? (isEditing ? data.publishDate : today) : "");
+      body.append("publishTime", isScheduled ? data.publishTime : isPublished ? (isEditing ? data.publishTime : nowTime) : "");
+      body.append("expiryDate", isDraft ? "" : data.expiryDate || "");
+      body.append("expiryTime", isDraft ? "" : data.expiryTime || "");
       body.append("metaTitle", data.metaTitle.trim());
       body.append("metaDescription", data.metaDescription.trim());
-      if (data.imageFile) body.append("image", data.imageFile);
-      else if (isEditing && !data.image) body.append("image", "");
+      body.append("videos", JSON.stringify(videos));
+
+      /* first image is the cover ("image"); the rest go in "gallery" */
+      const [cover, ...rest] = data.images;
+      if (cover?.file) body.append("image", cover.file);
+      else if (cover) body.append("existingImage", cover.src);
+      else if (isEditing) body.append("image", "");
+      rest.filter((i) => i.file).forEach((i) => body.append("gallery", i.file));
+      body.append("existingGallery", JSON.stringify(rest.filter((i) => !i.file).map((i) => i.src)));
 
       const url = isEditing ? `${NEWS_API}/${editId}` : NEWS_API;
       const method = isEditing ? "PUT" : "POST";
@@ -358,6 +625,7 @@ const AddNewNews = ({ onSubmit }) => {
       if (!res.ok) throw new Error(saved.message || "Could not save the news.");
 
       await onSubmit?.(saved);
+      if (onClose) return onClose();
       reset();
       navigate("/news");
     } catch (err) {
@@ -371,6 +639,7 @@ const AddNewNews = ({ onSubmit }) => {
     ? "Save Changes"
     : { Published: "Publish News", Draft: "Save Draft", Scheduled: "Schedule News" }[data.status];
 
+
   return (
     <form className="AddNewNews" onSubmit={submit} noValidate
       onKeyDown={(e) => e.key === "Enter" && e.target.tagName === "INPUT" && e.preventDefault()}>
@@ -382,20 +651,31 @@ const AddNewNews = ({ onSubmit }) => {
         </label>
 
         <div className="AddNewNews__field">
-          <b>Featured Image <em>*</em></b>
+          <b>Featured Images <em>*</em> <small>{data.images.length}/{MAX_IMAGES}</small></b>
           <div className="AddNewNews__media">
             <label className="AddNewNews__drop" onDragOver={(e) => e.preventDefault()}
-              onDrop={(e) => { e.preventDefault(); upload(e.dataTransfer.files[0]); }}>
-              <input type="file" accept="image/*" onChange={(e) => { upload(e.target.files[0]); e.target.value = ""; }} />
+              onDrop={(e) => { e.preventDefault(); addImages(e.dataTransfer.files); }}>
+              <input type="file" accept="image/*" multiple onChange={(e) => { addImages(e.target.files); e.target.value = ""; }} />
               <Icon name="upload" />
-              <strong>Drag & drop an image here or click to browse</strong>
-              <small>(Recommended size: 1200 × 630px)</small>
+              <strong>Drag & drop images here or click to browse</strong>
+              <small>Add up to {MAX_IMAGES} images, 5MB each (Recommended size: 1200 × 630px)</small>
             </label>
-            {data.image && (
-              <figure className="AddNewNews__preview">
-                <img src={data.image} alt="Featured preview" />
-                <button type="button" aria-label="Remove image" onClick={() => setData((d) => ({ ...d, image: "", imageFile: null }))}><Icon name="close" /></button>
-              </figure>
+
+            {data.images.length > 0 && (
+              <ul className="AddNewNews__gallery">
+                {data.images.map((img, i) => (
+                  <li key={img.key} className={i === 0 ? "AddNewNews__thumb AddNewNews__thumb--cover" : "AddNewNews__thumb"}>
+                    <img src={img.src} alt={`Featured image ${i + 1}`} />
+                    {i === 0 && <span className="AddNewNews__cover-tag"><Icon name="star" /> Cover</span>}
+                    {i > 0 && (
+                      <button type="button" className="AddNewNews__thumb-cover" onClick={() => makeCover(img.key)}>Set as cover</button>
+                    )}
+                    <button type="button" className="AddNewNews__thumb-remove" aria-label={`Remove image ${i + 1}`} onClick={() => removeImage(img.key)}>
+                      <Icon name="close" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
             )}
           </div>
         </div>
@@ -404,6 +684,8 @@ const AddNewNews = ({ onSubmit }) => {
           <b>News Content <em>*</em></b>
           <Editor key={version} value={data.content} onChange={(v) => set("content", v)} />
         </div>
+
+        <VideoManager key={`yt-${version}`} videos={data.videos} onChange={(v) => set("videos", v)} />
       </section>
 
       <aside className="AddNewNews__side">
@@ -411,18 +693,52 @@ const AddNewNews = ({ onSubmit }) => {
           <Head icon="tag">News Settings</Head>
           <div className="AddNewNews__field">
             <b>Category <em>*</em></b>
-            <Select label="Category" placeholder={categories.length ? "Select Category" : "No active categories"} value={data.category} options={categories} onChange={(v) => set("category", v)} />
+            <Select label="Category" placeholder="Select Category" value={data.category} options={categories} onChange={(v) => set("category", v)} />
           </div>
           <div className="AddNewNews__field">
             <b>Author</b>
-            <Select label="Author" placeholder={authors.length ? "Select Author" : "No active authors"} value={data.author} options={authors} onChange={(v) => set("author", v)}
-              icon={<span className="AddNewNews__avatar">{(data.author || "A").charAt(0)}</span>} />
+            <div className="AddNewNews__author">
+              <div className="AddNewNews__author-pic">
+                <label className={`AddNewNews__author-photo ${data.authorImage ? "AddNewNews__author-photo--filled" : ""}`} title="Upload author image">
+                  <input type="file" accept="image/*" aria-label="Author image" onChange={(e) => { pickAuthorImage(e.target.files); e.target.value = ""; }} />
+                  {data.authorImage ? <img src={data.authorImage} alt="Author" /> : <Icon name="upload" />}
+                </label>
+                {data.authorImage ? (
+                  <button type="button" onClick={() => setData((d) => ({ ...d, authorImage: "", authorImageFile: null }))}>Remove</button>
+                ) : (
+                  <small>Upload photo</small>
+                )}
+              </div>
+              <div className="AddNewNews__author-fields">
+                <label>
+                  <small>Author Name</small>
+                  <input className="AddNewNews__input" placeholder="Enter author name" {...bind("author")} />
+                </label>
+                <label>
+                  <small>Designation</small>
+                  <input className="AddNewNews__input" placeholder="e.g. Senior Reporter" {...bind("authorDesignation")} />
+                </label>
+              </div>
+            </div>
           </div>
-          <label className="AddNewNews__field">
-            <b>Tags</b>
-            <input className="AddNewNews__input" placeholder="Add tags (comma separated)..." {...bind("tags")} />
-            {tags.length > 0 && <span className="AddNewNews__chips">{tags.map((t, i) => <i key={i}>#{t}</i>)}</span>}
-          </label>
+
+          <div className="AddNewNews__field">
+            <b>Tags <small>{data.tags.length}/{MAX_TAGS}</small></b>
+            <div className="AddNewNews__tagbox" onClick={() => tagField.current?.focus()}>
+              {data.tags.map((t, i) => (
+                <span key={`${t}-${i}`} className="AddNewNews__tag">
+                  #{t}
+                  <button type="button" aria-label={`Remove tag ${t}`} onClick={(e) => { e.stopPropagation(); removeTag(i); }}><Icon name="close" /></button>
+                </span>
+              ))}
+              <input ref={tagField} aria-label="Add tag" value={tagInput} disabled={data.tags.length >= MAX_TAGS}
+                placeholder={data.tags.length ? "Add another..." : "Type a tag and press Enter"}
+                onChange={(e) => (e.target.value.includes(",") ? addTags(e.target.value) : setTagInput(e.target.value))}
+                onKeyDown={onTagKey} onBlur={() => tagInput.trim() && addTags(tagInput)} />
+            </div>
+            <small className="AddNewNews__hint">Press Enter or comma to add a tag. Backspace removes the last one.</small>
+          </div>
+
           <div className="AddNewNews__field">
             <b>Status</b>
             <div className="AddNewNews__status">
@@ -442,13 +758,41 @@ const AddNewNews = ({ onSubmit }) => {
 
         <section className="AddNewNews__card">
           <Head icon="calendar">Publish Options</Head>
-          {[["Publish Date", "publish"], ["Expiry Date (Optional)", "expiry"]].map(([label, key]) => (
-            <div key={key} className="AddNewNews__dates">
-              <b>{label}</b>
-              <input className="AddNewNews__input" type="date" aria-label={`${key} date`} {...bind(`${key}Date`)} />
-              <input className="AddNewNews__input" type="time" aria-label={`${key} time`} {...bind(`${key}Time`)} />
+
+          {isDraft && (
+            <p className="AddNewNews__note">
+              <Icon name="info" />
+              <span>Drafts are saved privately. Choose Published or Scheduled when you are ready to go live.</span>
+            </p>
+          )}
+
+          {isPublished && (
+            <p className="AddNewNews__note AddNewNews__note--live">
+              <Icon name="check" />
+              <span>This news goes live as soon as you click Publish News.</span>
+            </p>
+          )}
+
+          {isScheduled && (
+            <div className="AddNewNews__dates AddNewNews__dates--enter">
+              <b>Publish Date</b>
+              <input className="AddNewNews__input" type="date" aria-label="Publish date" min={new Date().toLocaleDateString("en-CA")} {...bind("publishDate")} />
+              <input className="AddNewNews__input" type="time" aria-label="Publish time" {...bind("publishTime")} />
+              {data.publishDate && data.publishTime && (
+                <small className="AddNewNews__hint">
+                  Goes live on {new Date(`${data.publishDate}T${data.publishTime}`).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
+                </small>
+              )}
             </div>
-          ))}
+          )}
+
+          {!isDraft && (
+            <div className="AddNewNews__dates AddNewNews__dates--enter">
+              <b>Expiry Date (Optional)</b>
+              <input className="AddNewNews__input" type="date" aria-label="Expiry date" {...bind("expiryDate")} />
+              <input className="AddNewNews__input" type="time" aria-label="Expiry time" {...bind("expiryTime")} />
+            </div>
+          )}
         </section>
       </aside>
 
@@ -468,6 +812,9 @@ const AddNewNews = ({ onSubmit }) => {
 
       <div className="AddNewNews__actions">
         {error && <p role="alert">{error}</p>}
+        {onClose && (
+          <button type="button" className="AddNewNews__btn AddNewNews__btn--soft" onClick={onClose}>Cancel</button>
+        )}
         <button type="button" className="AddNewNews__btn AddNewNews__btn--soft" onClick={() => setPopup("reset")}>
           <Icon name="reset" /> Reset
         </button>
