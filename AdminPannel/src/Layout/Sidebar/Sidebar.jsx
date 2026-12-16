@@ -155,6 +155,11 @@ const menuItems = [
         icon: <FiLayers size={16} />,
       },
       {
+        text: "Product Reviews",
+        path: "/products/reviews",
+        icon: <FiMessageSquare size={16} />,
+      },
+      {
         text: "Orders",
         path: "/products/orders",
         icon: <FiShoppingCart size={16} />,

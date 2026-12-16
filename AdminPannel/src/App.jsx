@@ -31,6 +31,7 @@ import SponseredContent from "./Components/SponseredContent/SponseredContent";
 import AllProducts from "./Components/AllProducts/AllProducts";
 import AddNewProducts from "./Components/AddNewProducts/AddNewProducts";
 import ProductCategories from "./Components/ProductCategories/ProductCategories";
+import ProductReviews from "./Components/ProductReviews/ProductReviews";
 import Orders from "./Components/Orders/Orders";
 import Enquiries from "./Components/Enquiries/Enquiries";
 import PageManagement from "./Components/PageManagement/PageManagement";
@@ -85,6 +86,7 @@ const App = () => {
             <Route path="/products" element={<AllProducts/>}/>
             <Route path="/products/add" element={<AddNewProducts/>}/>
             <Route path="/products/categories" element={<ProductCategories/>}/>
+            <Route path="/products/reviews" element={<ProductReviews/>}/>
             <Route path="/products/orders" element={<Orders/>}/>
             <Route path="/products/enquiries" element={<Enquiries/>}/>
 

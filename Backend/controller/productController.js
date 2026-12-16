@@ -1,6 +1,6 @@
 const mongoose = require("mongoose");
 const Product = require("../model/productModel");
-const { processImage, removeUploadedFile } = require("../middleware/upload");
+const { processImage, processDocument, removeUploadedFile } = require("../middleware/upload");
 
 const parseTags = (raw) => {
   if (Array.isArray(raw)) return raw.map((t) => String(t).trim()).filter(Boolean);
@@ -27,12 +27,25 @@ const getProducts = async (req, res) => {
   }
 };
 
+const slugifyTitle = (text = "") =>
+  String(text)
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
 const getProductById = async (req, res) => {
   try {
-    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-      return res.status(400).json({ message: "Invalid product ID" });
+    const param = String(req.params.id || "").trim();
+    let product = null;
+    if (mongoose.Types.ObjectId.isValid(param)) {
+      product = await Product.findById(param);
     }
-    const product = await Product.findById(req.params.id);
+    if (!product) {
+      const targetSlug = slugifyTitle(decodeURIComponent(param));
+      const all = await Product.find({ status: { $ne: "Inactive" } });
+      product = all.find((item) => slugifyTitle(item.title) === targetSlug) || null;
+    }
     if (!product) {
       return res.status(404).json({ message: "Product not found" });
     }
@@ -42,12 +55,44 @@ const getProductById = async (req, res) => {
   }
 };
 
+const collectUploadedFiles = (req) => {
+  const files = [];
+  if (req.file) files.push(req.file);
+  if (Array.isArray(req.files?.images)) files.push(...req.files.images);
+  if (Array.isArray(req.files?.image)) files.push(...req.files.image);
+  return files;
+};
+
+const parseStringArray = (raw) => {
+  if (Array.isArray(raw)) return raw.map((x) => String(x).trim()).filter(Boolean);
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return [];
+  if (trimmed.startsWith("[")) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (Array.isArray(parsed)) return parsed.map((x) => String(x).trim()).filter(Boolean);
+    } catch {
+      return [];
+    }
+  }
+  return trimmed.split(",").map((x) => x.trim()).filter(Boolean);
+};
+
 const createProduct = async (req, res) => {
   try {
     const title = (req.body.title || "").trim();
+    const brandName = (req.body.brandName || "").trim();
     const category = (req.body.category || "").trim();
     const price = Number(req.body.price);
     const discount = Number(req.body.discount || 0);
+    const stock = Math.max(0, Number(req.body.stock) || 0);
+    let returnPolicy = (req.body.returnPolicy || "").trim();
+    const policyFile = req.files?.returnPolicyFile?.[0];
+    if (policyFile) {
+      const processedPolicy = await processDocument(policyFile, "products", req);
+      returnPolicy = processedPolicy.url;
+    }
     const description = req.body.description || "";
 
     if (!title) return res.status(400).json({ message: "Product title is required" });
@@ -55,21 +100,30 @@ const createProduct = async (req, res) => {
     if (!(price > 0)) return res.status(400).json({ message: "Price must be greater than 0" });
     if (!description.trim()) return res.status(400).json({ message: "Product description is required" });
 
-    let imageUrl = req.body.image || "";
-    if (req.file) {
-      const processed = await processImage(req.file, "products", req);
-      imageUrl = processed.url;
+    const files = collectUploadedFiles(req);
+    const uploadedUrls = [];
+    for (const file of files) {
+      const processed = await processImage(file, "products", req);
+      uploadedUrls.push(processed.url);
     }
+
+    const fallbackImage = typeof req.body.image === "string" ? req.body.image.trim() : "";
+    const images = uploadedUrls.length ? uploadedUrls : fallbackImage ? [fallbackImage] : [];
+    const imageUrl = images[0] || "";
 
     const product = await Product.create({
       title,
+      brandName,
       category,
       price,
       discount: Math.min(100, Math.max(0, discount)),
+      stock,
+      returnPolicy,
       description,
       specs: req.body.specs || "",
       tags: parseTags(req.body.tags),
       image: imageUrl,
+      images,
       status: req.body.status === "Inactive" ? "Inactive" : "Active",
       date: req.body.date || new Date().toISOString(),
     });
@@ -97,6 +151,9 @@ const updateProduct = async (req, res) => {
       if (!title) return res.status(400).json({ message: "Product title is required" });
       product.title = title;
     }
+    if (req.body.brandName !== undefined) {
+      product.brandName = String(req.body.brandName).trim();
+    }
     if (req.body.category !== undefined) {
       const category = req.body.category.trim();
       if (!category) return res.status(400).json({ message: "Category is required" });
@@ -110,6 +167,18 @@ const updateProduct = async (req, res) => {
     if (req.body.discount !== undefined) {
       product.discount = Math.min(100, Math.max(0, Number(req.body.discount) || 0));
     }
+    if (req.body.stock !== undefined) {
+      product.stock = Math.max(0, Number(req.body.stock) || 0);
+    }
+    const policyFile = req.files?.returnPolicyFile?.[0];
+    if (policyFile) {
+      const processedPolicy = await processDocument(policyFile, "products", req);
+      removeUploadedFile(product.returnPolicy);
+      product.returnPolicy = processedPolicy.url;
+    } else if (req.body.returnPolicy !== undefined) {
+      if (!req.body.returnPolicy) removeUploadedFile(product.returnPolicy);
+      product.returnPolicy = String(req.body.returnPolicy).trim();
+    }
     if (req.body.description !== undefined) product.description = req.body.description;
     if (req.body.specs !== undefined) product.specs = req.body.specs;
     if (req.body.tags !== undefined) product.tags = parseTags(req.body.tags);
@@ -118,12 +187,36 @@ const updateProduct = async (req, res) => {
       product.status = req.body.status === "Inactive" ? "Inactive" : "Active";
     }
 
-    if (req.file) {
-      const processed = await processImage(req.file, "products", req);
-      removeUploadedFile(product.image);
-      product.image = processed.url;
+    const files = collectUploadedFiles(req);
+    const newUrls = [];
+    for (const file of files) {
+      const processed = await processImage(file, "products", req);
+      newUrls.push(processed.url);
+    }
+
+    const existingList = req.body.existingImages !== undefined ? parseStringArray(req.body.existingImages) : null;
+    if (existingList !== null) {
+      const prevUrls = Array.isArray(product.images) && product.images.length
+        ? product.images
+        : product.image
+          ? [product.image]
+          : [];
+      for (const oldUrl of prevUrls) {
+        if (!existingList.includes(oldUrl)) removeUploadedFile(oldUrl);
+      }
+      product.images = [...existingList, ...newUrls];
+      product.image = product.images[0] || "";
+    } else if (newUrls.length) {
+      const prevUrls = Array.isArray(product.images) ? product.images : [];
+      for (const oldUrl of prevUrls) removeUploadedFile(oldUrl);
+      if (product.image && !prevUrls.includes(product.image)) removeUploadedFile(product.image);
+      product.images = newUrls;
+      product.image = newUrls[0] || "";
     } else if (req.body.image !== undefined) {
-      if (!req.body.image) removeUploadedFile(product.image);
+      if (!req.body.image) {
+        removeUploadedFile(product.image);
+        product.images = [];
+      }
       product.image = req.body.image;
     }
 
@@ -172,7 +265,13 @@ const deleteProduct = async (req, res) => {
     if (!deleted) {
       return res.status(404).json({ message: "Product not found" });
     }
-    removeUploadedFile(deleted.image);
+    const prevUrls = Array.isArray(deleted.images) && deleted.images.length
+      ? deleted.images
+      : deleted.image
+        ? [deleted.image]
+        : [];
+    for (const imgUrl of prevUrls) removeUploadedFile(imgUrl);
+    removeUploadedFile(deleted.returnPolicy);
 
     res.json({ message: "Product deleted", id: deleted._id.toString() });
   } catch (error) {

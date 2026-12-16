@@ -61,7 +61,11 @@
 .Orders-tag.is-paid, .Orders-tag.is-delivered { background: #dcf8e6; color: #07823b; }
 .Orders-tag.is-cod, .Orders-tag.is-processing { background: #e0ecff; color: #0754d6; }
 .Orders-tag.is-shipped { background: #ffeadb; color: #d65600; }
-.Orders-tag.is-pending { background: #e6e7ef; }
+.Orders-tag.is-out-for-delivery { background: #f3e8ff; color: #7e22ce; }
+.Orders-tag.is-cancelled, .Orders-tag.is-failed { background: #ffe4e8; color: #be123c; }
+.Orders-tag.is-pending { background: #e6e7ef; color: #334155; }
+.Orders-statusBtn { background: transparent; border: 0; padding: 0; cursor: pointer; transition: transform .15s ease; }
+.Orders-statusBtn:hover { transform: scale(1.04); }
 .Orders-actions { display: flex; justify-content: center; gap: 5px; }
 .Orders-actions button { display: grid; place-items: center; width: 33px; height: 33px; border: 0; border-radius: 50%; }
 .Orders-actions button:hover { transform: translateY(-2px) scale(1.08); }
@@ -93,6 +97,18 @@
 .Orders-modal footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
 .Orders-error { color: var(--red); }
 .Orders-toast { position: fixed; right: 16px; bottom: 16px; z-index: 1100; padding: 12px 20px; border-radius: 10px; background: var(--ink); color: #fff; animation: Orders-pop .25s; }
+.Orders-statusForm { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 20px; font-weight: 700; }
+.Orders-statusForm label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--ink); }
+.Orders-fieldLabel { display: block; font-size: 13px; font-weight: 700; color: var(--ink); margin-bottom: 8px; }
+.Orders-statusPills { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.Orders-statusPill { padding: 10px 12px; border-radius: 10px; border: 1.5px solid var(--line); background: #fff; color: var(--ink); font-size: 13px; font-weight: 700; cursor: pointer; text-align: center; transition: border-color .15s ease, background .15s ease, color .15s ease; }
+.Orders-statusPill:hover { border-color: var(--red); background: #fff5f6; }
+.Orders-statusPill.is-active { border-color: var(--red); background: var(--red); color: #fff; box-shadow: 0 6px 14px rgba(217, 16, 36, .2); }
+.Orders-statusMeta { grid-column: 1 / -1; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 10px 12px; border-radius: 10px; background: #f8fafc; border: 1px solid var(--line); font-size: 13px; font-weight: 500; }
+.Orders-statusFields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 12px; border-radius: 12px; background: #fff9fa; border: 1px solid #f4d6da; }
+.Orders-deliveredNote { margin: 0; padding: 10px 14px; border-radius: 10px; background: #dcf8e6; color: #07823b; font-size: 13px; }
+.Orders-trackingBox { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 14px; padding: 12px; border-radius: 10px; background: #f8fafc; border: 1px solid var(--line); font-size: 13px; }
+.Orders-trackingBox span { color: #64748b; }
 
 @keyframes Orders-fade { from { opacity: 0; } }
 @keyframes Orders-pop { from { opacity: 0; transform: translateY(16px) scale(.95); } }

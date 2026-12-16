@@ -241,6 +241,18 @@ const AllProducts = () => {
       setToast('Product added')
     }
   }
+  const toggleStatus = async product => {
+    try {
+      const res = await fetch(`${PRODUCTS_API}/${product.id}/status`, { method: 'PATCH' })
+      const updated = await res.json()
+      if (!res.ok) throw new Error(updated?.message || 'Status update failed')
+      const nextStatus = updated.status === 'Inactive' ? 'Inactive' : 'Active'
+      setProducts(all => all.map(p => p.id === product.id ? { ...p, status: nextStatus } : p))
+      setToast(`${product.title} is now ${nextStatus.toLowerCase()}`)
+    } catch {
+      setToast('Failed to update status')
+    }
+  }
   const remove = async ids => {
     try {
       await Promise.all(ids.map(id => fetch(`${PRODUCTS_API}/${id}`, { method: 'DELETE' })))
@@ -297,7 +309,14 @@ const AllProducts = () => {
                   <td data-label="Price">{money(p.price)}</td>
                   <td data-label="Discount"><span className="AllProducts-tag is-discount">{p.discount}%</span></td>
                   <td data-label="Stock">{p.stock}</td>
-                  <td data-label="Status"><span className={`AllProducts-tag is-${p.status.toLowerCase()}`}>{p.status === 'Active' ? '✓ ' : ''}{p.status}</span></td>
+                  <td data-label="Status">
+                    <button type="button" role="switch" aria-checked={p.status === 'Active'} title="Click to toggle status"
+                      className={`AllProducts-switch ${p.status === 'Active' ? 'is-on' : ''}`}
+                      onClick={() => toggleStatus(p)}>
+                      <span className="AllProducts-switchTrack" aria-hidden="true" />
+                      <span>{p.status}</span>
+                    </button>
+                  </td>
                   <td data-label="Added On" className="AllProducts-date">{fmtDate(p.date)}<br />{fmtTime(p.date)}</td>
                   <td data-label="Actions">
                     <div className="AllProducts-actions">

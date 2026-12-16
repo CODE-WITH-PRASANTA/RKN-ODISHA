@@ -1,5 +1,5 @@
 const express = require("express");
-const { upload } = require("../middleware/upload");
+const { uploadWithPdf } = require("../middleware/upload");
 const {
   getProducts,
   getProductById,
@@ -11,10 +11,16 @@ const {
 
 const router = express.Router();
 
+const productUpload = uploadWithPdf.fields([
+  { name: "images", maxCount: 10 },
+  { name: "image", maxCount: 1 },
+  { name: "returnPolicyFile", maxCount: 1 },
+]);
+
 router.get("/", getProducts);
 router.get("/:id", getProductById);
-router.post("/", upload.single("image"), createProduct);
-router.put("/:id", upload.single("image"), updateProduct);
+router.post("/", productUpload, createProduct);
+router.put("/:id", productUpload, updateProduct);
 router.patch("/:id/status", toggleProductStatus);
 router.delete("/:id", deleteProduct);
 

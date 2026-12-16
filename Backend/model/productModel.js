@@ -7,6 +7,11 @@ const productSchema = new mongoose.Schema(
       required: [true, "Product title is required"],
       trim: true,
     },
+    brandName: {
+      type: String,
+      default: "",
+      trim: true,
+    },
     category: {
       type: String,
       required: [true, "Category is required"],
@@ -22,6 +27,16 @@ const productSchema = new mongoose.Schema(
       default: 0,
       min: 0,
       max: 100,
+    },
+    stock: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    returnPolicy: {
+      type: String,
+      default: "",
+      trim: true,
     },
     description: {
       type: String,
@@ -39,10 +54,25 @@ const productSchema = new mongoose.Schema(
       type: String,
       default: "",
     },
+    images: {
+      type: [String],
+      default: [],
+    },
     status: {
       type: String,
       enum: ["Active", "Inactive"],
       default: "Active",
+    },
+    rating: {
+      type: Number,
+      default: 0,
+      min: 0,
+      max: 5,
+    },
+    reviewCount: {
+      type: Number,
+      default: 0,
+      min: 0,
     },
     date: {
       type: String,
