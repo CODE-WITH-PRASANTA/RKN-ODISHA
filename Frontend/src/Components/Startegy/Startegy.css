@@ -23,16 +23,16 @@
 
 .Startegy-breadcrumb-bar {
   width: 100%;
-  background-color: #fafafa;
-  border-bottom: 1px solid #eef0f3;
-  padding: 13px 0;
-  margin-bottom: 42px;
+  background-color: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+  padding: 11px 0;
+  margin-bottom: 22px;
 }
 
 .Startegy-breadcrumb {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 8px;
   font-size: 12.5px;
   color: #6b7280;
@@ -56,34 +56,118 @@
 }
 
 .Startegy-breadcrumb-current {
-  color: #9ca3af;
-  font-weight: 500;
+  color: #c81016;
+  font-weight: 600;
 }
 
 /* =========================================================
-   Centered Category Title & Counter
+   Editorial Category Hero Header
    ========================================================= */
 
 .Startegy-hero {
-  text-align: center;
-  margin-bottom: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 24px 28px;
+  margin-bottom: 28px;
+  background: linear-gradient(135deg, #f8fafc 0%, #ffffff 100%);
+  border: 1px solid #e2e8f0;
+  border-left: 4px solid #c81016;
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
+}
+
+.Startegy-hero-main {
+  min-width: 0;
+}
+
+.Startegy-eyebrow {
+  display: inline-block;
+  margin-bottom: 8px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #c81016;
 }
 
 .Startegy-heading {
-  margin: 0 0 12px;
+  margin: 0 0 6px;
   font-family: Georgia, 'Times New Roman', serif;
-  font-size: 44px;
-  font-weight: 500;
-  line-height: 1.18;
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1.2;
   letter-spacing: -0.01em;
   color: #181a1f;
+}
+
+.Startegy-heading-accent {
+  color: #c81016;
 }
 
 .Startegy-subtitle {
   margin: 0;
   font-size: 14px;
-  color: #6b7280;
+  color: #64748b;
   font-weight: 400;
+}
+
+.Startegy-hero-meta {
+  flex-shrink: 0;
+}
+
+.Startegy-hero-count {
+  min-width: 92px;
+  padding: 12px 18px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  text-align: center;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+}
+
+.Startegy-hero-count strong {
+  display: block;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: #c81016;
+}
+
+.Startegy-hero-count span {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+@media (max-width: 640px) {
+  .Startegy-hero {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 18px 18px;
+    gap: 14px;
+  }
+
+  .Startegy-heading {
+    font-size: 26px;
+  }
+
+  .Startegy-hero-count {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 8px 14px;
+  }
+
+  .Startegy-hero-count strong {
+    font-size: 20px;
+  }
 }
 
 /* =========================================================

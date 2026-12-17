@@ -7,7 +7,7 @@
   width: 100%;
   background-color: #ffffff;
   color: #181a1f;
-  padding-bottom: 84px;
+  padding-bottom: 0;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
     sans-serif;
 }
@@ -44,18 +44,51 @@
 
 .ArticleDetail-breadcrumb-bar {
   width: 100%;
-  background-color: #fafafa;
-  border-bottom: 1px solid #eceef2;
-  padding: 13px 0;
+  background-color: #ffffff;
+  border-bottom: 1px solid #eef0f4;
+  padding: 12px 0;
+}
+
+.ArticleDetail-breadcrumb-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 
 .ArticleDetail-breadcrumb {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
   font-size: 12.5px;
   color: #6b7280;
+}
+
+.ArticleDetail-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #1e293b;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+}
+
+.ArticleDetail-back-btn:hover {
+  border-color: #c81016;
+  color: #c81016;
+  background: #fff5f6;
 }
 
 .ArticleDetail-breadcrumb-link {
@@ -76,8 +109,8 @@
 }
 
 .ArticleDetail-breadcrumb-current {
-  color: #9ca3af;
-  font-weight: 400;
+  color: #c81016;
+  font-weight: 600;
 }
 
 /* =========================================================
@@ -85,36 +118,32 @@
    ========================================================= */
 
 .ArticleDetail-split-hero {
-  background: linear-gradient(180deg, #fafafa 0%, #ffffff 100%);
+  background: linear-gradient(180deg, #fffafa 0%, #ffffff 100%);
   border-bottom: 1px solid #eef0f3;
-  padding: 44px 0 56px;
+  padding: 24px 0 32px;
 }
 
 .ArticleDetail-hero-grid {
   display: grid;
-  grid-template-columns: 1.08fr 0.92fr;
-  align-items: center;
-  gap: 52px;
-  min-height: calc(100vh - 175px);
+  grid-template-columns: 1fr;
+  gap: 24px;
 }
 
-/* Left Side Image */
+/* Top Featured Image */
 .ArticleDetail-hero-media {
   width: 100%;
-  height: 100%;
 }
 
 .ArticleDetail-hero-figure {
   position: relative;
   margin: 0;
   width: 100%;
-  height: 100%;
-  min-height: 460px;
-  max-height: 640px;
-  border-radius: 16px;
+  height: 460px;
+  border-radius: 18px;
   overflow: hidden;
   background-color: #f3f4f6;
-  box-shadow: 0 24px 54px rgba(24, 26, 31, 0.12);
+  border: 1px solid rgba(24, 26, 31, 0.06);
+  box-shadow: 0 20px 44px rgba(24, 26, 31, 0.1);
 }
 
 .ArticleDetail-hero-img {
@@ -161,6 +190,8 @@
 }
 
 .ArticleDetail-category-pill {
+  display: inline-block;
+  text-decoration: none;
   background-color: rgba(200, 16, 22, 0.09);
   color: #c81016;
   font-size: 12px;
@@ -181,18 +212,18 @@
 }
 
 .ArticleDetail-title {
-  margin: 0 0 20px;
+  margin: 0 0 14px;
   font-family: Georgia, 'Times New Roman', serif;
-  font-size: 46px;
-  font-weight: 500;
-  line-height: 1.14;
+  font-size: 38px;
+  font-weight: 600;
+  line-height: 1.18;
   letter-spacing: -0.02em;
   color: #181a1f;
 }
 
 .ArticleDetail-lead {
-  margin: 0 0 32px;
-  font-size: 17px;
+  margin: 0 0 24px;
+  font-size: 16.5px;
   line-height: 1.65;
   color: #4b5563;
 }

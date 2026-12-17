@@ -65,6 +65,11 @@
 .AllNews__toggle--Scheduled { color: #2463d8; background: #e5efff; }
 .AllNews__toggle--Scheduled .AllNews__toggleTrack { background: #2563eb; }
 .AllNews__toggle--Scheduled .AllNews__toggleThumb { left: 2px; }
+.AllNews__toggle--hotOn { color: #c81016; background: #ffe4e6; }
+.AllNews__toggle--hotOn .AllNews__toggleTrack { background: #dc2626; }
+.AllNews__toggle--hotOff { color: #475569; background: #f1f5f9; }
+.AllNews__toggle--hotOff .AllNews__toggleTrack { background: #94a3b8; }
+.AllNews__toggle--hotOff .AllNews__toggleThumb { left: 2px; }
 .AllNews__inline { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
 .AllNews__action { display: grid; place-items: center; width: 31px; height: 29px; border: 0; border-radius: 9px; transition: transform 0.2s; }
 .AllNews__action:hover { transform: translateY(-2px) scale(1.08); }

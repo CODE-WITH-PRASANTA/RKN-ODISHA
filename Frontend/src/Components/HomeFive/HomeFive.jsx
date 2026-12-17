@@ -1,4 +1,13 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  fetchPublishedNews,
+  filterNewsByCategory,
+  formatTimeAgo,
+  getArticleLink,
+  getCategoryLink,
+  resolveNewsImage,
+} from '../../utils/newsStore';
 import './HomeFive.css';
 
 import home1 from '../../assets/newsletter.webp';
@@ -40,122 +49,42 @@ const CommentIcon = () => (
 );
 
 const HomeFive = () => {
-  const sections = [
-    {
-      key: 'tech',
-      title: 'TECH',
-      href: '#tech',
-      lead: {
-        id: 501,
-        image: home1,
-        time: '1min',
-        headline: 'The Rise of AI-Powered Personal Assistants: How They Manage',
-        author: 'David Peterson',
-        avatar: home2,
-        comments: 2,
-        link: '#tech-501',
-      },
-      items: [
-        {
-          id: 502,
-          headline: 'Tech Innovations Reshaping the Retail Landscape: AI Payments',
-          time: '55min',
-          image: home2,
-          link: '#tech-502',
-        },
-        {
-          id: 503,
-          headline: 'Balancing Work and Wellness: Tech Solutions for Healthy',
-          time: '1h',
-          image: home3,
-          link: '#tech-503',
-        },
-        {
-          id: 504,
-          headline: 'The Importance of Sleep: Tips for Better Rest and Recovery',
-          time: '2h',
-          image: home1,
-          link: '#tech-504',
-        },
-      ],
-    },
-    {
-      key: 'business',
-      title: 'BUSINESS',
-      href: '#business',
-      lead: {
-        id: 511,
-        image: home2,
-        time: '12h',
-        headline: 'The Future of Sustainable Living: Driving Eco-Friendly Lifestyles',
-        author: 'Anna Luis',
-        avatar: home3,
-        comments: 1,
-        link: '#business-511',
-      },
-      items: [
-        {
-          id: 512,
-          headline: 'Business Agility the Digital Age: Leveraging AI and Automation',
-          time: '7d',
-          image: home3,
-          link: '#business-512',
-        },
-        {
-          id: 513,
-          headline: 'The Art of Baking: From Classic Bread to Artisan Pastries',
-          time: '9d',
-          image: home1,
-          link: '#business-513',
-        },
-        {
-          id: 514,
-          headline: 'AI and Marketing: Unlocking Customer Insights',
-          time: '16d',
-          image: home2,
-          link: '#business-514',
-        },
-      ],
-    },
-    {
-      key: 'arts',
-      title: 'ARTS & ENTERTAINMENTS',
-      href: '#arts-entertainments',
-      lead: {
-        id: 521,
-        image: home3,
-        time: '23d',
-        headline: 'Hidden Gems: Underrated Travel Destinations Around the World',
-        author: 'David Peterson',
-        avatar: home1,
-        comments: 15,
-        link: '#arts-521',
-      },
-      items: [
-        {
-          id: 522,
-          headline: 'Eco-Tourism: Traveling Responsibly and Sustainably',
-          time: '29d',
-          image: home1,
-          link: '#arts-522',
-        },
-        {
-          id: 523,
-          headline: 'Solo Travel: Some Tips and Destinations for the Adventurous...',
-          time: '2mo',
-          image: home2,
-          link: '#arts-523',
-        },
-        {
-          id: 524,
-          headline: 'AI-Powered Financial Planning: How Algorithms Revolutionizing',
-          time: '2mo',
-          image: home3,
-          link: '#arts-524',
-        },
-      ],
-    },
+  const [liveNews, setLiveNews] = useState([]);
+
+  useEffect(() => {
+    fetchPublishedNews().then(setLiveNews);
+  }, []);
+
+  const sectionConfigs = [
+    { key: 'tech', title: 'TECH', category: 'Tech' },
+    { key: 'business', title: 'BUSINESS', category: 'Business' },
+    { key: 'arts', title: 'ARTS & ENTERTAINMENTS', category: 'Arts & Entertainments' },
   ];
+
+  const sections = sectionConfigs.map((sec) => {
+    const dbItems = filterNewsByCategory(liveNews, sec.category);
+    const first = dbItems[0];
+    const lead = first
+      ? {
+          id: first._id || first.id,
+          image: resolveNewsImage(first.image, home1),
+          time: formatTimeAgo(first),
+          headline: first.title,
+          author: first.author || 'RKN Odisha',
+          avatar: resolveNewsImage(first.authorImage, home2),
+          comments: Number(first.views) || 0,
+          link: getArticleLink(first),
+        }
+      : null;
+    const items = dbItems.slice(1, 4).map((item) => ({
+      id: item._id || item.id,
+      headline: item.title,
+      time: formatTimeAgo(item),
+      image: resolveNewsImage(item.image, home1),
+      link: getArticleLink(item),
+    }));
+    return { ...sec, href: getCategoryLink(sec.category), lead, items };
+  });
 
   return (
     <section className="HomeFive" aria-label="Tech, Business, and Arts & Entertainments">
@@ -164,13 +93,14 @@ const HomeFive = () => {
           {sections.map((section) => (
             <div key={section.key} className="HomeFive-column">
               <div className="HomeFive-header">
-                <a href={section.href} className="HomeFive-heading-link">
+                <Link to={section.href} className="HomeFive-heading-link">
                   <h2 className="HomeFive-heading">{section.title}</h2>
                   <ChevronRightIcon />
-                </a>
+                </Link>
               </div>
 
-              <a href={section.lead.link} className="HomeFive-lead-card">
+              {section.lead && (
+              <Link to={section.lead.link} className="HomeFive-lead-card">
                 <div className="HomeFive-lead-stage">
                   <img
                     src={section.lead.image}
@@ -200,11 +130,12 @@ const HomeFive = () => {
                     </div>
                   </div>
                 </div>
-              </a>
+              </Link>
+              )}
 
               <div className="HomeFive-list">
                 {section.items.map((item) => (
-                  <a key={item.id} href={item.link} className="HomeFive-item">
+                  <Link key={item.id} to={item.link} className="HomeFive-item">
                     <div className="HomeFive-item-content">
                       <h4 className="HomeFive-item-title">{item.headline}</h4>
                       <span className="HomeFive-item-time">{item.time}</span>
@@ -213,7 +144,7 @@ const HomeFive = () => {
                     <div className="HomeFive-item-thumb">
                       <img src={item.image} alt={item.headline} />
                     </div>
-                  </a>
+                  </Link>
                 ))}
               </div>
             </div>

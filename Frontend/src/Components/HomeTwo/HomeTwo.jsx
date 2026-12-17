@@ -1,4 +1,13 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  fetchPublishedNews,
+  filterNewsByCategory,
+  formatTimeAgo,
+  getArticleLink,
+  getCategoryLink,
+  resolveNewsImage,
+} from '../../utils/newsStore';
 import './HomeTwo.css';
 
 import home1 from '../../assets/newsletter.webp';
@@ -40,78 +49,38 @@ const CommentIcon = () => (
 );
 
 const HomeTwo = () => {
-  const politicsArticles = [
-    {
-      id: 201,
-      title: 'The Future of Sustainable Living: Driving Eco-Friendly Lifestyles',
-      time: '12h',
-      image: home2,
-      link: '#politics-201',
-    },
-    {
-      id: 202,
-      title: 'Eco-Tourism: Traveling Responsibly and Sustainably',
-      time: '29d',
-      image: home3,
-      link: '#politics-202',
-    },
-    {
-      id: 203,
-      title: 'Tech Tools for your Time Management: Enhancing Productivity',
-      time: '3mo',
-      image: home1,
-      link: '#politics-203',
-    },
-    {
-      id: 204,
-      title: 'Potential of Immersive Technologies help your Business Grow',
-      time: '1yr',
-      image: home2,
-      link: '#politics-204',
-    },
-  ];
+  const [liveNews, setLiveNews] = useState([]);
 
-  const featuredCenterStory = {
-    id: 210,
-    image: home1,
-    time: '2h',
-    title: 'The Importance of Sleep: Tips for Better Rest and...',
-    author: 'Sarah Eddrissi',
-    avatar: home3,
-    comments: 0,
-    link: '#featured-210',
-  };
+  useEffect(() => {
+    fetchPublishedNews().then(setLiveNews);
+  }, []);
 
-  const mediaArticles = [
-    {
-      id: 221,
-      title: 'Solo Travel: Some Tips and Destinations for the Adventurous...',
-      time: '2mo',
-      image: home3,
-      link: '#media-221',
-    },
-    {
-      id: 222,
-      title: 'Gaming in the Age of AI: Strategies for Startups',
-      time: '9mo',
-      image: home1,
-      link: '#media-222',
-    },
-    {
-      id: 223,
-      title: 'Virtual Reality and Mental Health: Exploring the Therapeutic',
-      time: '7mo',
-      image: home2,
-      link: '#media-223',
-    },
-    {
-      id: 224,
-      title: 'Smart Homes, Smarter Living: Exploring IoT and AI',
-      time: '23d',
-      image: home1,
-      link: '#media-224',
-    },
-  ];
+  const toListItems = (cat) =>
+    filterNewsByCategory(liveNews, cat)
+      .slice(0, 4)
+      .map((item) => ({
+        id: item._id || item.id,
+        title: item.title,
+        time: formatTimeAgo(item),
+        image: resolveNewsImage(item.image, home1),
+        link: getArticleLink(item),
+      }));
+
+  const politicsArticles = toListItems('Politics');
+  const mediaArticles = toListItems('Media');
+  const featuredItem = liveNews.find((n) => n.hotNews || n.featured) || liveNews[0] || null;
+  const featuredCenterStory = featuredItem
+    ? {
+        id: featuredItem._id || featuredItem.id,
+        image: resolveNewsImage(featuredItem.image, home1),
+        time: formatTimeAgo(featuredItem),
+        title: featuredItem.title,
+        author: featuredItem.author || 'RKN Odisha',
+        avatar: resolveNewsImage(featuredItem.authorImage, home3),
+        comments: Number(featuredItem.views) || 0,
+        link: getArticleLink(featuredItem),
+      }
+    : null;
 
   return (
     <section className="HomeTwo" aria-label="Politics and Media Highlights">
@@ -120,15 +89,15 @@ const HomeTwo = () => {
           {/* ================= LEFT COLUMN: POLITICS ================= */}
           <div className="HomeTwo-column">
             <div className="HomeTwo-header">
-              <a href="#politics" className="HomeTwo-heading-link">
+              <Link to={getCategoryLink('Politics')} className="HomeTwo-heading-link">
                 <h2 className="HomeTwo-heading">POLTICS</h2>
                 <ChevronRightIcon />
-              </a>
+              </Link>
             </div>
 
             <div className="HomeTwo-list">
               {politicsArticles.map((item) => (
-                <a key={item.id} href={item.link} className="HomeTwo-item">
+                <Link key={item.id} to={item.link} className="HomeTwo-item">
                   <div className="HomeTwo-item-content">
                     <h3 className="HomeTwo-item-title">{item.title}</h3>
                     <span className="HomeTwo-item-time">{item.time}</span>
@@ -136,14 +105,15 @@ const HomeTwo = () => {
                   <div className="HomeTwo-item-thumb">
                     <img src={item.image} alt={item.title} />
                   </div>
-                </a>
+                </Link>
               ))}
             </div>
           </div>
 
           {/* ================= CENTER COLUMN: FLOWER-FRAME FEATURE ================= */}
           <div className="HomeTwo-center">
-            <a href={featuredCenterStory.link} className="HomeTwo-feature-card">
+            {featuredCenterStory && (
+            <Link to={featuredCenterStory.link} className="HomeTwo-feature-card">
               <div className="HomeTwo-flower-stage">
                 {/* Blooming Flower Frame Petals & Ornate Frame */}
                 <span className="HomeTwo-petal HomeTwo-petal-tl" aria-hidden="true" />
@@ -183,21 +153,22 @@ const HomeTwo = () => {
                   </div>
                 </div>
               </div>
-            </a>
+            </Link>
+            )}
           </div>
 
           {/* ================= RIGHT COLUMN: MEDIA ================= */}
           <div className="HomeTwo-column">
             <div className="HomeTwo-header">
-              <a href="#media" className="HomeTwo-heading-link">
+              <Link to={getCategoryLink('Media')} className="HomeTwo-heading-link">
                 <h2 className="HomeTwo-heading">MEDIA</h2>
                 <ChevronRightIcon />
-              </a>
+              </Link>
             </div>
 
             <div className="HomeTwo-list">
               {mediaArticles.map((item) => (
-                <a key={item.id} href={item.link} className="HomeTwo-item">
+                <Link key={item.id} to={item.link} className="HomeTwo-item">
                   <div className="HomeTwo-item-content">
                     <h3 className="HomeTwo-item-title">{item.title}</h3>
                     <span className="HomeTwo-item-time">{item.time}</span>
@@ -205,7 +176,7 @@ const HomeTwo = () => {
                   <div className="HomeTwo-item-thumb">
                     <img src={item.image} alt={item.title} />
                   </div>
-                </a>
+                </Link>
               ))}
             </div>
           </div>

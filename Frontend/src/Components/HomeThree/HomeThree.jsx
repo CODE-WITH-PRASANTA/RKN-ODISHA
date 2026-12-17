@@ -1,4 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  fetchPublishedNews,
+  formatTimeAgo,
+  getArticleLink,
+  resolveNewsImage,
+} from '../../utils/newsStore';
 import './HomeThree.css';
 
 import home1 from '../../assets/newsletter.webp';
@@ -41,72 +48,34 @@ const CommentIcon = () => (
 
 const HomeThree = () => {
   const [slideOffset, setSlideOffset] = useState(0);
+  const [liveNews, setLiveNews] = useState([]);
 
-  const hotStories = [
-    {
-      id: 301,
-      image: home1,
-      title: 'Hidden Gems: Underrated Travel Destinations Around...',
-      time: '23d',
-      comments: 15,
-      link: '#hot-301',
-    },
-    {
-      id: 302,
-      image: home2,
-      title: 'Eco-Tourism: Traveling Responsibly and Sustainably',
-      time: '29d',
-      comments: 20,
-      link: '#hot-302',
-    },
-    {
-      id: 303,
-      image: home3,
-      title: 'Solo Travel: Some Tips and Destinations for the...',
-      time: '2mo',
-      comments: 5,
-      link: '#hot-303',
-    },
-    {
-      id: 304,
-      image: home1,
-      title: 'AI-Powered Financial Planning: How Algorithms...',
-      time: '2mo',
-      comments: 2,
-      link: '#hot-304',
-    },
-    {
-      id: 305,
-      image: home2,
-      title: 'Tech Tools for your Time Management: Enhancing...',
-      time: '3mo',
-      comments: 19,
-      link: '#hot-305',
-    },
-    {
-      id: 306,
-      image: home3,
-      title: 'Smart Odisha: Digital Public Services & Rural Connectivity',
-      time: '4d',
-      comments: 11,
-      link: '#hot-306',
-    },
-    {
-      id: 307,
-      image: home1,
-      title: 'Sustainable Living: Practical Steps for Modern Homes',
-      time: '1w',
-      comments: 8,
-      link: '#hot-307',
-    },
-  ];
+  useEffect(() => {
+    fetchPublishedNews().then(setLiveNews);
+  }, []);
+
+  const hotStories = liveNews
+    .filter((n) => n.hotNews)
+    .map((item) => ({
+      id: item._id || item.id,
+      image: resolveNewsImage(item.image, home1),
+      title: item.title,
+      time: formatTimeAgo(item),
+      comments: Array.isArray(item.comments) ? item.comments.length : Number(item.views) || 0,
+      link: getArticleLink(item),
+    }));
+
+  if (hotStories.length === 0) {
+    return null;
+  }
 
   const handleNextStories = () => {
     setSlideOffset((prev) => (prev + 1) % hotStories.length);
   };
 
-  const visibleStories = [0, 1, 2, 3, 4].map(
-    (idx) => hotStories[(slideOffset + idx) % hotStories.length]
+  const visibleCount = Math.min(5, hotStories.length);
+  const visibleStories = Array.from({ length: visibleCount }, (_, idx) =>
+    hotStories[(slideOffset + idx) % hotStories.length]
   );
 
   return (
@@ -119,9 +88,9 @@ const HomeThree = () => {
         <div className="HomeThree-carousel">
           <div className="HomeThree-grid">
             {visibleStories.map((story) => (
-              <a
+              <Link
                 key={`${story.id}-${slideOffset}`}
-                href={story.link}
+                to={story.link}
                 className="HomeThree-card"
               >
                 <div className="HomeThree-thumb">
@@ -142,18 +111,20 @@ const HomeThree = () => {
                     <span>{story.comments}</span>
                   </span>
                 </div>
-              </a>
+              </Link>
             ))}
           </div>
 
-          <button
-            type="button"
-            className="HomeThree-next-btn"
-            onClick={handleNextStories}
-            aria-label="Next Hot Now stories"
-          >
-            <ChevronRightIcon />
-          </button>
+          {hotStories.length > 5 && (
+            <button
+              type="button"
+              className="HomeThree-next-btn"
+              onClick={handleNextStories}
+              aria-label="Next Hot Now stories"
+            >
+              <ChevronRightIcon />
+            </button>
+          )}
         </div>
       </div>
     </section>

@@ -9,7 +9,7 @@ const ALLOWED_DOC_MIMES = new Set([...ALLOWED_MIMES, "application/pdf"]);
 
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 10 * 1024 * 1024 },
+  limits: { fileSize: 10 * 1024 * 1024, fieldSize: 25 * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
     if (ALLOWED_MIMES.has(file.mimetype)) {
       cb(null, true);

@@ -381,10 +381,6 @@ const DraftNews = ({ onChange = () => {}, onPublish = () => {} }) => {
                       className="DraftNews__action DraftNews__action--edit" onClick={() => navigate(`/news/add?edit=${n.id}`, { state: { news: n } })}>
                       <Icon name="edit" />
                     </button>
-                    <button type="button" title="Archive" aria-label={`archive ${n.title}`}
-                      className="DraftNews__action DraftNews__action--view" onClick={() => moveStatus(n, "Archived", "Archived from Drafts", "Moved to archive")}>
-                      <Icon name="archive" />
-                    </button>
                     <button type="button" title="delete" aria-label={`delete ${n.title}`}
                       className="DraftNews__action DraftNews__action--delete" onClick={() => setPopup({ type: "delete", item: n })}>
                       <Icon name="delete" />

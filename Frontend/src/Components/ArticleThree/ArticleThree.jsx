@@ -1,4 +1,10 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  formatDisplayDate,
+  getArticleLink,
+  resolveNewsImage,
+} from '../../utils/newsStore';
 import newsImg from '../../assets/newsletter.webp';
 import post1 from '../../assets/post-2.webp';
 import post2 from '../../assets/post-1.webp';
@@ -55,39 +61,65 @@ const MoonIcon = () => (
   </svg>
 );
 
-const ArticleThree = () => {
+const ArticleThree = ({ article = null, allNews = [] }) => {
   const [commentOpen, setCommentOpen] = useState(false);
   const [comments, setComments] = useState([]);
   const [authorName, setAuthorName] = useState('');
   const [commentText, setCommentText] = useState('');
   const [softAccent, setSoftAccent] = useState(false);
 
-  const relatedTopics = [
-    {
-      id: 1,
-      title: 'The Art of Baking: From Classic Bread to Artisan Pastries',
-      date: 'Feb 28, 2024',
-      image: post1,
-    },
-    {
-      id: 2,
-      title: 'AI and Marketing: Unlocking Customer Insights',
-      date: 'Feb 22, 2024',
-      image: newsImg,
-    },
-    {
-      id: 3,
-      title: 'Hidden Gems: Underrated Travel Destinations Around the World',
-      date: 'Feb 14, 2024',
-      image: post2,
-    },
-    {
-      id: 4,
-      title: 'Eco-Tourism: Traveling Responsibly and Sustainably',
-      date: 'Feb 8, 2024',
-      image: post3,
-    },
-  ];
+  const displayAuthor = article?.author || 'Amir Nisi';
+  const displayAuthorAvatar = resolveNewsImage(article?.authorImage, newsImg);
+  const displayAuthorBio = article
+    ? `${article.authorDesignation ? `${article.authorDesignation} — ` : ''}Editorial contributor covering ${article.category || 'News'} stories for RKN Odisha.`
+    : 'Creative and experienced content writer with 6+ years of experience crafting unique content strategies for RKN Odisha to turn everyday readers into engaged community members.';
+
+  const currentIdx = allNews.findIndex(
+    (n) => (n._id || n.id) === (article?._id || article?.id)
+  );
+  const prevDbArticle = currentIdx > 0 ? allNews[currentIdx - 1] : null;
+  const nextDbArticle =
+    currentIdx >= 0 && currentIdx < allNews.length - 1 ? allNews[currentIdx + 1] : null;
+
+  const dbRelatedTopics = allNews
+    .filter((n) => (n._id || n.id) !== (article?._id || article?.id))
+    .slice(0, 4)
+    .map((n, idx) => ({
+      id: n._id || n.id,
+      title: n.title,
+      date: formatDisplayDate(n) || 'Recent',
+      image: resolveNewsImage(n.image, [post1, newsImg, post2, post3][idx % 4]),
+      to: getArticleLink(n),
+    }));
+
+  const relatedTopics = article
+    ? dbRelatedTopics
+    : [
+        {
+          id: 1,
+          title: 'The Art of Baking: From Classic Bread to Artisan Pastries',
+          date: 'Feb 28, 2024',
+          image: post1,
+        },
+        {
+          id: 2,
+          title: 'AI and Marketing: Unlocking Customer Insights',
+          date: 'Feb 22, 2024',
+          image: newsImg,
+        },
+        {
+          id: 3,
+          title: 'Hidden Gems: Underrated Travel Destinations Around the World',
+          date: 'Feb 14, 2024',
+          image: post2,
+        },
+        {
+          id: 4,
+          title: 'Eco-Tourism: Traveling Responsibly and Sustainably',
+          date: 'Feb 8, 2024',
+          image: post3,
+        },
+      ];
 
   const handleScrollTop = (e) => {
     if (e) e.preventDefault();
@@ -116,189 +148,176 @@ const ArticleThree = () => {
       className={`ArticleThree ${softAccent ? 'is-tinted' : ''}`}
       aria-label="Author, Article Navigation, Related Stories and Comments"
     >
-      {/* ================= FULL-WIDTH AUTHOR & PREV/NEXT SECTION ================= */}
-      <section className="ArticleThree-section ArticleThree-author-section">
-        <div className="ArticleThree-container">
-          {/* Author Box */}
-          <div className="ArticleThree-author-card">
-            <img
-              src={newsImg}
-              alt="Amir Nisi"
-              className="ArticleThree-author-avatar"
-            />
-            <div className="ArticleThree-author-content">
-              <h2 className="ArticleThree-author-name">Amir Nisi</h2>
-              <p className="ArticleThree-author-bio">
-                Creative and experienced content writer with 6+ years of
-                experience crafting unique content strategies for RKN Odisha to
-                turn everyday readers into engaged community members.
-              </p>
-              <div className="ArticleThree-author-socials" aria-label="Author social links">
-                <a
-                  href="#medium"
-                  onClick={handleScrollTop}
-                  className="ArticleThree-social-link"
-                  aria-label="Medium"
+      {/* ================= FULL-WIDTH PREV/NEXT SECTION ================= */}
+      {(!article || prevDbArticle || nextDbArticle) && (
+        <section className="ArticleThree-section ArticleThree-author-section">
+          <div className="ArticleThree-container">
+            {!article && (
+              <>
+                {/* Author Box (fallback only when no DB article) */}
+                <div className="ArticleThree-author-card">
+                  <img
+                    src={displayAuthorAvatar}
+                    alt={displayAuthor}
+                    className="ArticleThree-author-avatar"
+                  />
+                  <div className="ArticleThree-author-content">
+                    <h2 className="ArticleThree-author-name">{displayAuthor}</h2>
+                    <p className="ArticleThree-author-bio">
+                      {displayAuthorBio}
+                    </p>
+                    <div className="ArticleThree-author-socials" aria-label="Author social links">
+                      <a
+                        href="#medium"
+                        onClick={handleScrollTop}
+                        className="ArticleThree-social-link"
+                        aria-label="Medium"
+                      >
+                        <MediumIcon />
+                      </a>
+                      <a
+                        href="#x"
+                        onClick={handleScrollTop}
+                        className="ArticleThree-social-link"
+                        aria-label="X"
+                      >
+                        <XSocialIcon />
+                      </a>
+                      <a
+                        href="#linkedin"
+                        onClick={handleScrollTop}
+                        className="ArticleThree-social-link"
+                        aria-label="LinkedIn"
+                      >
+                        <LinkedInIcon />
+                      </a>
+                    </div>
+                  </div>
+                </div>
+                <hr className="ArticleThree-divider" />
+              </>
+            )}
+
+            {/* Prev / Next Article Row */}
+            <nav className="ArticleThree-prevnext" aria-label="Article navigation">
+              {prevDbArticle ? (
+                <Link
+                  to={getArticleLink(prevDbArticle)}
+                  className="ArticleThree-nav-item ArticleThree-nav-prev"
                 >
-                  <MediumIcon />
-                </a>
+                  <img
+                    src={resolveNewsImage(prevDbArticle.image, post1)}
+                    alt={prevDbArticle.title}
+                    className="ArticleThree-nav-thumb"
+                  />
+                  <div className="ArticleThree-nav-text">
+                    <span className="ArticleThree-nav-label">Prev Article</span>
+                    <h3 className="ArticleThree-nav-title">{prevDbArticle.title}</h3>
+                  </div>
+                </Link>
+              ) : !article ? (
                 <a
-                  href="#x"
+                  href="#prev-article"
                   onClick={handleScrollTop}
-                  className="ArticleThree-social-link"
-                  aria-label="X"
+                  className="ArticleThree-nav-item ArticleThree-nav-prev"
                 >
-                  <XSocialIcon />
+                  <img
+                    src={post1}
+                    alt="Previous Article"
+                    className="ArticleThree-nav-thumb"
+                  />
+                  <div className="ArticleThree-nav-text">
+                    <span className="ArticleThree-nav-label">Prev Article</span>
+                    <h3 className="ArticleThree-nav-title">
+                      Tech Innovations Reshaping the Retail Landscape: AI Payments
+                    </h3>
+                  </div>
                 </a>
+              ) : <div />}
+
+              {nextDbArticle ? (
+                <Link
+                  to={getArticleLink(nextDbArticle)}
+                  className="ArticleThree-nav-item ArticleThree-nav-next"
+                >
+                  <div className="ArticleThree-nav-text">
+                    <span className="ArticleThree-nav-label">Next Article</span>
+                    <h3 className="ArticleThree-nav-title">{nextDbArticle.title}</h3>
+                  </div>
+                  <img
+                    src={resolveNewsImage(nextDbArticle.image, newsImg)}
+                    alt={nextDbArticle.title}
+                    className="ArticleThree-nav-thumb"
+                  />
+                </Link>
+              ) : !article ? (
                 <a
-                  href="#linkedin"
+                  href="#next-article"
                   onClick={handleScrollTop}
-                  className="ArticleThree-social-link"
-                  aria-label="LinkedIn"
+                  className="ArticleThree-nav-item ArticleThree-nav-next"
                 >
-                  <LinkedInIcon />
+                  <div className="ArticleThree-nav-text">
+                    <span className="ArticleThree-nav-label">Next Article</span>
+                    <h3 className="ArticleThree-nav-title">
+                      The Rise of AI-Powered Personal Assistants: How They Manage
+                    </h3>
+                  </div>
+                  <img
+                    src={newsImg}
+                    alt="Next Article"
+                    className="ArticleThree-nav-thumb"
+                  />
                 </a>
-              </div>
+              ) : <div />}
+            </nav>
+          </div>
+        </section>
+      )}
+
+      {/* ================= FULL-WIDTH RELATED TOPICS SECTION ================= */}
+      {relatedTopics.length > 0 && (
+        <section className="ArticleThree-section ArticleThree-related-section">
+          <div className="ArticleThree-container">
+            <h2 className="ArticleThree-related-heading">Related to this topic:</h2>
+
+            <div className="ArticleThree-related-grid">
+              {relatedTopics.map((item) => (
+                <article key={item.id} className="ArticleThree-card">
+                  {item.to ? (
+                    <Link to={item.to} className="ArticleThree-card-link">
+                      <div className="ArticleThree-card-img-wrap">
+                        <img
+                          src={item.image}
+                          alt={item.title}
+                          className="ArticleThree-card-img"
+                        />
+                      </div>
+                      <h3 className="ArticleThree-card-title">{item.title}</h3>
+                      <time className="ArticleThree-card-date">{item.date}</time>
+                    </Link>
+                  ) : (
+                    <a
+                      href="#related-story"
+                      onClick={handleScrollTop}
+                      className="ArticleThree-card-link"
+                    >
+                      <div className="ArticleThree-card-img-wrap">
+                        <img
+                          src={item.image}
+                          alt={item.title}
+                          className="ArticleThree-card-img"
+                        />
+                      </div>
+                      <h3 className="ArticleThree-card-title">{item.title}</h3>
+                      <time className="ArticleThree-card-date">{item.date}</time>
+                    </a>
+                  )}
+                </article>
+              ))}
             </div>
           </div>
-
-          <hr className="ArticleThree-divider" />
-
-          {/* Prev / Next Article Row */}
-          <nav className="ArticleThree-prevnext" aria-label="Article navigation">
-            <a
-              href="#prev-article"
-              onClick={handleScrollTop}
-              className="ArticleThree-nav-item ArticleThree-nav-prev"
-            >
-              <img
-                src={post1}
-                alt="Previous Article"
-                className="ArticleThree-nav-thumb"
-              />
-              <div className="ArticleThree-nav-text">
-                <span className="ArticleThree-nav-label">Prev Article</span>
-                <h3 className="ArticleThree-nav-title">
-                  Tech Innovations Reshaping the Retail Landscape: AI Payments
-                </h3>
-              </div>
-            </a>
-
-            <a
-              href="#next-article"
-              onClick={handleScrollTop}
-              className="ArticleThree-nav-item ArticleThree-nav-next"
-            >
-              <div className="ArticleThree-nav-text">
-                <span className="ArticleThree-nav-label">Next Article</span>
-                <h3 className="ArticleThree-nav-title">
-                  The Rise of AI-Powered Personal Assistants: How They Manage
-                </h3>
-              </div>
-              <img
-                src={newsImg}
-                alt="Next Article"
-                className="ArticleThree-nav-thumb"
-              />
-            </a>
-          </nav>
-        </div>
-      </section>
-
-      {/* ================= FULL-WIDTH RELATED TOPICS & COMMENTS SECTION ================= */}
-      <section className="ArticleThree-section ArticleThree-related-section">
-        <div className="ArticleThree-container">
-          <h2 className="ArticleThree-related-heading">Related to this topic:</h2>
-
-          <div className="ArticleThree-related-grid">
-            {relatedTopics.map((item) => (
-              <article key={item.id} className="ArticleThree-card">
-                <a
-                  href="#related-story"
-                  onClick={handleScrollTop}
-                  className="ArticleThree-card-link"
-                >
-                  <div className="ArticleThree-card-img-wrap">
-                    <img
-                      src={item.image}
-                      alt={item.title}
-                      className="ArticleThree-card-img"
-                    />
-                  </div>
-                  <h3 className="ArticleThree-card-title">{item.title}</h3>
-                  <time className="ArticleThree-card-date">{item.date}</time>
-                </a>
-              </article>
-            ))}
-          </div>
-
-          {/* Comments Bar / Box */}
-          <div className="ArticleThree-comments-wrap">
-            {comments.length > 0 && (
-              <div className="ArticleThree-comments-list">
-                {comments.map((c) => (
-                  <div key={c.id} className="ArticleThree-comment-item">
-                    <div className="ArticleThree-comment-meta">
-                      <strong>{c.name}</strong>
-                      <span>{c.date}</span>
-                    </div>
-                    <p className="ArticleThree-comment-body">{c.text}</p>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {!commentOpen ? (
-              <button
-                type="button"
-                onClick={() => setCommentOpen(true)}
-                className="ArticleThree-comment-cta"
-              >
-                {comments.length === 0
-                  ? 'Be the first to write a comment.'
-                  : 'Write another comment.'}
-              </button>
-            ) : (
-              <form
-                onSubmit={handleCommentSubmit}
-                className="ArticleThree-comment-form"
-              >
-                <h3 className="ArticleThree-form-title">Leave a Comment</h3>
-                <div className="ArticleThree-form-row">
-                  <input
-                    type="text"
-                    placeholder="Your name"
-                    value={authorName}
-                    onChange={(e) => setAuthorName(e.target.value)}
-                    className="ArticleThree-input"
-                    required
-                  />
-                </div>
-                <textarea
-                  rows="4"
-                  placeholder="Share your thoughts on this story..."
-                  value={commentText}
-                  onChange={(e) => setCommentText(e.target.value)}
-                  className="ArticleThree-textarea"
-                  required
-                />
-                <div className="ArticleThree-form-actions">
-                  <button type="submit" className="ArticleThree-submit-btn">
-                    Post Comment
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setCommentOpen(false)}
-                    className="ArticleThree-cancel-btn"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </form>
-            )}
-          </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       
     </div>

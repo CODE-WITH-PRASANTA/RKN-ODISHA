@@ -17,7 +17,6 @@ import PublishNews from "./Components/PublishNews/PublishNews";
 import DraftNews from "./Components/DraftNews/DraftNews";
 import ScheduledNews from "./Components/ScheduledNews/ScheduledNews";
 import FeaturedNews from "./Components/FeaturedNews/FeaturedNews";
-import ArchivesdNews from "./Components/ArchivesdNews/ArchivesdNews";
 import TrashNews from "./Components/TrashNews/TrashNews";
 import BreakingNews from "./Components/BreakingNews/BreakingNews";
 import MediaLibrary from "./Components/MediaLibrary/MediaLibrary";
@@ -66,7 +65,6 @@ const App = () => {
              <Route path="/news/comments" element={<Commets/>}/>
             <Route path="/news/scheduled" element={<ScheduledNews/>}/>
             <Route path="/news/featured" element={<FeaturedNews/>}/>
-            <Route path="/news/archived" element={<ArchivesdNews/>}/>
             <Route path="/news/trash" element={<TrashNews/>}/>
 
 

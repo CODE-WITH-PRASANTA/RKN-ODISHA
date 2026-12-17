@@ -1,5 +1,25 @@
 const mongoose = require("mongoose");
 
+const newsVideoSchema = new mongoose.Schema(
+  {
+    id: { type: String, default: "", trim: true },
+    url: { type: String, default: "", trim: true },
+    title: { type: String, default: "", trim: true },
+    description: { type: String, default: "" },
+  },
+  { _id: false }
+);
+
+const newsCommentSchema = new mongoose.Schema(
+  {
+    author: { type: String, required: true, trim: true },
+    email: { type: String, default: "", trim: true },
+    body: { type: String, required: true, trim: true },
+    createdAt: { type: Date, default: Date.now },
+  },
+  { _id: true }
+);
+
 const newsSchema = new mongoose.Schema(
   {
     title: {
@@ -10,6 +30,10 @@ const newsSchema = new mongoose.Schema(
     image: {
       type: String,
       default: "",
+    },
+    gallery: {
+      type: [String],
+      default: [],
     },
     content: {
       type: String,
@@ -25,8 +49,21 @@ const newsSchema = new mongoose.Schema(
       default: "Admin",
       trim: true,
     },
+    authorImage: {
+      type: String,
+      default: "",
+    },
+    authorDesignation: {
+      type: String,
+      default: "",
+      trim: true,
+    },
     tags: {
       type: [String],
+      default: [],
+    },
+    videos: {
+      type: [newsVideoSchema],
       default: [],
     },
     status: {
@@ -35,6 +72,10 @@ const newsSchema = new mongoose.Schema(
       default: "Published",
     },
     featured: {
+      type: Boolean,
+      default: false,
+    },
+    hotNews: {
       type: Boolean,
       default: false,
     },
@@ -67,6 +108,10 @@ const newsSchema = new mongoose.Schema(
     views: {
       type: Number,
       default: 0,
+    },
+    comments: {
+      type: [newsCommentSchema],
+      default: [],
     },
     archivedAt: {
       type: String,

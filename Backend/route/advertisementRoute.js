@@ -11,10 +11,15 @@ const {
 
 const router = express.Router();
 
+const adUpload = upload.fields([
+  { name: "images", maxCount: 10 },
+  { name: "image", maxCount: 1 },
+]);
+
 router.get("/", getAdvertisements);
 router.get("/:id", getAdvertisementById);
-router.post("/", upload.single("image"), createAdvertisement);
-router.put("/:id", upload.single("image"), updateAdvertisement);
+router.post("/", adUpload, createAdvertisement);
+router.put("/:id", adUpload, updateAdvertisement);
 router.patch("/:id/status", toggleAdvertisementStatus);
 router.delete("/:id", deleteAdvertisement);
 

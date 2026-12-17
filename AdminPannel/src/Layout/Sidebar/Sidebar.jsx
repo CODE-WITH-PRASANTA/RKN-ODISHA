@@ -64,7 +64,7 @@ const menuItems = [
         icon: <FiClock size={16} />,
       },
       {
-        text: "Featured News",
+        text: "Hot News",
         path: "/news/featured",
         icon: <FiStar size={16} />,
       },
@@ -72,11 +72,6 @@ const menuItems = [
         text: "Comments",
         path: "/news/comments",
         icon: <FiMessageSquare size={16} />,
-      },
-      {
-        text: "Archived News",
-        path: "/news/archived",
-        icon: <FiArchive size={16} />,
       },
       { text: "Trash", path: "/news/trash", icon: <FiTrash2 size={16} /> },
     ],
