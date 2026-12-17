@@ -1,0 +1,81 @@
+@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap");
+
+.DashboardTwo { container-type: inline-size; width: 100%; font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif; color: #3d0a12; }
+.DashboardTwo *, .DashboardTwo *::before, .DashboardTwo *::after { box-sizing: border-box; }
+
+/* stretch = all three sections share one height */
+.DashboardTwo__grid { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr) minmax(0, 1fr); gap: 22px; padding: 16px; align-items: stretch; }
+
+.DashboardTwo__card {
+  position: relative; display: flex; flex-direction: column; min-width: 0; padding: 20px; overflow: hidden;
+  background: linear-gradient(145deg, #fff 55%, #fff0f2); border: 1px solid #f6d5d9; border-radius: 20px;
+  box-shadow: 0 12px 28px rgba(183, 20, 42, 0.09);
+}
+.DashboardTwo__card::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; background: linear-gradient(90deg, #f0394a, #b31221); }
+
+.DashboardTwo__header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; }
+.DashboardTwo__title { margin: 0; font-size: 17px; font-weight: 800; }
+.DashboardTwo__select { padding: 7px 10px; font-family: inherit; font-size: 13px; font-weight: 600; color: #7a1020; background: #fff; border: 1px solid #f3c9cf; border-radius: 10px; cursor: pointer; }
+
+.DashboardTwo__chartBox { position: relative; flex: 1; min-height: 250px; }
+.DashboardTwo__chart { position: absolute; inset: 0; overflow: visible; cursor: crosshair; touch-action: pan-y; outline-offset: 4px; }
+.DashboardTwo__gridLine { stroke: #f4dde0; stroke-dasharray: 4 5; }
+.DashboardTwo__axis { fill: #8a6a70; font-size: 11px; font-weight: 600; }
+.DashboardTwo__line { fill: none; stroke: #e5172f; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1; animation: DashboardTwo-draw 1.4s ease-out; }
+.DashboardTwo__guide { stroke: #e5172f; stroke-dasharray: 3 4; opacity: 0.6; }
+.DashboardTwo__point { fill: #e5172f; stroke: #fff; stroke-width: 2.5; transition: r 0.2s; }
+.DashboardTwo__tooltip {
+  position: absolute; transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center;
+  padding: 6px 12px; white-space: nowrap; color: #fff; background: linear-gradient(135deg, #d91c30, #8f0d1f);
+  border-radius: 10px; box-shadow: 0 8px 18px rgba(143, 13, 31, 0.3); pointer-events: none; transition: left 0.15s, top 0.15s;
+}
+.DashboardTwo__tooltip strong { font-size: 13px; }
+.DashboardTwo__tooltip span { font-size: 11px; opacity: 0.85; }
+
+.DashboardTwo__donutWrap { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
+.DashboardTwo__donut { position: relative; width: min(100%, 190px); aspect-ratio: 1; }
+.DashboardTwo__donut svg { width: 100%; height: 100%; overflow: visible; transform: rotate(-90deg); }
+.DashboardTwo__slice { fill: none; cursor: pointer; transition: stroke-width 0.2s, opacity 0.2s; }
+.DashboardTwo__center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
+.DashboardTwo__center strong { font-size: 28px; font-weight: 800; }
+.DashboardTwo__center span { font-size: 12px; color: #7a4a52; }
+.DashboardTwo__legend { width: 100%; margin: 0; padding: 0; list-style: none; }
+.DashboardTwo__legendItem { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 10px; font: inherit; font-size: 13px; color: inherit; text-align: left; background: none; border: 0; border-radius: 8px; cursor: pointer; }
+.DashboardTwo__legendItem span { flex: 1; }
+.DashboardTwo__legendItem--active { background: #ffe8eb; }
+.DashboardTwo__dot { width: 10px; height: 10px; border-radius: 50%; }
+
+.DashboardTwo__side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.DashboardTwo__actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.DashboardTwo__action { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 4px; font: inherit; font-size: 12px; font-weight: 700; color: #3d0a12; background: #fff; border: 1px solid #f6dde0; border-radius: 14px; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s; }
+.DashboardTwo__action:hover { transform: translateY(-3px); border-color: var(--action); box-shadow: 0 10px 18px rgba(183, 20, 42, 0.16); }
+.DashboardTwo__action:active { transform: scale(0.97); }
+.DashboardTwo__actionIcon { display: grid; place-items: center; width: 40px; height: 40px; color: #fff; background: var(--action); border-radius: 12px; }
+.DashboardTwo__actionIcon svg, .DashboardTwo__mic { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.DashboardTwo__actionIcon svg { width: 21px; height: 21px; }
+
+.DashboardTwo__banner { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; min-height: 130px; padding: 18px 20px; overflow: hidden; color: #fff; background: linear-gradient(125deg, #e5172f, #8f0d1f 65%, #4d0510); border-radius: 20px; box-shadow: 0 14px 28px rgba(143, 13, 31, 0.3); }
+.DashboardTwo__banner h3 { margin: 0; font-size: 22px; font-weight: 800; }
+.DashboardTwo__banner p { margin: 2px 0 12px; font-size: 13px; opacity: 0.9; }
+.DashboardTwo__bannerLink { position: relative; z-index: 1; padding: 8px 14px; font-size: 12px; font-weight: 800; color: #a50f1c; text-decoration: none; background: #fff; border-radius: 999px; transition: transform 0.2s; }
+.DashboardTwo__bannerLink:hover { transform: translateX(4px); }
+.DashboardTwo__mic { position: absolute; right: -6px; bottom: -8px; width: 110px; height: 110px; opacity: 0.22; transform: rotate(18deg); }
+
+@keyframes DashboardTwo-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+/* Laptop / tablet: chart on top, other two side by side */
+@container (max-width: 1099px) {
+  .DashboardTwo__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .DashboardTwo__card--analytics { grid-column: 1 / -1; min-height: 360px; }
+}
+
+/* Mobile */
+@container (max-width: 679px) {
+  .DashboardTwo__grid { grid-template-columns: minmax(0, 1fr); padding: 12px; }
+  .DashboardTwo__card--analytics { min-height: 340px; }
+  .DashboardTwo__card { padding: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .DashboardTwo * { animation: none !important; transition: none !important; }
+}

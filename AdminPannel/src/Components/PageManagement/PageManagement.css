@@ -1,0 +1,230 @@
+@import url('https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap');
+
+.PageManagement, .PageManagement * { box-sizing: border-box; }
+.PageManagement { --red: #e4062c; --line: #e3e5f0; --ink: #0b1650; font-family: Figtree, sans-serif; font-size: 13px; color: var(--ink); background: linear-gradient(160deg, #fff, #ffeef1); padding: 10px 12px 24px; text-align: left; }
+.PageManagement button, .PageManagement input { font: inherit; color: inherit; }
+.PageManagement button { cursor: pointer; transition: .18s; }
+.PageManagement button:disabled { opacity: .4; cursor: default; }
+.PageManagement button:focus-visible, .PageManagement input:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+.PageManagement-icon { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.PageManagement .PageManagement-control { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 34px; padding: 0 11px; margin-top: 5px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font-weight: 400; text-align: left; }
+.PageManagement .PageManagement-control:focus, .PageManagement .is-open > .PageManagement-control, .PageManagement-search:focus-within { border-color: var(--red); box-shadow: 0 0 0 3px #e4062c17; }
+.PageManagement-range .PageManagement-control { justify-content: flex-start; }
+.PageManagement-search { display: flex; align-items: center; gap: 12px; height: 36px; padding: 0 11px; border: 1px solid var(--line); border-radius: 8px; font-weight: 400; }
+.PageManagement-search input { width: 100%; min-width: 0; border: 0; outline: 0; }
+
+.PageManagement-dropdown, .PageManagement-range { position: relative; }
+.PageManagement-menu, .PageManagement-popover { position: absolute; z-index: 30; left: 0; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 16px 40px #0b165026; }
+.PageManagement-menu { top: calc(100% + 6px); min-width: 100%; max-height: 220px; overflow: auto; margin: 0; padding: 6px; list-style: none; opacity: 0; visibility: hidden; transform: translateY(-6px) scale(.98); transition: .18s; }
+.is-up > .PageManagement-menu { top: auto; bottom: calc(100% + 6px); }
+.is-open > .PageManagement-menu { opacity: 1; visibility: visible; transform: none; }
+.PageManagement-menu button { width: 100%; padding: 8px 12px; border: 0; border-radius: 7px; background: none; text-align: left; white-space: nowrap; }
+.PageManagement-menu button:hover { background: #fff0f2; }
+.PageManagement .PageManagement-menu button.is-selected { background: var(--red); color: #fff; }
+
+.PageManagement-popover { top: calc(100% + 8px); width: 290px; max-width: calc(100vw - 40px); animation: PageManagement-pop .2s; }
+.PageManagement-calendar { margin-top: 5px; padding: 10px; border-radius: 12px; background: linear-gradient(#fff0f2, #fff 45%); font-weight: 400; }
+.PageManagement-calendarHead { display: flex; align-items: center; gap: 4px; }
+.PageManagement-calendarHead strong { flex: 1; text-align: center; }
+.PageManagement-calendarHead button { width: 30px; height: 30px; border: 0; border-radius: 8px; background: #ffe0e5; font-size: 17px; }
+.PageManagement-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin-top: 10px; text-align: center; }
+.PageManagement-days b { font-size: 11px; color: var(--red); }
+.PageManagement-days button { height: 32px; padding: 0; border: 1px solid transparent; border-radius: 9px; background: none; }
+.PageManagement-days button:hover, .PageManagement-days button.is-inside { background: #ffe0e5; }
+.PageManagement-days button.is-today { border-color: var(--red); }
+.PageManagement .PageManagement-days button.is-selected { background: var(--red); color: #fff; box-shadow: 0 4px 10px #e4062c55; }
+.PageManagement-presets { display: flex; flex-wrap: wrap; gap: 5px; padding: 0 10px 10px; }
+.PageManagement-presets button { border: 1px solid #ffc4cd; border-radius: 20px; background: #fff; padding: 4px 9px; font-size: 12px; font-weight: 500; }
+
+.PageManagement .PageManagement-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 17px; border: 1px solid var(--red); border-radius: 8px; background: var(--red); color: #fff; font-weight: 700; }
+.PageManagement .PageManagement-btn.is-light { background: #ffe4e8; border-color: #ffc4cd; color: var(--red); }
+.PageManagement .PageManagement-btn:hover, .PageManagement .PageManagement-white:hover { transform: translateY(-1px); box-shadow: 0 6px 14px #0002; }
+.PageManagement-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; padding: 6px 8px 6px 14px; background: var(--red); color: #fff; border-radius: 11px 11px 0 0; }
+.PageManagement-header h2 { display: flex; align-items: center; gap: 12px; margin: 0; font-size: 15px; color: #fff; }
+.PageManagement-header > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.PageManagement .PageManagement-white { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 13px; border: 0; border-radius: 8px; background: #fff; color: var(--ink); font-weight: 700; }
+
+.PageManagement-scroll { overflow-x: auto; padding: 0 6px; }
+.PageManagement-table { width: 100%; min-width: 880px; border-collapse: collapse; text-align: center; }
+.PageManagement-table th { background: #ffebee; padding: 12px 6px; white-space: nowrap; }
+.PageManagement-table td { height: 48px; padding: 4px 6px; border: 1px solid var(--line); white-space: nowrap; }
+.PageManagement-table tbody tr:hover { background: #fff8f9; }
+.PageManagement input[type=checkbox] { width: 15px; height: 15px; accent-color: var(--red); }
+.PageManagement .PageManagement-link { border: 0; border-radius: 6px; padding: 2px 8px; background: #e6efff; color: #0754d6; font-size: 11px; font-weight: 700; }
+.PageManagement-tag { display: inline-block; min-width: 76px; padding: 5px 10px; border-radius: 20px; font-weight: 700; font-size: 12px; text-align: center; }
+.PageManagement-actions { display: flex; justify-content: center; gap: 5px; }
+.PageManagement-actions button { display: grid; place-items: center; width: 33px; height: 33px; border: 0; border-radius: 50%; }
+.PageManagement-actions button:hover { transform: translateY(-2px) scale(1.08); }
+.PageManagement .is-eye { background: #e3eeff; color: #0860e8; }
+.PageManagement .is-edit { background: #fff0dc; color: #e27500; }
+.PageManagement .is-trash { background: #ffe4e8; color: var(--red); }
+.PageManagement-empty { padding: 26px; text-align: center; }
+.PageManagement-footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; padding: 12px; }
+.PageManagement-pager { display: flex; flex-wrap: wrap; gap: 6px; }
+.PageManagement-pager > button { width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.PageManagement .PageManagement-pager > button.is-current { background: var(--red); color: #fff; }
+.PageManagement-pager .PageManagement-control { margin: 0; min-height: 30px; }
+
+.PageManagement-overlay { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 14px; background: #0b165080; backdrop-filter: blur(4px); animation: PageManagement-fade .22s; }
+.PageManagement-modal { width: min(520px, 100%); max-height: 92vh; overflow: auto; background: #fff; border-radius: 18px; outline: 0; animation: PageManagement-pop .3s cubic-bezier(.2,.9,.3,1.2); }
+.PageManagement-modal header { display: flex; justify-content: space-between; align-items: center; padding: 13px 20px; background: var(--red); color: #fff; }
+.PageManagement-modal h3 { margin: 0; color: #fff; }
+.PageManagement-modal header button { width: 30px; height: 30px; border: 0; border-radius: 50%; background: #fff3; color: #fff; }
+.PageManagement-overlay.is-closing { opacity: 0; pointer-events: none; transition: .22s; }
+.is-closing .PageManagement-modal { transform: translateY(16px) scale(.96); transition: .22s; }
+.PageManagement-body { padding: 20px; }
+.PageManagement-body ul { list-style: none; margin: 0; padding: 0; }
+.PageManagement-body li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.PageManagement-wide { grid-column: 1 / -1; }
+.PageManagement-modal footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.PageManagement-error { color: var(--red); }
+.PageManagement-toast { position: fixed; right: 16px; bottom: 16px; z-index: 1100; padding: 12px 20px; border-radius: 10px; background: var(--ink); color: #fff; animation: PageManagement-pop .25s; }
+
+@keyframes PageManagement-fade { from { opacity: 0; } }
+@keyframes PageManagement-pop { from { opacity: 0; transform: translateY(16px) scale(.95); } }
+@media (max-width: 1000px) {
+}
+@media (max-width: 760px) {
+  .PageManagement-table, .PageManagement-table thead, .PageManagement-table tbody, .PageManagement-table tr, .PageManagement-table td { display: block; min-width: 0; }
+  .PageManagement-table th { display: none; }
+  .PageManagement-table th:first-child { display: block; margin-top: 8px; border-radius: 8px; text-align: left; padding: 10px; }
+  .PageManagement-table th:first-child::after { content: ' Select all'; }
+  .PageManagement-table tbody tr { margin-top: 10px; padding: 8px; border: 1px solid var(--line); border-radius: 12px; }
+  .PageManagement-table td { display: flex; justify-content: space-between; align-items: center; gap: 10px; height: auto; border: 0; text-align: right; }
+  .PageManagement-table td::before { content: attr(data-label); font-weight: 700; }
+  .PageManagement-footer { justify-content: center; }
+}
+@media (max-width: 440px) {
+}
+@media (prefers-reduced-motion: reduce) {
+  .PageManagement * { animation: none !important; transition: none !important; }
+}
+.PageManagement-editor { flex: 1; display: flex; flex-direction: column; min-height: 198px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff; }
+.PageManagement-editor:focus-within { border-color: var(--red); }
+.PageManagement-editor.is-full { position: fixed; inset: 10px; z-index: 900; box-shadow: 0 0 0 100vmax #0b165080; }
+.PageManagement-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 4px 8px; background: #f7f8fd; border-bottom: 1px solid var(--line); }
+.PageManagement-toolbar button { width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 6px; background: none; font-size: 16px; font-weight: 700; }
+.PageManagement-toolbar button.is-italic { font-style: italic; }
+.PageManagement-toolbar button.is-underline { text-decoration: underline; }
+.PageManagement-toolbar button:hover, .PageManagement-toolbar button.is-on { background: #ffe0e5; color: var(--red); }
+.PageManagement-toolbar > span { width: 10px; }
+.PageManagement-urlbar { display: flex; gap: 6px; padding: 6px 8px; }
+.PageManagement-urlbar input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; }
+.PageManagement-urlbar button { border: 0; border-radius: 6px; background: var(--red); color: #fff !important; padding: 0 12px; }
+.PageManagement-editor > .PageManagement-error { padding: 0 10px; }
+.PageManagement-area { flex: 1 1 0; min-height: 130px; overflow: auto; padding: 12px; outline: 0; line-height: 1.6; overflow-wrap: anywhere; }
+.PageManagement-area.is-empty:empty::before { content: attr(data-placeholder); color: #7b84a8; pointer-events: none; }
+.PageManagement-area ul { list-style: disc; padding-left: 24px; }
+.PageManagement-area ol { list-style: decimal; padding-left: 24px; }
+.PageManagement-area a { color: #0754d6; text-decoration: underline; }
+.PageManagement-area img, .PageManagement-area video { max-width: 100%; }
+.PageManagement-area iframe { width: 100%; max-width: 480px; aspect-ratio: 16 / 9; border: 0; }
+.PageManagement-count { text-align: right; font-size: 11px; padding: 4px 8px; background: #f7f8fd; border-top: 1px solid var(--line); }
+
+.PageManagement-upload { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; height: 124px; padding: 8px; text-align: center; border: 1px dashed #6d8df0; border-radius: 8px; cursor: pointer; transition: .18s; }
+.PageManagement-upload:hover, .PageManagement-upload:focus-within, .PageManagement-upload.is-drag { background: #f3f6ff; box-shadow: 0 0 0 3px #3e6bef22; }
+.PageManagement-upload input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.PageManagement-upload .PageManagement-icon { width: 38px; height: 38px; }
+.PageManagement-upload small { color: #1746c9; font-size: 11px; }
+.PageManagement-upload img { max-width: 100%; height: 85px; object-fit: contain; }
+
+
+/* Page management layout */
+.PageManagement-card { margin-bottom: 12px; }
+.PageManagement-header h2 b { display: grid; place-items: center; width: 17px; height: 17px; border-radius: 4px; background: #fff; color: var(--red); font-size: 17px; }
+.PageManagement-form { padding: 10px; }
+.PageManagement-columns { display: grid; grid-template-columns: minmax(0, 1.43fr) minmax(0, 1fr); gap: 18px; }
+.PageManagement-column { display: flex; flex-direction: column; gap: 8px; min-width: 0; font-weight: 700; }
+.PageManagement-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.PageManagement-field em { color: var(--red); font-style: normal; }
+.PageManagement .PageManagement-field input.PageManagement-control { margin: 0; outline: 0; }
+.PageManagement .is-invalid .PageManagement-control, .PageManagement-editor.is-invalid, .is-invalid > .PageManagement-upload { border-color: var(--red); }
+.PageManagement-error { color: var(--red); margin: 0; }
+.PageManagement-editor { min-height: 150px; font-weight: 400; }
+.PageManagement-area { min-height: 85px; }
+.PageManagement-upload { height: 84px; gap: 1px; font-weight: 600; }
+.PageManagement-upload .PageManagement-icon { width: 30px; height: 30px; }
+.PageManagement-preview { display: block; width: 100%; height: 116px; object-fit: cover; border-radius: 8px; }
+.PageManagement-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; padding-top: 12px; }
+.PageManagement-header > div { align-items: center; }
+.PageManagement-search { width: 175px; height: 30px; background: #fff; color: var(--ink); }
+.PageManagement-filter { position: relative; }
+.PageManagement .PageManagement-white.is-red { background: transparent; color: #fff; }
+.PageManagement-filterPanel { position: absolute; z-index: 40; top: calc(100% + 8px); right: 0; display: flex; flex-direction: column; gap: 10px; width: 290px; max-width: calc(100vw - 50px); padding: 12px; background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 16px 40px #0b165033; animation: PageManagement-pop .2s; }
+.PageManagement-filterPanel .PageManagement-popover { position: static; width: 100%; max-width: none; margin-top: 6px; box-shadow: none; }
+.PageManagement-table { min-width: 760px; }
+.PageManagement-table th { padding: 6px; }
+.PageManagement-table td { height: 26px; padding: 2px 8px; border-width: 0 1px 1px 0; }
+.PageManagement-table td:nth-child(2), .PageManagement-table td:nth-child(3) { text-align: left; }
+.PageManagement-actions button { width: 33px; height: 22px; border-radius: 20px; }
+.PageManagement-actions .PageManagement-icon { width: 15px; height: 15px; }
+.PageManagement-tag.is-published { background: #dcf8e6; color: #07823b; }
+.PageManagement-tag.is-draft { background: #e6e7ef; }
+.PageManagement-modal:has(.PageManagement-form) { width: min(860px, 100%); }
+.PageManagement-content { line-height: 1.6; overflow-wrap: anywhere; }
+.PageManagement-content img, .PageManagement-content video, .PageManagement-content iframe { max-width: 100%; }
+.PageManagement-content iframe { width: 100%; aspect-ratio: 16 / 9; border: 0; }
+@media (max-width: 800px) {
+  .PageManagement-columns { grid-template-columns: minmax(0, 1fr); }
+  .PageManagement-search { width: 100%; }
+  .PageManagement-header > div { width: 100%; }
+  .PageManagement-filterPanel { left: 0; right: auto; }
+}
+@media (max-width: 760px) {
+  .PageManagement-table { min-width: 0; }
+  .PageManagement-table th:first-child { display: none; }
+  .PageManagement-table td { border: 0; padding: 5px; }
+}
+
+/* Premium upgrade */
+.PageManagement-sample { background: center / cover url(data:image/jpeg;base64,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); }
+.PageManagement-shot { position: relative; }
+.PageManagement-shot button { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; border: 0; border-radius: 50%; background: #fff; }
+.PageManagement-editor { overflow: visible; }
+.PageManagement-toolbar { border-radius: 8px 8px 0 0; }
+.PageManagement-count { border-radius: 0 0 8px 8px; }
+.PageManagement-toolbar .PageManagement-dropdown { width: 130px; margin-right: 6px; }
+.PageManagement .PageManagement-toolbar .PageManagement-control { min-height: 30px; margin: 0; }
+.PageManagement-toolbar .PageManagement-menu button { display: block; width: 100%; height: auto; text-align: left; font-size: 13px; font-weight: 500; }
+.PageManagement-toolbar button.is-strikeThrough { text-decoration: line-through; }
+.PageManagement-area h2, .PageManagement-content h2 { font-size: 20px; margin: 6px 0; }
+.PageManagement-area h3, .PageManagement-content h3 { font-size: 16px; margin: 6px 0; }
+.PageManagement-area blockquote, .PageManagement-content blockquote { margin: 6px 0; padding: 6px 12px; border-left: 3px solid var(--red); background: #fff3f5; }
+.PageManagement-content.is-summary { color: #59618a; }
+.PageManagement-card { border-radius: 16px; box-shadow: 0 14px 38px #e4062c14; }
+.PageManagement-header { border-radius: 15px 15px 0 0; background: linear-gradient(110deg, #e4062c, #c3001f); padding: 10px 14px; }
+.PageManagement-tabs { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 14px; }
+.PageManagement-tabs button { display: inline-flex; align-items: center; gap: 8px; padding: 6px 8px 6px 14px; border: 1px solid var(--line); border-radius: 30px; background: #fff; font-weight: 600; }
+.PageManagement-tabs span { min-width: 22px; padding: 1px 6px; border-radius: 20px; background: #eef0f8; font-size: 12px; }
+.PageManagement .PageManagement-tabs button.is-active { background: var(--red); border-color: var(--red); color: #fff; box-shadow: 0 6px 14px #e4062c33; }
+.PageManagement-tabs .is-active span { background: #fff; color: var(--red); }
+.PageManagement-scroll { padding: 0 14px; }
+.PageManagement-table { border-collapse: separate; border-spacing: 0; }
+.PageManagement-table th { padding: 11px 8px; }
+.PageManagement-table th:first-child { border-radius: 10px 0 0 10px; }
+.PageManagement-table th:last-child { border-radius: 0 10px 10px 0; }
+.PageManagement-table th button { border: 0; background: none; font-weight: 700; }
+.PageManagement-table th i { font-style: normal; color: var(--red); }
+.PageManagement-table td { height: 54px; border-width: 0 0 1px; }
+.PageManagement-table tbody tr { transition: .18s; }
+.PageManagement-table tbody tr:hover { background: #fff5f7; box-shadow: inset 4px 0 var(--red); }
+.PageManagement-name { display: flex; align-items: center; gap: 10px; text-align: left; font-weight: 600; }
+.PageManagement-name b { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, #ffe0e6, #fff0f2); color: var(--red); }
+.PageManagement .PageManagement-slug { border: 1px dashed #c9cde3; border-radius: 6px; padding: 3px 9px; background: #f8f9fd; }
+.PageManagement .PageManagement-tag { border: 0; cursor: pointer; }
+.PageManagement-switch { display: inline-flex; align-items: center; gap: 8px; border: 0; background: transparent; padding: 0; cursor: pointer; font: inherit; font-size: 12px; font-weight: 700; color: #475569; }
+.PageManagement-switchTrack { position: relative; width: 38px; height: 22px; border-radius: 999px; background: #cbd5e1; transition: background .2s ease; flex: none; }
+.PageManagement-switchTrack::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); transition: transform .2s ease; }
+.PageManagement-switch.is-on { color: #07823b; }
+.PageManagement-switch.is-on .PageManagement-switchTrack { background: #16a34a; }
+.PageManagement-switch.is-on .PageManagement-switchTrack::after { transform: translateX(16px); }
+.PageManagement-table small { display: block; color: #6b7398; }
+.PageManagement-table .PageManagement-actions button { width: 34px; height: 34px; border-radius: 10px; }
+.PageManagement-footer { padding: 14px; }
+@media (max-width: 760px) {
+  .PageManagement-table th:first-child { display: none; }
+  .PageManagement-table tbody tr { box-shadow: 0 6px 18px #0b165012; }
+  .PageManagement-table td { height: auto; border: 0; white-space: normal; overflow-wrap: anywhere; }
+  .PageManagement-tabs button { flex: 1; justify-content: center; }
+}
