@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   Mail,
   Lock,
@@ -14,10 +14,15 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import leftBannerImg from "../../assets/logo.png";
+import { setStoredUser } from "../../utils/shopStore";
 import "./AccountLogin.css";
+
+const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
 
 const AccountLogin = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const redirectTarget = location.state?.from || "/profile";
 
   // View state: "login" | "forgot-email" | "forgot-otp" | "forgot-reset"
   const [authView, setAuthView] = useState("login");
@@ -120,8 +125,23 @@ const AccountLogin = () => {
         localStorage.removeItem("rkn_remembered_email");
       }
 
-      // Simulated API call (Replace with your actual login API)
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+      const res = await fetch(`${API_BASE}/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          email: formData.email.trim(),
+          password: formData.password,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json?.success) {
+        throw new Error(json?.message || "Invalid email or password. Please try again.");
+      }
+
+      if (json.user) {
+        setStoredUser(json.user);
+      }
 
       setStatusMessage({
         type: "success",
@@ -129,13 +149,13 @@ const AccountLogin = () => {
       });
 
       setTimeout(() => {
-        navigate("/");
+        navigate(redirectTarget);
       }, 900);
     } catch (error) {
       setStatusMessage({
         type: "error",
         text:
-          error?.response?.data?.message ||
+          error?.message ||
           "Invalid email or password. Please try again.",
       });
     } finally {
@@ -604,7 +624,7 @@ const AccountLogin = () => {
                 </div>
 
                 {/* Social Buttons */}
-                <div className="AccountLogin-socials">
+                <div className="AccountLogin-socials" style={{ gridTemplateColumns: "1fr" }}>
                   <button
                     type="button"
                     className="AccountLogin-social-btn"
@@ -639,36 +659,13 @@ const AccountLogin = () => {
                         : "Continue with Google"}
                     </span>
                   </button>
-
-                  <button
-                    type="button"
-                    className="AccountLogin-social-btn"
-                    onClick={() => handleSocialLogin("Facebook")}
-                    disabled={Boolean(socialLoading)}
-                  >
-                    <svg
-                      viewBox="0 0 24 24"
-                      className="AccountLogin-social-icon"
-                      aria-hidden="true"
-                    >
-                      <path
-                        fill="#1877F2"
-                        d="M24 12.07C24 5.41 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.1 10.13 24v-8.44H7.08v-3.49h3.04V9.41c0-3.02 1.79-4.7 4.53-4.7 1.31 0 2.68.24 2.68.24v2.97h-1.51c-1.49 0-1.95.93-1.95 1.89v2.26h3.33l-.53 3.49h-2.8V24C19.62 23.1 24 18.1 24 12.07z"
-                      />
-                    </svg>
-                    <span>
-                      {socialLoading === "Facebook"
-                        ? "Connecting..."
-                        : "Continue with Facebook"}
-                    </span>
-                  </button>
                 </div>
 
                 {/* Footer Register Prompt */}
                 <p className="AccountLogin-register-prompt">
                   Don&apos;t have an account?{" "}
-                  <Link to="/register" className="AccountLogin-register-link">
-                    Register Now
+                  <Link to="/signup" className="AccountLogin-register-link">
+                    Sign Up
                   </Link>
                 </p>
               </>

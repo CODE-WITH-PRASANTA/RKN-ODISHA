@@ -1,5 +1,14 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import {
+  fetchAuthMe,
+  fetchCartFromDb,
+  getCartTotalCount,
+  getStoredUser,
+  getWishlistIds,
+  resolveProductImage,
+  subscribeShopStore,
+} from "../../utils/shopStore";
 import "./Navbar.css";
 
 import logoImg from "../../assets/logo.png";
@@ -25,6 +34,12 @@ const ChevronDownIcon = ({ rotated }) => (
 const ChevronLeftIcon = ({ expanded }) => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={`Navbar-sidebar-arrow ${expanded ? "is-expanded" : ""}`}>
     <polyline points="15 18 9 12 15 6" />
+  </svg>
+);
+
+const HeartIcon = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
   </svg>
 );
 
@@ -124,6 +139,10 @@ const Navbar = () => {
   const [newsletterEmail, setNewsletterEmail] = useState("");
   const [newsletterStatus, setNewsletterStatus] = useState("");
 
+  const [wishlistCount, setWishlistCount] = useState(() => getWishlistIds().length);
+  const [cartCount, setCartCount] = useState(() => getCartTotalCount());
+  const [currentUser, setCurrentUser] = useState(getStoredUser);
+
   const closeTimeoutRef = useRef(null);
   const headerRef = useRef(null);
 
@@ -133,6 +152,19 @@ const Navbar = () => {
 
   const startegyPath = "/startegy";
   const articlePath = "/article";
+  const galleryPath = "/gallery";
+
+  useEffect(() => {
+    const syncCounts = () => {
+      setWishlistCount(getWishlistIds().length);
+      setCartCount(getCartTotalCount());
+      setCurrentUser(getStoredUser());
+    };
+    syncCounts();
+    fetchAuthMe();
+    fetchCartFromDb();
+    return subscribeShopStore(syncCounts);
+  }, []);
 
   const closeDropdown = () => {
     setActiveDropdown(null);
@@ -319,7 +351,7 @@ const Navbar = () => {
       { label: "Products", path: "/shop" },
       { label: "Press", path: "/press" },
       { label: "Podcasts", path: "/podcasts" },
-      { label: "Entertainments", path: startegyPath },
+      { label: "Gallery", path: galleryPath },
       { label: "Weather", path: "/weather" },
     ],
   ];
@@ -342,6 +374,7 @@ const Navbar = () => {
       { label: "Tech", path: startegyPath },
       { label: "Business", path: startegyPath },
       { label: "Fashion", path: startegyPath },
+      { label: "Gallery", path: galleryPath },
       { label: "Arts & Entertainments", path: startegyPath },
       { label: "Food", path: startegyPath },
       { label: "Products", path: "/shop" },
@@ -356,7 +389,8 @@ const Navbar = () => {
     ],
 
     Account: [
-      { label: "My Account Dashboard", path: "/account" },
+      { label: "My Account Dashboard", path: "/login" },
+      { label: "Create Account", path: "/signup" },
       { label: "My Orders & Subscriptions", path: "/account/orders" },
       { label: "Saved Bookmarks", path: "/account/saved" },
       { label: "Profile Settings", path: "/account/settings" },
@@ -697,6 +731,7 @@ const Navbar = () => {
     { label: "Tech", path: startegyPath, hasDropdown: false },
     { label: "Business", path: startegyPath, hasDropdown: false },
     { label: "Fashion", path: startegyPath, hasDropdown: false },
+    { label: "Gallery", path: galleryPath, hasDropdown: false },
     { label: "Arts & Entertainments", path: startegyPath, hasDropdown: false },
     { label: "Food", path: startegyPath, hasDropdown: false },
     { label: "Products", path: "/products", hasDropdown: false },
@@ -733,14 +768,6 @@ const Navbar = () => {
 
   return (
     <>
-      {isStickyScrolled && (
-        <div
-          className="Navbar-spacer"
-          style={{ height: `${navbarHeight}px` }}
-          aria-hidden="true"
-        />
-      )}
-
       <header
         ref={headerRef}
         className={`Navbar ${isStickyScrolled ? "is-sticky-active" : ""}`}
@@ -1019,70 +1046,59 @@ const Navbar = () => {
               </Link>
 
               <Link
+                to="/wishlist"
+                className="Navbar-action-btn"
+                aria-label="Wishlist"
+              >
+                <HeartIcon />
+                {wishlistCount > 0 && (
+                  <span className="Navbar-action-badge">{wishlistCount}</span>
+                )}
+              </Link>
+
+              <Link
                 to="/cart"
                 className="Navbar-action-btn"
                 aria-label="Shopping Cart"
               >
                 <BagIcon />
-              </Link>
-
-              <Link
-                to="/account"
-                className="Navbar-action-btn Navbar-profile-btn"
-                aria-label="User Account"
-              >
-                <UserIcon />
-              </Link>
-
-              <button
-                type="button"
-                className={`Navbar-action-btn ${
-                  isSearchOpen ? "is-active" : ""
-                }`}
-                onClick={() => setIsSearchOpen((prev) => !prev)}
-                aria-label="Search News"
-              >
-                {isSearchOpen ? (
-                  <CloseIcon size={20} />
-                ) : (
-                  <SearchIcon size={20} />
+                {cartCount > 0 && (
+                  <span className="Navbar-action-badge">{cartCount}</span>
                 )}
-              </button>
+              </Link>
+
+              {currentUser ? (
+                <Link
+                  to="/profile"
+                  className="Navbar-user-pill"
+                  aria-label="User Profile"
+                  title={currentUser.name || currentUser.email}
+                >
+                  <span className="Navbar-user-avatar">
+                    {currentUser.profilePicture ? (
+                      <img
+                        src={resolveProductImage(currentUser.profilePicture)}
+                        alt={currentUser.name || "Profile"}
+                      />
+                    ) : (
+                      String(currentUser.name || currentUser.email || "U").charAt(0).toUpperCase()
+                    )}
+                  </span>
+                  <span className="Navbar-user-name">
+                    {String(currentUser.name || "Account").split(" ")[0]}
+                  </span>
+                </Link>
+              ) : (
+                <Link
+                  to="/login"
+                  className="Navbar-action-btn Navbar-profile-btn"
+                  aria-label="User Account"
+                >
+                  <UserIcon />
+                </Link>
+              )}
 
             </div>
-          </div>
-
-          {/* ================= HEADER SEARCH ================= */}
-
-          <div
-            className={`Navbar-searchbar ${
-              isSearchOpen ? "is-open" : ""
-            }`}
-          >
-            <form
-              className="Navbar-searchbar-inner"
-              onSubmit={handleHeaderSearchSubmit}
-            >
-              <SearchIcon
-                size={18}
-                className="Navbar-searchbar-icon"
-              />
-
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search breaking news, politics, Odisha updates..."
-                className="Navbar-searchbar-input"
-              />
-
-              <button
-                type="submit"
-                className="Navbar-searchbar-submit"
-              >
-                Search
-              </button>
-            </form>
           </div>
 
         </div>

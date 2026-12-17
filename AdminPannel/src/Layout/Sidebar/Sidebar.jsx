@@ -12,32 +12,27 @@ import {
   FiStar,
   FiArchive,
   FiTrash2,
-  FiTag,
   FiZap,
   FiImage,
   FiUser,
   FiMessageSquare,
   FiMonitor,
   FiPlusSquare,
-  FiAward,
   FiBookOpen,
   FiPackage,
   FiLayers,
   FiShoppingCart,
   FiHelpCircle,
-  FiLayout,
-  FiSearch,
   FiBarChart2,
   FiShield,
   FiUserPlus,
   FiLock,
-  FiYoutube,
   FiSettings,
   FiChevronDown,
   FiX,
 } from "react-icons/fi";
 
-import logo from "../../assets/hero.png";
+import logo from "../../assets/logo.png";
 import "./Sidebar.css";
 
 const menuItems = [
@@ -73,17 +68,17 @@ const menuItems = [
         icon: <FiStar size={16} />,
       },
       {
+        text: "Comments",
+        path: "/news/comments",
+        icon: <FiMessageSquare size={16} />,
+      },
+      {
         text: "Archived News",
         path: "/news/archived",
         icon: <FiArchive size={16} />,
       },
       { text: "Trash", path: "/news/trash", icon: <FiTrash2 size={16} /> },
     ],
-  },
-  {
-    text: "Categories",
-    path: "/categories",
-    icon: <FiTag size={20} />,
   },
   {
     text: "Breaking News",
@@ -99,16 +94,6 @@ const menuItems = [
     text: "Author & Reporters",
     path: "/authors-reporters",
     icon: <FiUser size={20} />,
-  },
-  {
-    text: "Comments",
-    path: "/comments",
-    icon: <FiMessageSquare size={20} />,
-  },
-  {
-    text: "YouTube Video Manage",
-    path: "/youtube-videos",
-    icon: <FiYoutube size={20} />,
   },
 
   { type: "section", text: "Business" },
@@ -126,11 +111,6 @@ const menuItems = [
         text: "Add Advertisement",
         path: "/advertisements/add",
         icon: <FiPlusSquare size={16} />,
-      },
-      {
-        text: "Sponsored Content",
-        path: "/advertisements/sponsored",
-        icon: <FiAward size={16} />,
       },
     ],
   },
@@ -155,6 +135,11 @@ const menuItems = [
         icon: <FiLayers size={16} />,
       },
       {
+        text: "Product Reviews",
+        path: "/products/reviews",
+        icon: <FiMessageSquare size={16} />,
+      },
+      {
         text: "Orders",
         path: "/products/orders",
         icon: <FiShoppingCart size={16} />,
@@ -168,16 +153,6 @@ const menuItems = [
   },
 
   { type: "section", text: "Website" },
-  {
-    text: "Pages Management",
-    path: "/pages",
-    icon: <FiLayout size={20} />,
-  },
-  {
-    text: "SEO Settings",
-    path: "/seo-settings",
-    icon: <FiSearch size={20} />,
-  },
   {
     text: "Analytics",
     path: "/analytics",

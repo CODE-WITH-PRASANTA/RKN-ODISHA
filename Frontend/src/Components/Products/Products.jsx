@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   FiFilter,
   FiShoppingCart,
@@ -25,6 +26,14 @@ import {
   FaRegHeart,
 } from "react-icons/fa";
 
+import {
+  getCartMap,
+  getWishlistIds,
+  subscribeShopStore,
+  toggleWishlistId,
+  updateCartQtyInStore,
+} from "../../utils/shopStore";
+
 import "./Products.css";
 
 /* =========================================================
@@ -32,15 +41,59 @@ import "./Products.css";
    `image` is optional: add image: "url" to show a real cover.
 ========================================================= */
 
+const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
+const API_ORIGIN = API_BASE.replace(/\/api\/?$/, "");
 const PER_PAGE = 6;
 
-const CATEGORIES = [
-  "Fiction",
-  "Non-Fiction",
-  "Self Help",
-  "Educational",
-  "Spiritual",
+const COVER_PALETTES = [
+  { c1: "#f6e9d4", c2: "#e8cfa6", ink: "#b8561a" },
+  { c1: "#1d4f9c", c2: "#0d2d66", ink: "#ffffff" },
+  { c1: "#e63946", c2: "#9d1420", ink: "#ffffff" },
+  { c1: "#2fb6a5", c2: "#16796d", ink: "#ffffff" },
+  { c1: "#3a2a6b", c2: "#1d1340", ink: "#f4d58d" },
 ];
+
+const toProductSlug = (text = "") =>
+  String(text)
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+const resolveImageUrl = (url = "") => {
+  const clean = String(url || "").trim();
+  if (!clean) return "";
+  if (clean.startsWith("http") || clean.startsWith("data:") || clean.startsWith("blob:")) {
+    return clean;
+  }
+  return `${API_ORIGIN}${clean.startsWith("/") ? "" : "/"}${clean}`;
+};
+
+const normalizeProduct = (p, idx = 0) => {
+  const mrp = Math.max(0, Number(p?.price) || 0);
+  const discount = Math.min(100, Math.max(0, Number(p?.discount) || 0));
+  const salePrice = discount > 0 ? Math.round(mrp * (1 - discount / 100)) : mrp;
+  const rawImg =
+    (Array.isArray(p?.images) && p.images.find(Boolean)) || p?.image || "";
+  const palette = COVER_PALETTES[idx % COVER_PALETTES.length];
+  const parsedRating = Number(p?.rating);
+
+  return {
+    id: String(p?.id || p?._id || `prod-${idx}`),
+    title: String(p?.title || "Untitled Product").trim(),
+    author: String(p?.brandName || p?.category || "RKN Store").trim(),
+    category: String(p?.category || "").trim(),
+    price: salePrice,
+    mrp,
+    discount,
+    stock: Math.max(0, Number(p?.stock) || 0),
+    rating: Number.isFinite(parsedRating) && parsedRating >= 0 ? Math.min(5, parsedRating) : 0,
+    image: resolveImageUrl(rawImg),
+    c1: palette.c1,
+    c2: palette.c2,
+    ink: palette.ink,
+  };
+};
 
 const PRICE_RANGES = [
   { id: "under-200", label: "Under ₹200", test: (p) => p < 200 },
@@ -59,37 +112,13 @@ const SORT_OPTIONS = [
   { value: "discount", label: "Biggest Discount", icon: FiPercent },
 ];
 
-const BOOKS = [
-  { id: 1, title: "Atomic Habits", author: "James Clear", category: "Self Help", price: 399, mrp: 499, rating: 4.8, c1: "#f6e9d4", c2: "#e8cfa6", ink: "#b8561a" },
-  { id: 2, title: "Think Like a Monk", author: "Jay Shetty", category: "Self Help", price: 339, mrp: 399, rating: 4.7, c1: "#1d4f9c", c2: "#0d2d66", ink: "#ffffff" },
-  { id: 3, title: "The Psychology of Money", author: "Morgan Housel", category: "Non-Fiction", price: 299, mrp: 399, rating: 4.9, c1: "#ffffff", c2: "#e9efe9", ink: "#1f6b3a" },
-  { id: 4, title: "Deep Work", author: "Cal Newport", category: "Self Help", price: 329, mrp: 399, rating: 4.6, c1: "#ffd93b", c2: "#f2b705", ink: "#1b1b1b" },
-  { id: 5, title: "Ikigai", author: "Héctor García", category: "Self Help", price: 349, mrp: 449, rating: 4.8, c1: "#a8dcf2", c2: "#6cb9de", ink: "#16384d" },
-  { id: 6, title: "The 7 Habits of Highly Effective People", author: "Stephen R. Covey", category: "Self Help", price: 399, mrp: 499, rating: 4.7, c1: "#2457a6", c2: "#133468", ink: "#ffffff" },
-  { id: 7, title: "The Alchemist", author: "Paulo Coelho", category: "Fiction", price: 189, mrp: 250, rating: 4.6, c1: "#f0a93b", c2: "#c9731a", ink: "#3b1d05" },
-  { id: 8, title: "Rich Dad Poor Dad", author: "Robert Kiyosaki", category: "Non-Fiction", price: 249, mrp: 350, rating: 4.7, c1: "#6b2fa0", c2: "#3e1766", ink: "#ffe27a" },
-  { id: 9, title: "Bhagavad Gita As It Is", author: "A.C. Bhaktivedanta", category: "Spiritual", price: 299, mrp: 399, rating: 4.9, c1: "#e8641a", c2: "#a83a05", ink: "#fff3d6" },
-  { id: 10, title: "Wings of Fire", author: "A.P.J. Abdul Kalam", category: "Non-Fiction", price: 179, mrp: 250, rating: 4.8, c1: "#e63946", c2: "#9d1420", ink: "#ffffff" },
-  { id: 11, title: "The Power of Now", author: "Eckhart Tolle", category: "Spiritual", price: 279, mrp: 350, rating: 4.5, c1: "#2fb6a5", c2: "#16796d", ink: "#ffffff" },
-  { id: 12, title: "Sapiens", author: "Yuval Noah Harari", category: "Non-Fiction", price: 449, mrp: 599, rating: 4.7, c1: "#f3f3f3", c2: "#d6d6d6", ink: "#c0281d" },
-  { id: 13, title: "The Monk Who Sold His Ferrari", author: "Robin Sharma", category: "Fiction", price: 199, mrp: 275, rating: 4.5, c1: "#c7332b", c2: "#7d130e", ink: "#ffe9b0" },
-  { id: 14, title: "Autobiography of a Yogi", author: "P. Yogananda", category: "Spiritual", price: 259, mrp: 350, rating: 4.8, c1: "#0e3b43", c2: "#082328", ink: "#f2c57c" },
-  { id: 15, title: "Zero to One", author: "Peter Thiel", category: "Educational", price: 379, mrp: 499, rating: 4.5, c1: "#ffffff", c2: "#e8e8e8", ink: "#111111" },
-  { id: 16, title: "Ego Is the Enemy", author: "Ryan Holiday", category: "Self Help", price: 289, mrp: 399, rating: 4.4, c1: "#2b2b2b", c2: "#0f0f0f", ink: "#ffffff" },
-  { id: 17, title: "The Kite Runner", author: "Khaled Hosseini", category: "Fiction", price: 299, mrp: 399, rating: 4.7, c1: "#f6b36b", c2: "#e07a2f", ink: "#3a1604" },
-  { id: 18, title: "Malgudi Days", author: "R.K. Narayan", category: "Fiction", price: 149, mrp: 199, rating: 4.6, c1: "#7fb069", c2: "#46723a", ink: "#fffbe6" },
-  { id: 19, title: "Thinking, Fast and Slow", author: "Daniel Kahneman", category: "Educational", price: 429, mrp: 599, rating: 4.6, c1: "#f8f1e5", c2: "#e2d4b8", ink: "#1a3d8f" },
-  { id: 20, title: "Grit", author: "Angela Duckworth", category: "Self Help", price: 349, mrp: 450, rating: 4.5, c1: "#ff7a59", c2: "#d94a2a", ink: "#ffffff" },
-  { id: 21, title: "The Immortals of Meluha", author: "Amish", category: "Fiction", price: 229, mrp: 299, rating: 4.4, c1: "#3a2a6b", c2: "#1d1340", ink: "#f4d58d" },
-  { id: 22, title: "Gitanjali", author: "Rabindranath Tagore", category: "Spiritual", price: 129, mrp: 180, rating: 4.6, c1: "#f1e0b8", c2: "#d9b97a", ink: "#5a3a12" },
-  { id: 23, title: "India After Gandhi", author: "Ramachandra Guha", category: "Educational", price: 699, mrp: 899, rating: 4.7, c1: "#d9822b", c2: "#9b5410", ink: "#ffffff" },
-  { id: 24, title: "The Book Thief", author: "Markus Zusak", category: "Fiction", price: 349, mrp: 450, rating: 4.8, c1: "#444b57", c2: "#222831", ink: "#ffffff" },
-];
+const getDiscount = (item) => {
+  if (Number.isFinite(item?.discount)) return item.discount;
+  if (!item?.mrp || item.mrp <= item.price) return 0;
+  return Math.round(((item.mrp - item.price) / item.mrp) * 100);
+};
 
-const getDiscount = (book) =>
-  Math.round(((book.mrp - book.price) / book.mrp) * 100);
-
-const formatPrice = (value) => `₹${value.toLocaleString("en-IN")}`;
+const formatPrice = (value) => `₹${(Number(value) || 0).toLocaleString("en-IN")}`;
 
 /* Builds [1, "…", 4, 5, 6, "…", 12] style page lists */
 const getPageItems = (current, total) => {
@@ -252,11 +281,8 @@ const SortDropdown = ({ value, onChange }) => {
         aria-activedescendant={
           open ? `Products-sort-option-${activeIndex}` : undefined
         }
-        aria-label={`Sort books. Current: ${selected.label}`}
+        aria-label={`Sort products. Current: ${selected.label}`}
       >
-        <span className="Products-sort-trigger-icon">
-          <SelectedIcon size={14} />
-        </span>
         <span className="Products-sort-trigger-label">Sort by:</span>
         <span className="Products-sort-trigger-value">{selected.label}</span>
         <FiChevronDown size={16} className="Products-sort-chevron" />
@@ -271,7 +297,7 @@ const SortDropdown = ({ value, onChange }) => {
       )}
 
       <div className="Products-sort-menu" aria-hidden={!open}>
-        <div className="Products-sort-menu-head">Sort books by</div>
+        <div className="Products-sort-menu-head">Sort products by</div>
 
         <ul
           className="Products-sort-list"
@@ -280,7 +306,6 @@ const SortDropdown = ({ value, onChange }) => {
           aria-label="Sort options"
         >
           {SORT_OPTIONS.map((opt, index) => {
-            const Icon = opt.icon;
             const isSelected = opt.value === value;
             const isActive = index === activeIndex;
 
@@ -297,9 +322,6 @@ const SortDropdown = ({ value, onChange }) => {
                 onMouseEnter={() => setActiveIndex(index)}
                 onClick={() => choose(opt)}
               >
-                <span className="Products-sort-option-icon">
-                  <Icon size={14} />
-                </span>
                 <span className="Products-sort-option-text">{opt.label}</span>
                 <FiCheck size={16} className="Products-sort-option-check" />
               </li>
@@ -316,14 +338,27 @@ const SortDropdown = ({ value, onChange }) => {
 ========================================================= */
 
 const Products = () => {
+  const navigate = useNavigate();
+  const [products, setProducts] = useState([]);
+  const [dbCategories, setDbCategories] = useState([]);
+  const [loading, setLoading] = useState(true);
+
   const [categories, setCategories] = useState([]);
   const [priceRanges, setPriceRanges] = useState([]);
   const [minRating, setMinRating] = useState(0);
+  const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState("popularity");
   const [page, setPage] = useState(1);
 
-  const [wishlist, setWishlist] = useState([]);
-  const [cart, setCart] = useState([]);
+  const [wishlist, setWishlist] = useState(getWishlistIds);
+  const [cartMap, setCartMap] = useState(getCartMap);
+
+  useEffect(() => {
+    return subscribeShopStore(() => {
+      setWishlist(getWishlistIds());
+      setCartMap(getCartMap());
+    });
+  }, []);
 
   const [filterOpen, setFilterOpen] = useState(false);
   const [openGroups, setOpenGroups] = useState({
@@ -335,13 +370,80 @@ const Products = () => {
   const gridTopRef = useRef(null);
   const hasMounted = useRef(false);
 
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    Promise.all([
+      fetch(`${API_BASE}/products`)
+        .then((r) => (r.ok ? r.json() : []))
+        .catch(() => []),
+      fetch(`${API_BASE}/product-categories?status=Active`)
+        .then((r) => (r.ok ? r.json() : []))
+        .catch(() => []),
+    ])
+      .then(([prodList, catList]) => {
+        if (!active) return;
+        const activeProducts = (Array.isArray(prodList) ? prodList : [])
+          .filter((p) => p && p.status !== "Inactive")
+          .map((p, idx) => normalizeProduct(p, idx));
+        setProducts(activeProducts);
+        setDbCategories(Array.isArray(catList) ? catList : []);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  /* ---------- Categories with at least 1 active product ---------- */
+  const availableCategories = useMemo(() => {
+    const counts = {};
+    for (const p of products) {
+      if (p.category) {
+        counts[p.category] = (counts[p.category] || 0) + 1;
+      }
+    }
+
+    const ordered = [];
+    const seen = new Set();
+
+    for (const c of dbCategories) {
+      const name = String(c?.name || "").trim();
+      if (name && (counts[name] || 0) >= 1 && !seen.has(name)) {
+        seen.add(name);
+        ordered.push({ name, count: counts[name] });
+      }
+    }
+
+    for (const [name, count] of Object.entries(counts)) {
+      if (count >= 1 && !seen.has(name)) {
+        seen.add(name);
+        ordered.push({ name, count });
+      }
+    }
+
+    return ordered;
+  }, [products, dbCategories]);
+
   /* ---------- Filtering + sorting ---------- */
   const filteredBooks = useMemo(() => {
     const activeRanges = PRICE_RANGES.filter((r) =>
       priceRanges.includes(r.id)
     );
 
-    const list = BOOKS.filter((book) => {
+    const q = searchQuery.trim().toLowerCase();
+
+    const list = products.filter((book) => {
+      if (
+        q &&
+        !`${book.title} ${book.author} ${book.category}`
+          .toLowerCase()
+          .includes(q)
+      ) {
+        return false;
+      }
       if (categories.length && !categories.includes(book.category)) {
         return false;
       }
@@ -369,10 +471,10 @@ const Products = () => {
         sorted.sort((a, b) => getDiscount(b) - getDiscount(a));
         break;
       default:
-        break; // popularity = original order
+        break;
     }
     return sorted;
-  }, [categories, priceRanges, minRating, sortBy]);
+  }, [products, searchQuery, categories, priceRanges, minRating, sortBy]);
 
   /* ---------- Pagination ---------- */
   const totalBooks = filteredBooks.length;
@@ -406,6 +508,7 @@ const Products = () => {
   };
 
   const resetFilters = () => {
+    setSearchQuery("");
     setCategories([]);
     setPriceRanges([]);
     setMinRating(0);
@@ -416,15 +519,13 @@ const Products = () => {
   const toggleGroup = (key) =>
     setOpenGroups((prev) => ({ ...prev, [key]: !prev[key] }));
 
-  const toggleWishlist = (id) =>
-    setWishlist((prev) =>
-      prev.includes(id) ? prev.filter((v) => v !== id) : [...prev, id]
-    );
+  const toggleWishlist = (id) => {
+    toggleWishlistId(id);
+  };
 
-  const toggleCart = (id) =>
-    setCart((prev) =>
-      prev.includes(id) ? prev.filter((v) => v !== id) : [...prev, id]
-    );
+  const updateCartQty = (id, delta, maxStock = 0) => {
+    updateCartQtyInStore(id, delta, maxStock);
+  };
 
   const goToPage = (target) => {
     if (target < 1 || target > totalPages || target === currentPage) return;
@@ -500,7 +601,7 @@ const Products = () => {
           <div className="Products-sidebar-head">
             <span className="Products-sidebar-head-title">
               <FiFilter size={18} />
-              Filter Books
+              Filter Products
             </span>
 
             <button
@@ -520,19 +621,27 @@ const Products = () => {
               isOpen={openGroups.category}
               onToggle={() => toggleGroup("category")}
             >
-              {CATEGORIES.map((cat) => (
-                <label key={cat} className="Products-check">
-                  <input
-                    type="checkbox"
-                    checked={categories.includes(cat)}
-                    onChange={() => toggleInList(setCategories, cat)}
-                  />
-                  <span className="Products-check-box" aria-hidden="true">
-                    <FiCheck size={12} />
-                  </span>
-                  <span className="Products-check-label">{cat}</span>
-                </label>
-              ))}
+              {availableCategories.length > 0 ? (
+                availableCategories.map((cat) => (
+                  <label key={cat.name} className="Products-check">
+                    <input
+                      type="checkbox"
+                      checked={categories.includes(cat.name)}
+                      onChange={() => toggleInList(setCategories, cat.name)}
+                    />
+                    <span className="Products-check-box" aria-hidden="true">
+                      <FiCheck size={12} />
+                    </span>
+                    <span className="Products-check-label">
+                      {cat.name} ({cat.count})
+                    </span>
+                  </label>
+                ))
+              ) : (
+                <p style={{ margin: 0, fontSize: "13px", color: "#64748b" }}>
+                  {loading ? "Loading categories..." : "No categories with products"}
+                </p>
+              )}
             </FilterGroup>
 
             {/* PRICE RANGE */}
@@ -595,7 +704,7 @@ const Products = () => {
             className="Products-apply-btn"
             onClick={() => setFilterOpen(false)}
           >
-            Show {totalBooks} {totalBooks === 1 ? "book" : "books"}
+            Show {totalBooks} {totalBooks === 1 ? "product" : "products"}
           </button>
         </aside>
 
@@ -617,17 +726,34 @@ const Products = () => {
               )}
             </button>
 
-            <p className="Products-results" aria-live="polite">
-              {totalBooks === 0
-                ? "No books found"
-                : `Showing ${showingFrom}–${showingTo} of ${totalBooks} books`}
-            </p>
-
             <div className="Products-toolbar-right">
-              <span className="Products-cart-chip" title="Items in cart">
-                <FiShoppingCart size={15} />
-                <b>{cart.length}</b>
-              </span>
+              <div className="Products-searchBox">
+                <FiSearch size={15} className="Products-searchBox-icon" aria-hidden="true" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setPage(1);
+                  }}
+                  placeholder="Search products..."
+                  aria-label="Search products"
+                  className="Products-searchBox-input"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    className="Products-searchBox-clear"
+                    onClick={() => {
+                      setSearchQuery("");
+                      setPage(1);
+                    }}
+                    aria-label="Clear search"
+                  >
+                    <FiX size={14} />
+                  </button>
+                )}
+              </div>
 
               <SortDropdown value={sortBy} onChange={handleSort} />
             </div>
@@ -642,23 +768,30 @@ const Products = () => {
               {visibleBooks.map((book, index) => {
                 const discount = getDiscount(book);
                 const inWishlist = wishlist.includes(book.id);
-                const inCart = cart.includes(book.id);
+                const cartQty = Number(cartMap[book.id]) || 0;
+                const inCart = cartQty > 0;
 
                 return (
                   <article
                     className="Products-card"
                     key={book.id}
-                    style={{ "--i": index }}
+                    style={{ "--i": index, cursor: "pointer" }}
+                    onClick={() => navigate(`/product/${toProductSlug(book.title) || book.id}`)}
                   >
                     <div className="Products-card-media">
-                      <span className="Products-badge">{discount}% OFF</span>
+                      {discount > 0 && (
+                        <span className="Products-badge">{discount}% OFF</span>
+                      )}
 
                       <button
                         type="button"
                         className={`Products-wish ${
                           inWishlist ? "is-active" : ""
                         }`}
-                        onClick={() => toggleWishlist(book.id)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleWishlist(book.id);
+                        }}
                         aria-pressed={inWishlist}
                         aria-label={
                           inWishlist
@@ -668,8 +801,6 @@ const Products = () => {
                       >
                         {inWishlist ? <FaHeart /> : <FaRegHeart />}
                       </button>
-
-                      <div className="Products-shelf" aria-hidden="true" />
 
                       {book.image ? (
                         <img
@@ -700,11 +831,28 @@ const Products = () => {
                     </div>
 
                     <div className="Products-card-body">
+                      <div className="Products-card-meta">
+                        {book.category && (
+                          <span className="Products-card-cat">{book.category}</span>
+                        )}
+                        <span
+                          className={`Products-card-stock ${
+                            book.stock === 0 ? "is-out" : book.stock <= 5 ? "is-low" : ""
+                          }`}
+                        >
+                          {book.stock === 0
+                            ? "Out of Stock"
+                            : book.stock <= 5
+                              ? `Only ${book.stock} left`
+                              : "In Stock"}
+                        </span>
+                      </div>
+
                       <h3 className="Products-card-title" title={book.title}>
                         {book.title}
                       </h3>
 
-                      <p className="Products-card-author">{book.author}</p>
+                      <p className="Products-card-author">By {book.author}</p>
 
                       <div className="Products-rating">
                         <Stars rating={book.rating} />
@@ -717,41 +865,70 @@ const Products = () => {
                         <span className="Products-price-now">
                           {formatPrice(book.price)}
                         </span>
-                        <span className="Products-price-old">
-                          {formatPrice(book.mrp)}
-                        </span>
-                      </div>
-
-                      <button
-                        type="button"
-                        className={`Products-cart-btn ${
-                          inCart ? "is-added" : ""
-                        }`}
-                        onClick={() => toggleCart(book.id)}
-                      >
-                        {inCart ? (
+                        {discount > 0 && book.mrp > book.price && (
                           <>
-                            <FiCheck size={15} />
-                            Added
-                          </>
-                        ) : (
-                          <>
-                            <FiShoppingCart size={15} />
-                            Add to Cart
+                            <span className="Products-price-old">
+                              {formatPrice(book.mrp)}
+                            </span>
+                            <span className="Products-price-save">
+                              Save {formatPrice(book.mrp - book.price)}
+                            </span>
                           </>
                         )}
-                      </button>
+                      </div>
+
+                      {inCart ? (
+                        <div
+                          className="Products-cart-counter"
+                          onClick={(e) => e.stopPropagation()}
+                          aria-label="Cart quantity"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => updateCartQty(book.id, -1, book.stock)}
+                            aria-label={`Decrease quantity for ${book.title}`}
+                          >
+                            <FiMinus size={15} />
+                          </button>
+                          <span>{cartQty}</span>
+                          <button
+                            type="button"
+                            onClick={() => updateCartQty(book.id, 1, book.stock)}
+                            disabled={book.stock > 0 && cartQty >= book.stock}
+                            aria-label={`Increase quantity for ${book.title}`}
+                          >
+                            <FiPlus size={15} />
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          className="Products-cart-btn"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            updateCartQty(book.id, 1, book.stock);
+                          }}
+                        >
+                          <FiShoppingCart size={15} />
+                          Add to Cart
+                        </button>
+                      )}
                     </div>
                   </article>
                 );
               })}
+            </div>
+          ) : loading ? (
+            <div className="Products-empty">
+              <h3>Loading products...</h3>
+              <p>Fetching latest products from the store.</p>
             </div>
           ) : (
             <div className="Products-empty">
               <span className="Products-empty-icon">
                 <FiSearch size={30} />
               </span>
-              <h3>No books match your filters</h3>
+              <h3>No products match your filters</h3>
               <p>Try removing a filter or resetting everything.</p>
               <button
                 type="button"

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   ShoppingCart,
@@ -15,117 +15,39 @@ import {
   ChevronLeft,
   CheckCircle2,
   PackageOpen,
+  Package,
+  Tag,
+  X,
+  MapPin,
 } from "lucide-react";
+import {
+  clearCartStore,
+  fetchAuthMe,
+  fetchCartFromDb,
+  getCartMap,
+  getStoredUser,
+  getWishlistIds,
+  normalizeStoreProduct,
+  removeFromCartStore,
+  setStoredUser,
+  subscribeShopStore,
+  toggleWishlistId,
+  updateCartQtyInStore,
+} from "../../utils/shopStore";
+import { FaHeart, FaRegHeart } from "react-icons/fa";
+import { launchRazorpayCheckout } from "../../utils/razorpay";
 import "./Cart.css";
 
-const INITIAL_CART_ITEMS = [
-  {
-    id: "dell-inspiron-15",
-    name: "Dell Inspiron 15 Laptop",
-    category: "Electronics",
-    inStock: true,
-    price: 59990,
-    quantity: 1,
-    image:
-      "https://images.unsplash.com/photo-1593642632823-8f785ba67e45?auto=format&fit=crop&w=240&q=80",
-  },
-  {
-    id: "samsung-galaxy-a36",
-    name: "Samsung Galaxy A36",
-    category: "Mobiles",
-    inStock: true,
-    price: 28999,
-    quantity: 1,
-    image:
-      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=240&q=80",
-  },
-  {
-    id: "boat-headphones",
-    name: "boAt Headphones",
-    category: "Accessories",
-    inStock: true,
-    price: 1999,
-    quantity: 1,
-    image:
-      "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=240&q=80",
-  },
-  {
-    id: "boat-earbuds",
-    name: "Boat Earbuds",
-    category: "Accessories",
-    inStock: true,
-    price: 1499,
-    quantity: 1,
-    image:
-      "https://images.unsplash.com/photo-1590658268037-6bf12165a8df?auto=format&fit=crop&w=240&q=80",
-  },
-];
+const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
 
-const RECOMMENDED_ITEMS = [
-  {
-    id: "rec-dell-inspiron-15",
-    name: "Dell Inspiron 15 Laptop",
-    category: "Electronics",
-    inStock: true,
-    price: 59990,
-    image:
-      "https://images.unsplash.com/photo-1593642632823-8f785ba67e45?auto=format&fit=crop&w=260&q=80",
-  },
-  {
-    id: "rec-samsung-galaxy-a36",
-    name: "Samsung Galaxy A36",
-    category: "Mobiles",
-    inStock: true,
-    price: 28999,
-    image:
-      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=260&q=80",
-  },
-  {
-    id: "rec-boat-earbuds",
-    name: "boAt Earbuds",
-    category: "Accessories",
-    inStock: true,
-    price: 1499,
-    image:
-      "https://images.unsplash.com/photo-1590658268037-6bf12165a8df?auto=format&fit=crop&w=260&q=80",
-  },
-  {
-    id: "rec-boat-headphones",
-    name: "boAt Headphones",
-    category: "Accessories",
-    inStock: true,
-    price: 1999,
-    image:
-      "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=260&q=80",
-  },
-  {
-    id: "rec-redmi-pad",
-    name: "Redmi Pad",
-    category: "Tablets",
-    inStock: true,
-    price: 14999,
-    image:
-      "https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?auto=format&fit=crop&w=260&q=80",
-  },
-  {
-    id: "rec-mi-powerbank",
-    name: "Mi Power Bank 20000mAh",
-    category: "Accessories",
-    inStock: true,
-    price: 1799,
-    image:
-      "https://images.unsplash.com/photo-1609091839311-d5365f9ff1c5?auto=format&fit=crop&w=260&q=80",
-  },
-  {
-    id: "rec-smart-watch",
-    name: "Noise Smart Watch",
-    category: "Wearables",
-    inStock: true,
-    price: 2499,
-    image:
-      "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=260&q=80",
-  },
-];
+const COUPON_CATALOG = {
+  RKN10: { type: "percent", value: 10, maxDiscount: 500, label: "10% OFF" },
+  WELCOME20: { type: "percent", value: 20, maxDiscount: 500, label: "20% OFF" },
+  SAVE50: { type: "flat", value: 50, label: "₹50 OFF" },
+  FREESHIP: { type: "freeship", value: 0, label: "Free Shipping" },
+};
+
+const COUPON_STORAGE_KEY = "rkn_cart_coupon";
 
 const formatINR = (amount) =>
   `₹${Number(amount || 0).toLocaleString("en-IN")}`;
@@ -133,11 +55,77 @@ const formatINR = (amount) =>
 const Cart = () => {
   const navigate = useNavigate();
 
-  const [cartItems, setCartItems] = useState(INITIAL_CART_ITEMS);
+  const [allProducts, setAllProducts] = useState([]);
+  const [dbCartEntries, setDbCartEntries] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [cartMap, setCartMap] = useState(getCartMap);
+  const [wishlistIds, setWishlistIds] = useState(getWishlistIds);
+
+  const [currentUser, setCurrentUser] = useState(getStoredUser);
+  const [addresses, setAddresses] = useState(() => {
+    const u = getStoredUser();
+    return Array.isArray(u?.addresses) ? u.addresses : [];
+  });
+  const [selectedAddrIdx, setSelectedAddrIdx] = useState(0);
+  const [addressModalOpen, setAddressModalOpen] = useState(false);
+  const [addressModalTab, setAddressModalTab] = useState("All");
+
+  const [couponInput, setCouponInput] = useState("");
+  const [appliedCoupon, setAppliedCoupon] = useState(() => {
+    try {
+      const saved = localStorage.getItem(COUPON_STORAGE_KEY) || "";
+      return COUPON_CATALOG[saved] ? saved : "";
+    } catch {
+      return "";
+    }
+  });
+  const [couponFeedback, setCouponFeedback] = useState({ type: "", text: "" });
+
   const [carouselIndex, setCarouselIndex] = useState(0);
   const [showAllRecommended, setShowAllRecommended] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
   const [checkoutNotice, setCheckoutNotice] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    Promise.all([
+      fetchCartFromDb(),
+      fetch(`${API_BASE}/products`)
+        .then((r) => (r.ok ? r.json() : []))
+        .catch(() => []),
+      fetchAuthMe(),
+    ])
+      .then(([cartEntries, prodList, me]) => {
+        if (!active) return;
+        setDbCartEntries(Array.isArray(cartEntries) ? cartEntries : []);
+        const normalized = (Array.isArray(prodList) ? prodList : [])
+          .filter((p) => p && p.status !== "Inactive")
+          .map((p, idx) => normalizeStoreProduct(p, idx));
+        setAllProducts(normalized);
+        if (me) {
+          setCurrentUser(me);
+          setAddresses(Array.isArray(me.addresses) ? me.addresses : []);
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    return subscribeShopStore(() => {
+      setCartMap(getCartMap());
+      setWishlistIds(getWishlistIds());
+      const u = getStoredUser();
+      setCurrentUser(u);
+      setAddresses(Array.isArray(u?.addresses) ? u.addresses : []);
+    });
+  }, []);
 
   const triggerToast = (msg) => {
     setToastMessage(msg);
@@ -145,6 +133,35 @@ const Cart = () => {
       setToastMessage((prev) => (prev === msg ? "" : prev));
     }, 2200);
   };
+
+  const cartItems = useMemo(() => {
+    const productById = new Map();
+    for (const p of allProducts) {
+      productById.set(p.id, p);
+    }
+    for (const entry of dbCartEntries) {
+      if (entry?.product && !productById.has(String(entry.productId))) {
+        const norm = normalizeStoreProduct(entry.product);
+        productById.set(norm.id, norm);
+      }
+    }
+
+    const result = [];
+    for (const [id, rawQty] of Object.entries(cartMap)) {
+      const qty = Number(rawQty) || 0;
+      const p = productById.get(id);
+      if (!p || qty <= 0) continue;
+      const quantity = p.stock > 0 ? Math.min(p.stock, qty) : qty;
+      result.push({ ...p, quantity });
+    }
+    return result;
+  }, [allProducts, dbCartEntries, cartMap]);
+
+  const recommendedProducts = useMemo(() => {
+    const inCartSet = new Set(cartItems.map((i) => i.id));
+    const candidates = allProducts.filter((p) => !inCartSet.has(p.id));
+    return candidates.length > 0 ? candidates : allProducts;
+  }, [allProducts, cartItems]);
 
   const totalItemCount = useMemo(
     () => cartItems.reduce((sum, item) => sum + item.quantity, 0),
@@ -156,140 +173,234 @@ const Cart = () => {
     [cartItems]
   );
 
-  const shippingCharges = subtotalAmount === 0 || subtotalAmount >= 499 ? 0 : 99;
-  const totalAmount = subtotalAmount + shippingCharges;
+  const couponDiscount = useMemo(() => {
+    if (!appliedCoupon || subtotalAmount <= 0) return 0;
+    const rule = COUPON_CATALOG[appliedCoupon];
+    if (!rule) return 0;
+    if (rule.type === "percent") {
+      const raw = Math.round((subtotalAmount * rule.value) / 100);
+      return Math.min(subtotalAmount, rule.maxDiscount ? Math.min(raw, rule.maxDiscount) : raw);
+    }
+    if (rule.type === "flat") {
+      return Math.min(subtotalAmount, rule.value);
+    }
+    return 0;
+  }, [appliedCoupon, subtotalAmount]);
 
-  const handleIncreaseQty = (id) => {
-    setCartItems((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, quantity: item.quantity + 1 } : item
-      )
-    );
+  const shippingCharges =
+    subtotalAmount === 0 ||
+    subtotalAmount >= 499 ||
+    appliedCoupon === "FREESHIP"
+      ? 0
+      : 99;
+  const totalAmount = Math.max(0, subtotalAmount - couponDiscount + shippingCharges);
+
+  const handleApplyCoupon = (e) => {
+    e.preventDefault();
+    if (cartItems.length === 0) {
+      setCouponFeedback({ type: "error", text: "Add items to your cart first." });
+      return;
+    }
+    const code = couponInput.trim().toUpperCase();
+    if (!code) {
+      setCouponFeedback({ type: "error", text: "Enter a coupon code." });
+      return;
+    }
+    if (!COUPON_CATALOG[code]) {
+      setCouponFeedback({ type: "error", text: "Invalid coupon. Try RKN10, SAVE50, or FREESHIP." });
+      return;
+    }
+    setAppliedCoupon(code);
+    setCouponInput("");
+    try {
+      localStorage.setItem(COUPON_STORAGE_KEY, code);
+    } catch {}
+    setCouponFeedback({
+      type: "success",
+      text: `Coupon ${code} applied (${COUPON_CATALOG[code].label})!`,
+    });
+    triggerToast(`Coupon ${code} applied`);
+  };
+
+  const handleRemoveCoupon = () => {
+    setAppliedCoupon("");
+    setCouponFeedback({ type: "", text: "" });
+    try {
+      localStorage.removeItem(COUPON_STORAGE_KEY);
+    } catch {}
+    triggerToast("Coupon removed");
+  };
+
+  const handleIncreaseQty = (item) => {
+    updateCartQtyInStore(item.id, 1, item.stock);
     setCheckoutNotice("");
   };
 
-  const handleDecreaseQty = (id) => {
-    setCartItems((prev) =>
-      prev
-        .map((item) =>
-          item.id === id ? { ...item, quantity: item.quantity - 1 } : item
-        )
-        .filter((item) => item.quantity > 0)
-    );
+  const handleDecreaseQty = (item) => {
+    updateCartQtyInStore(item.id, -1, item.stock);
     setCheckoutNotice("");
   };
 
   const handleRemoveItem = (id, name) => {
-    setCartItems((prev) => prev.filter((item) => item.id !== id));
+    removeFromCartStore(id);
     triggerToast(`${name} removed from cart`);
     setCheckoutNotice("");
   };
 
   const handleClearCart = () => {
     if (cartItems.length === 0) return;
-    setCartItems([]);
+    clearCartStore();
     setCheckoutNotice("");
     triggerToast("Cart cleared");
   };
 
   const handleAddRecommended = (product) => {
-    setCartItems((prev) => {
-      const existingIndex = prev.findIndex(
-        (item) => item.name.toLowerCase() === product.name.toLowerCase()
-      );
-      if (existingIndex > -1) {
-        const updated = [...prev];
-        updated[existingIndex] = {
-          ...updated[existingIndex],
-          quantity: updated[existingIndex].quantity + 1,
-        };
-        return updated;
-      }
-      return [
-        ...prev,
-        {
-          id: `${product.id}-${Date.now()}`,
-          name: product.name,
-          category: product.category,
-          inStock: product.inStock,
-          price: product.price,
-          quantity: 1,
-          image: product.image,
-        },
-      ];
-    });
+    updateCartQtyInStore(product.id, 1, product.stock);
     setCheckoutNotice("");
     triggerToast(`${product.name} added to cart`);
   };
 
-  const handleProceedToCheckout = () => {
+  const selectedAddress = addresses[selectedAddrIdx] || addresses[0] || null;
+
+  const goToAddAddress = () => {
+    setAddressModalOpen(false);
+    navigate("/profile", { state: { tab: "address", returnTo: "/cart" } });
+  };
+
+  const handleProceedToCheckout = async () => {
     if (cartItems.length === 0) {
       setCheckoutNotice("Your cart is empty. Add items before checkout.");
       return;
     }
-    setCheckoutNotice(
-      `Proceeding to checkout with ${totalItemCount} item(s) — Total: ${formatINR(
-        totalAmount
-      )}`
-    );
-    // Replace with actual route when checkout page is ready:
-    // navigate("/checkout", { state: { items: cartItems, totalAmount } });
+
+    let user = currentUser || getStoredUser();
+
+    if (!user || (!user.id && !user._id && !user.email)) {
+      navigate("/login", { state: { from: "/cart" } });
+      return;
+    }
+
+    if (!selectedAddress) {
+      setCheckoutNotice("Please add a delivery address first.");
+      goToAddAddress();
+      return;
+    }
+
+    try {
+      const res = await fetch(`${API_BASE}/orders/create-checkout`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          items: cartItems.map((i) => ({
+            productId: i.id,
+            name: i.name,
+            price: i.price,
+            quantity: i.quantity,
+            image: i.image,
+          })),
+          subtotal: subtotalAmount,
+          discount: couponDiscount,
+          shipping: shippingCharges,
+          total: totalAmount,
+          couponCode: appliedCoupon,
+          shippingAddress: {
+            fullName: selectedAddress.fullName || user.name || "",
+            phone: selectedAddress.phone || user.phone || "",
+            address: selectedAddress.address || "",
+            city: selectedAddress.city || "",
+            pincode: selectedAddress.pincode || "",
+          },
+        }),
+      });
+      if (res.status === 401) {
+        navigate("/login", { state: { from: "/cart" } });
+        return;
+      }
+      const json = await res.json();
+      if (!res.ok || !json?.success) {
+        throw new Error(json?.message || "Order could not be initiated");
+      }
+
+      const createdOrderId = json?.order?._id || json?.order?.id;
+
+      await launchRazorpayCheckout({
+        order: json.order,
+        razorpayOrderId: json.razorpayOrderId,
+        amount: json.amount,
+        currency: json.currency || "INR",
+        keyId: json.keyId,
+        user,
+        onSuccess: (verifiedOrder) => {
+          clearCartStore();
+          setAppliedCoupon("");
+          try {
+            localStorage.removeItem(COUPON_STORAGE_KEY);
+          } catch {}
+          triggerToast("Payment successful! Order confirmed.");
+          navigate(`/order/${verifiedOrder?._id || verifiedOrder?.id || createdOrderId}`);
+        },
+        onFailure: (reason, failedOrder) => {
+          clearCartStore();
+          setAppliedCoupon("");
+          try {
+            localStorage.removeItem(COUPON_STORAGE_KEY);
+          } catch {}
+          setCheckoutNotice(
+            `${reason || "Payment not completed."} You can complete payment from your order page.`
+          );
+          navigate(`/order/${failedOrder?._id || failedOrder?.id || createdOrderId}`);
+        },
+      });
+    } catch (err) {
+      setCheckoutNotice(err?.message || "Checkout failed. Please try again.");
+    }
   };
 
   const visibleRecommended = useMemo(() => {
-    if (showAllRecommended) return RECOMMENDED_ITEMS;
+    if (!recommendedProducts.length) return [];
+    if (showAllRecommended || recommendedProducts.length <= 4) {
+      return recommendedProducts;
+    }
     const result = [];
-    const count = Math.min(6, RECOMMENDED_ITEMS.length);
+    const count = Math.min(4, recommendedProducts.length);
     for (let i = 0; i < count; i += 1) {
       result.push(
-        RECOMMENDED_ITEMS[(carouselIndex + i) % RECOMMENDED_ITEMS.length]
+        recommendedProducts[(carouselIndex + i) % recommendedProducts.length]
       );
     }
     return result;
-  }, [carouselIndex, showAllRecommended]);
+  }, [recommendedProducts, carouselIndex, showAllRecommended]);
 
   const handlePrevCarousel = () => {
+    if (!recommendedProducts.length) return;
     setCarouselIndex((prev) =>
-      prev === 0 ? RECOMMENDED_ITEMS.length - 1 : prev - 1
+      prev === 0 ? recommendedProducts.length - 1 : prev - 1
     );
   };
 
   const handleNextCarousel = () => {
-    setCarouselIndex((prev) => (prev + 1) % RECOMMENDED_ITEMS.length);
+    if (!recommendedProducts.length) return;
+    setCarouselIndex((prev) => (prev + 1) % recommendedProducts.length);
   };
 
   return (
     <section className="Cart-wrapper">
-      {/* Subtle decorative rings */}
       <div className="Cart-bg-ring Cart-bg-ring--left" aria-hidden="true" />
       <div className="Cart-bg-ring Cart-bg-ring--right" aria-hidden="true" />
 
       <div className="Cart-container">
-        {/* Top Page Header & Breadcrumb */}
-        <header className="Cart-page-header">
-          <div className="Cart-page-title-group">
-            <div className="Cart-page-icon-box" aria-hidden="true">
-              <ShoppingCart size={28} strokeWidth={2.3} />
-            </div>
-            <div>
-              <h1 className="Cart-page-title">My Cart</h1>
-              <p className="Cart-page-subtitle">
-                Review your cart items and proceed to checkout
-              </p>
-            </div>
-          </div>
-
+        <header className="Cart-page-header" style={{ justifyContent: "flex-end" }}>
           <nav className="Cart-breadcrumb" aria-label="Breadcrumb">
             <Link to="/" className="Cart-breadcrumb-link">
               <Home size={14} strokeWidth={2.2} />
               <span>Home</span>
             </Link>
             <ChevronRight size={14} className="Cart-breadcrumb-sep" />
-            <span className="Cart-breadcrumb-current">My Cart</span>
+            <span className="Cart-breadcrumb-current">Cart</span>
           </nav>
         </header>
 
-        {/* Live Action Feedback Toast */}
         {toastMessage && (
           <div className="Cart-toast" role="status">
             <CheckCircle2 size={16} />
@@ -297,10 +408,70 @@ const Cart = () => {
           </div>
         )}
 
-        {/* Main Two-Column Grid: Cart Items + Order Summary */}
         <div className="Cart-main-grid">
-          {/* LEFT / MAIN PANEL: YOUR CART */}
-          <div className="Cart-items-panel">
+          <div className="Cart-left-column">
+            {/* Delivery Address Panel (Left Side) */}
+            <div className="Cart-address-panel">
+              <div className="Cart-address-head">
+                <div className="Cart-address-titleWrap">
+                  <span className="Cart-address-icon">
+                    <MapPin size={17} strokeWidth={2.2} />
+                  </span>
+                  <div className="Cart-address-selectedWrap">
+                    <div className="Cart-address-cardTop">
+                      <h3>Delivery Address</h3>
+                      {selectedAddress && (
+                        <span className="Cart-address-tag">
+                          {selectedAddress.label || "Home"}
+                        </span>
+                      )}
+                    </div>
+                    {!currentUser ? (
+                      <p>Login to use or add your saved delivery address</p>
+                    ) : selectedAddress ? (
+                      <p className="Cart-address-summary">
+                        {selectedAddress.fullName ? (
+                          <strong>{selectedAddress.fullName} · </strong>
+                        ) : null}
+                        {selectedAddress.address}, {selectedAddress.city},{" "}
+                        {selectedAddress.state || "Odisha"} - {selectedAddress.pincode}
+                        {selectedAddress.phone ? ` (${selectedAddress.phone})` : ""}
+                      </p>
+                    ) : (
+                      <p>No saved delivery address yet</p>
+                    )}
+                  </div>
+                </div>
+
+                {!currentUser ? (
+                  <button
+                    type="button"
+                    className="Cart-address-toggleBtn"
+                    onClick={() => navigate("/login", { state: { from: "/cart" } })}
+                  >
+                    Login
+                  </button>
+                ) : selectedAddress ? (
+                  <button
+                    type="button"
+                    className="Cart-address-toggleBtn"
+                    onClick={() => setAddressModalOpen(true)}
+                  >
+                    Change
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="Cart-address-toggleBtn"
+                    onClick={goToAddAddress}
+                  >
+                    + Add New Address
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="Cart-items-panel">
             <div className="Cart-panel-header">
               <div className="Cart-panel-header-left">
                 <ShoppingCart size={18} strokeWidth={2.2} />
@@ -323,19 +494,22 @@ const Cart = () => {
             </div>
 
             <div className="Cart-items-body">
-              {cartItems.length === 0 ? (
+              {loading ? (
+                <div className="Cart-empty-state">
+                  <p className="Cart-empty-text">Loading your cart...</p>
+                </div>
+              ) : cartItems.length === 0 ? (
                 <div className="Cart-empty-state">
                   <div className="Cart-empty-icon">
                     <PackageOpen size={36} strokeWidth={1.8} />
                   </div>
                   <h3 className="Cart-empty-title">Your cart is empty</h3>
                   <p className="Cart-empty-text">
-                    Explore our recommended products below or continue browsing
-                    the store.
+                    Explore our store products below or continue browsing.
                   </p>
                   <button
                     type="button"
-                    onClick={() => navigate("/")}
+                    onClick={() => navigate("/products")}
                     className="Cart-empty-cta"
                   >
                     <ArrowLeft size={16} />
@@ -348,25 +522,41 @@ const Cart = () => {
                     const lineTotal = item.price * item.quantity;
                     return (
                       <div key={item.id} className="Cart-item-row">
-                        <div className="Cart-item-thumb-box">
-                          <img
-                            src={item.image}
-                            alt={item.name}
-                            className="Cart-item-thumb"
-                            loading="lazy"
-                          />
+                        <div
+                          className="Cart-item-thumb-box"
+                          style={{ cursor: "pointer" }}
+                          onClick={() => navigate(`/product/${item.slug}`)}
+                        >
+                          {item.image ? (
+                            <img
+                              src={item.image}
+                              alt={item.name}
+                              className="Cart-item-thumb"
+                              loading="lazy"
+                            />
+                          ) : (
+                            <Package size={24} />
+                          )}
                         </div>
 
-                        <div className="Cart-item-meta">
+                        <div
+                          className="Cart-item-meta"
+                          style={{ cursor: "pointer" }}
+                          onClick={() => navigate(`/product/${item.slug}`)}
+                        >
                           <h3 className="Cart-item-name">{item.name}</h3>
                           <div className="Cart-item-submeta">
-                            <span className="Cart-item-category">
-                              {item.category}
-                            </span>
-                            <span className="Cart-item-dot">•</span>
+                            {item.category && (
+                              <>
+                                <span className="Cart-item-category">
+                                  {item.category}
+                                </span>
+                                <span className="Cart-item-dot">•</span>
+                              </>
+                            )}
                             <span className="Cart-item-stock">
                               <span className="Cart-stock-badge" />
-                              {item.inStock ? "In Stock" : "Out of Stock"}
+                              {item.inStock ? "In Stock" : "Available"}
                             </span>
                           </div>
                         </div>
@@ -382,7 +572,7 @@ const Cart = () => {
                         >
                           <button
                             type="button"
-                            onClick={() => handleDecreaseQty(item.id)}
+                            onClick={() => handleDecreaseQty(item)}
                             className="Cart-qty-btn"
                             aria-label={`Decrease quantity of ${item.name}`}
                           >
@@ -391,7 +581,8 @@ const Cart = () => {
                           <span className="Cart-qty-value">{item.quantity}</span>
                           <button
                             type="button"
-                            onClick={() => handleIncreaseQty(item.id)}
+                            onClick={() => handleIncreaseQty(item)}
+                            disabled={item.stock > 0 && item.quantity >= item.stock}
                             className="Cart-qty-btn"
                             aria-label={`Increase quantity of ${item.name}`}
                           >
@@ -418,11 +609,10 @@ const Cart = () => {
                 </div>
               )}
 
-              {/* Bottom Continue Shopping Row */}
               <div className="Cart-continue-bar">
                 <button
                   type="button"
-                  onClick={() => navigate("/")}
+                  onClick={() => navigate("/products")}
                   className="Cart-continue-btn"
                 >
                   <ArrowLeft size={16} strokeWidth={2.2} />
@@ -431,8 +621,8 @@ const Cart = () => {
               </div>
             </div>
           </div>
+          </div>
 
-          {/* RIGHT PANEL: ORDER SUMMARY */}
           <aside className="Cart-summary-panel" aria-label="Order Summary">
             <div className="Cart-panel-header">
               <h2 className="Cart-panel-title">Order Summary</h2>
@@ -456,6 +646,17 @@ const Cart = () => {
                     {shippingCharges === 0 ? "Free" : formatINR(shippingCharges)}
                   </span>
                 </div>
+
+                {couponDiscount > 0 && (
+                  <div className="Cart-summary-row">
+                    <span className="Cart-summary-label">
+                      Coupon ({appliedCoupon})
+                    </span>
+                    <span className="Cart-summary-discount">
+                      -{formatINR(couponDiscount)}
+                    </span>
+                  </div>
+                )}
               </div>
 
               <div className="Cart-summary-divider" />
@@ -483,6 +684,53 @@ const Cart = () => {
                 <ArrowRight size={17} strokeWidth={2.3} />
               </button>
 
+              <div className="Cart-coupon-box">
+                <div className="Cart-coupon-head">
+                  <Tag size={15} strokeWidth={2.2} />
+                  <span>Apply Coupon</span>
+                </div>
+
+                {appliedCoupon ? (
+                  <div className="Cart-coupon-applied">
+                    <span>
+                      <strong>{appliedCoupon}</strong> ({COUPON_CATALOG[appliedCoupon]?.label}) applied
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleRemoveCoupon}
+                      aria-label="Remove coupon"
+                      title="Remove coupon"
+                    >
+                      <X size={14} />
+                    </button>
+                  </div>
+                ) : (
+                  <form className="Cart-coupon-form" onSubmit={handleApplyCoupon} noValidate>
+                    <input
+                      type="text"
+                      placeholder="Enter coupon code (e.g. RKN10)"
+                      value={couponInput}
+                      onChange={(e) => {
+                        setCouponInput(e.target.value.toUpperCase());
+                        if (couponFeedback.text) setCouponFeedback({ type: "", text: "" });
+                      }}
+                      aria-label="Coupon code"
+                    />
+                    <button type="submit">Apply</button>
+                  </form>
+                )}
+
+                {couponFeedback.text && (
+                  <p
+                    className={`Cart-coupon-msg ${
+                      couponFeedback.type === "error" ? "is-error" : "is-success"
+                    }`}
+                  >
+                    {couponFeedback.text}
+                  </p>
+                )}
+              </div>
+
               <div className="Cart-security-box">
                 <div className="Cart-security-head">
                   <ShieldCheck size={16} strokeWidth={2.2} />
@@ -496,89 +744,332 @@ const Cart = () => {
           </aside>
         </div>
 
-        {/* BOTTOM SECTION: YOU MAY ALSO LIKE */}
-        <section
-          className="Cart-recommend-section"
-          aria-labelledby="Cart-recommend-heading"
-        >
-          <div className="Cart-recommend-header">
-            <div className="Cart-recommend-title-wrap">
-              <Star
-                size={17}
-                className="Cart-recommend-star"
-                fill="currentColor"
-              />
-              <h2 id="Cart-recommend-heading" className="Cart-recommend-title">
-                You May Also Like
-              </h2>
+        {visibleRecommended.length > 0 && (
+          <section
+            className="Cart-recommend-section"
+            aria-labelledby="Cart-recommend-heading"
+          >
+            <div className="Cart-recommend-header">
+              <div className="Cart-recommend-title-wrap">
+                <Star
+                  size={17}
+                  className="Cart-recommend-star"
+                  fill="currentColor"
+                />
+                <h2 id="Cart-recommend-heading" className="Cart-recommend-title">
+                  You May Also Like
+                </h2>
+              </div>
+
+              {recommendedProducts.length > 4 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllRecommended((prev) => !prev)}
+                  className="Cart-view-more-btn"
+                >
+                  <span>{showAllRecommended ? "Show Less" : "View More"}</span>
+                  <ArrowRight size={15} strokeWidth={2.3} />
+                </button>
+              )}
             </div>
 
-            <button
-              type="button"
-              onClick={() => setShowAllRecommended((prev) => !prev)}
-              className="Cart-view-more-btn"
-            >
-              <span>{showAllRecommended ? "Show Less" : "View More"}</span>
-              <ArrowRight size={15} strokeWidth={2.3} />
-            </button>
-          </div>
+            <div className="Cart-carousel-wrap">
+              {!showAllRecommended && recommendedProducts.length > 4 && (
+                <button
+                  type="button"
+                  onClick={handlePrevCarousel}
+                  className="Cart-carousel-nav Cart-carousel-nav--prev"
+                  aria-label="Previous recommended products"
+                >
+                  <ChevronLeft size={20} strokeWidth={2.3} />
+                </button>
+              )}
 
-          <div className="Cart-carousel-wrap">
-            {!showAllRecommended && (
+              <div className="Cart-recommend-grid">
+                {visibleRecommended.map((product) => {
+                  const inWishlist = wishlistIds.includes(product.id);
+                  return (
+                    <article
+                      key={product.id}
+                      className="Cart-rec-card"
+                      onClick={() => navigate(`/product/${product.slug}`)}
+                    >
+                      <div className="Cart-rec-img-box">
+                        {product.discount > 0 && (
+                          <span className="Cart-rec-badge">{product.discount}% OFF</span>
+                        )}
+                        <button
+                          type="button"
+                          className={`Cart-rec-wish ${inWishlist ? "is-active" : ""}`}
+                          aria-label={inWishlist ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleWishlistId(product.id);
+                          }}
+                        >
+                          {inWishlist ? <FaHeart size={14} /> : <FaRegHeart size={14} />}
+                        </button>
+                        {product.image ? (
+                          <img
+                            src={product.image}
+                            alt={product.name}
+                            className="Cart-rec-img"
+                            loading="lazy"
+                          />
+                        ) : (
+                          <Package size={32} className="Cart-rec-placeholder" />
+                        )}
+                      </div>
+
+                      <div className="Cart-rec-body">
+                        <div className="Cart-rec-meta">
+                          {product.category && (
+                            <span className="Cart-rec-cat">{product.category}</span>
+                          )}
+                          <span
+                            className={`Cart-rec-stock ${
+                              product.stock === 0 ? "is-out" : product.stock <= 5 ? "is-low" : ""
+                            }`}
+                          >
+                            {product.stock === 0
+                              ? "Out of Stock"
+                              : product.stock <= 5
+                                ? `Only ${product.stock} left`
+                                : "In Stock"}
+                          </span>
+                        </div>
+
+                        <h3 className="Cart-rec-name" title={product.name}>
+                          {product.name}
+                        </h3>
+                        <p className="Cart-rec-brand">By {product.brandName}</p>
+
+                        <div className="Cart-rec-rating">
+                          <Star size={13} fill="#f59e0b" color="#f59e0b" />
+                          <span>({product.rating > 0 ? product.rating.toFixed(1) : "0.0"})</span>
+                        </div>
+
+                        <div className="Cart-rec-priceRow">
+                          <span className="Cart-rec-price">{formatINR(product.price)}</span>
+                          {product.discount > 0 && product.mrp > product.price && (
+                            <>
+                              <span className="Cart-rec-mrp">{formatINR(product.mrp)}</span>
+                              <span className="Cart-rec-save">Save {formatINR(product.mrp - product.price)}</span>
+                            </>
+                          )}
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleAddRecommended(product);
+                          }}
+                          className="Cart-rec-add-btn"
+                        >
+                          <ShoppingCart size={15} strokeWidth={2.3} />
+                          <span>Add to Cart</span>
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+
+              {!showAllRecommended && recommendedProducts.length > 4 && (
+                <button
+                  type="button"
+                  onClick={handleNextCarousel}
+                  className="Cart-carousel-nav Cart-carousel-nav--next"
+                  aria-label="Next recommended products"
+                >
+                  <ChevronRight size={20} strokeWidth={2.3} />
+                </button>
+              )}
+            </div>
+            {addressModalOpen && (
+        <div
+          className="Cart-address-modalOverlay"
+          onClick={() => setAddressModalOpen(false)}
+        >
+          <div
+            className="Cart-address-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Select Delivery Address"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="Cart-address-modalHead">
+              <h3>Select Delivery Address</h3>
               <button
                 type="button"
-                onClick={handlePrevCarousel}
-                className="Cart-carousel-nav Cart-carousel-nav--prev"
-                aria-label="Previous recommended products"
+                onClick={() => setAddressModalOpen(false)}
+                aria-label="Close modal"
               >
-                <ChevronLeft size={20} strokeWidth={2.3} />
+                <X size={18} />
               </button>
-            )}
+            </div>
 
-            <div className="Cart-recommend-grid">
-              {visibleRecommended.map((product) => (
-                <article key={product.id} className="Cart-rec-card">
-                  <div className="Cart-rec-img-box">
-                    <img
-                      src={product.image}
-                      alt={product.name}
-                      className="Cart-rec-img"
-                      loading="lazy"
-                    />
-                  </div>
-
-                  <h3 className="Cart-rec-name" title={product.name}>
-                    {product.name}
-                  </h3>
-                  <div className="Cart-rec-price">
-                    {formatINR(product.price)}
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => handleAddRecommended(product)}
-                    className="Cart-rec-add-btn"
-                  >
-                    <ShoppingCart size={14} strokeWidth={2.3} />
-                    <span>Add to Cart</span>
-                  </button>
-                </article>
+            <div className="Cart-address-modalTabs" role="tablist" aria-label="Address type filter">
+              {["All", "Home", "Work"].map((tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  role="tab"
+                  aria-selected={addressModalTab === tab}
+                  className={addressModalTab === tab ? "is-active" : ""}
+                  onClick={() => setAddressModalTab(tab)}
+                >
+                  {tab}
+                </button>
               ))}
             </div>
 
-            {!showAllRecommended && (
+            <div className="Cart-address-modalList">
+              {addresses
+                .map((addr, idx) => ({ addr, idx }))
+                .filter(
+                  ({ addr }) =>
+                    addressModalTab === "All" ||
+                    String(addr.label || "Home").toLowerCase() === addressModalTab.toLowerCase()
+                )
+                .map(({ addr, idx }) => {
+                  const isSelected = idx === selectedAddrIdx;
+                  return (
+                    <label
+                      key={addr._id || idx}
+                      className={`Cart-address-card ${isSelected ? "is-selected" : ""}`}
+                    >
+                      <input
+                        type="radio"
+                        name="cartModalDeliveryAddress"
+                        checked={isSelected}
+                        onChange={() => {
+                          setSelectedAddrIdx(idx);
+                          setAddressModalOpen(false);
+                          triggerToast("Delivery address selected");
+                        }}
+                      />
+                      <div className="Cart-address-cardBody">
+                        <div className="Cart-address-cardTop">
+                          <span className="Cart-address-tag">{addr.label || "Home"}</span>
+                          {addr.fullName && <strong>{addr.fullName}</strong>}
+                          {addr.phone && <small>{addr.phone}</small>}
+                        </div>
+                        <p>
+                          {addr.address}, {addr.city}, {addr.state || "Odisha"} - {addr.pincode}
+                        </p>
+                      </div>
+                    </label>
+                  );
+                })}
+            </div>
+
+            <div className="Cart-address-modalFoot">
               <button
                 type="button"
-                onClick={handleNextCarousel}
-                className="Cart-carousel-nav Cart-carousel-nav--next"
-                aria-label="Next recommended products"
+                className="Cart-address-saveBtn"
+                onClick={goToAddAddress}
               >
-                <ChevronRight size={20} strokeWidth={2.3} />
+                + Add New Address
               </button>
-            )}
+            </div>
           </div>
-        </section>
+        </div>
+      )}
+    </section>
+        )}
       </div>
+      {addressModalOpen && (
+        <div
+          className="Cart-address-modalOverlay"
+          onClick={() => setAddressModalOpen(false)}
+        >
+          <div
+            className="Cart-address-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Select Delivery Address"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="Cart-address-modalHead">
+              <h3>Select Delivery Address</h3>
+              <button
+                type="button"
+                onClick={() => setAddressModalOpen(false)}
+                aria-label="Close modal"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="Cart-address-modalTabs" role="tablist" aria-label="Address type filter">
+              {["All", "Home", "Work"].map((tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  role="tab"
+                  aria-selected={addressModalTab === tab}
+                  className={addressModalTab === tab ? "is-active" : ""}
+                  onClick={() => setAddressModalTab(tab)}
+                >
+                  {tab}
+                </button>
+              ))}
+            </div>
+
+            <div className="Cart-address-modalList">
+              {addresses
+                .map((addr, idx) => ({ addr, idx }))
+                .filter(
+                  ({ addr }) =>
+                    addressModalTab === "All" ||
+                    String(addr.label || "Home").toLowerCase() === addressModalTab.toLowerCase()
+                )
+                .map(({ addr, idx }) => {
+                  const isSelected = idx === selectedAddrIdx;
+                  return (
+                    <label
+                      key={addr._id || idx}
+                      className={`Cart-address-card ${isSelected ? "is-selected" : ""}`}
+                    >
+                      <input
+                        type="radio"
+                        name="cartModalDeliveryAddress"
+                        checked={isSelected}
+                        onChange={() => {
+                          setSelectedAddrIdx(idx);
+                          setAddressModalOpen(false);
+                          triggerToast("Delivery address selected");
+                        }}
+                      />
+                      <div className="Cart-address-cardBody">
+                        <div className="Cart-address-cardTop">
+                          <span className="Cart-address-tag">{addr.label || "Home"}</span>
+                          {addr.fullName && <strong>{addr.fullName}</strong>}
+                          {addr.phone && <small>{addr.phone}</small>}
+                        </div>
+                        <p>
+                          {addr.address}, {addr.city}, {addr.state || "Odisha"} - {addr.pincode}
+                        </p>
+                      </div>
+                    </label>
+                  );
+                })}
+            </div>
+
+            <div className="Cart-address-modalFoot">
+              <button
+                type="button"
+                className="Cart-address-saveBtn"
+                onClick={goToAddAddress}
+              >
+                + Add New Address
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 };

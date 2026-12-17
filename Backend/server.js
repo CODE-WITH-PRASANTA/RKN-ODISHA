@@ -1,5 +1,6 @@
 const express = require("express");
 const cors = require("cors");
+const cookieParser = require("cookie-parser");
 const mongoose = require("mongoose");
 require("dotenv").config();
 
@@ -16,13 +17,23 @@ const newsRoute = require("./route/newsRoute");
 const seoRoute = require("./route/seoRoute");
 const pageRoute = require("./route/pageRoute");
 const analyticsRoute = require("./route/analyticsRoute");
+const authRoute = require("./route/authRoute");
+const productReviewRoute = require("./route/productReviewRoute");
+const cartRoute = require("./route/cartRoute");
+const orderRoute = require("./route/orderRoute");
 const { UPLOADS_ROOT } = require("./middleware/upload");
 
 const app = express();
 const PORT = process.env.PORT || 5000;
 const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/rkn_odisha";
 
-app.use(cors());
+app.use(
+  cors({
+    origin: ["http://localhost:5173", "http://localhost:5174"],
+    credentials: true,
+  })
+);
+app.use(cookieParser());
 app.use(express.json({ limit: "50mb" }));
 app.use("/uploads", express.static(UPLOADS_ROOT));
 
@@ -43,6 +54,10 @@ app.use("/api/news", newsRoute);
 app.use("/api/seo", seoRoute);
 app.use("/api/pages", pageRoute);
 app.use("/api/analytics", analyticsRoute);
+app.use("/api/auth", authRoute);
+app.use("/api/product-reviews", productReviewRoute);
+app.use("/api/cart", cartRoute);
+app.use("/api/orders", orderRoute);
 
 app.use((err, req, res, next) => {
   if (err) {
