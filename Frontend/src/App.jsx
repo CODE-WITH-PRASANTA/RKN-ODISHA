@@ -33,6 +33,7 @@ import OrderDetail from "./Components/OrderDetail/OrderDetail.jsx";
 // CSS
 import "./App.css";
 import Gallery from "./Components/Gallery/Gallery.jsx";
+import HomeLive from "./Components/HomeLive/HomeLive.jsx";
 
 // Loader Settings
 const LOADER_DURATION = 1500;
@@ -82,8 +83,9 @@ function App() {
           {/* Home */}
           <Route path="/" element={<Home />} />
 
-          {/* Strategy */}
+          {/* Strategy / Category Archive */}
           <Route path="/startegy" element={<Startegy />} />
+          <Route path="/startegy/:category" element={<Startegy />} />
 
           {/* Article Pages */}
           <Route path="/article" element={<Article />} />
@@ -95,6 +97,7 @@ function App() {
           {/* Product Pages */}
           <Route path="/products" element={<Products />} />
           <Route path="/gallery" element={<Gallery/>} />
+          <Route path="/live" element={<HomeLive />} />
           <Route
             path="/product/:slug"
             element={<ProductDetail />}
@@ -114,6 +117,9 @@ function App() {
             path="/order/:id"
             element={<OrderDetail />}
           />
+
+          {/* Dynamic News Detail by Category & News Slug */}
+          <Route path="/:category/:slug" element={<Article />} />
 
           {/* Account Redirect */}
           <Route

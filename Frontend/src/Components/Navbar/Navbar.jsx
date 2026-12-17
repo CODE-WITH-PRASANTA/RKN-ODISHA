@@ -9,6 +9,14 @@ import {
   resolveProductImage,
   subscribeShopStore,
 } from "../../utils/shopStore";
+import {
+  fetchPublishedNews,
+  filterNewsByCategory,
+  formatTimeAgo,
+  getArticleLink,
+  getCategoryLink,
+  resolveNewsImage,
+} from "../../utils/newsStore";
 import "./Navbar.css";
 
 import logoImg from "../../assets/logo.png";
@@ -142,6 +150,7 @@ const Navbar = () => {
   const [wishlistCount, setWishlistCount] = useState(() => getWishlistIds().length);
   const [cartCount, setCartCount] = useState(() => getCartTotalCount());
   const [currentUser, setCurrentUser] = useState(getStoredUser);
+  const [liveNews, setLiveNews] = useState([]);
 
   const closeTimeoutRef = useRef(null);
   const headerRef = useRef(null);
@@ -163,6 +172,7 @@ const Navbar = () => {
     syncCounts();
     fetchAuthMe();
     fetchCartFromDb();
+    fetchPublishedNews().then(setLiveNews);
     return subscribeShopStore(syncCounts);
   }, []);
 
@@ -327,32 +337,32 @@ const Navbar = () => {
 
   const directoryColumns = [
     [
-      { label: "Trending", path: "/trending" },
-      { label: "Politics", path: articlePath },
-      { label: "Opinions", path: articlePath },
-      { label: "World", path: articlePath },
-      { label: "Media", path: articlePath },
+      { label: "Trending", path: getCategoryLink("Trending") },
+      { label: "Politics", path: getCategoryLink("Politics") },
+      { label: "Opinions", path: getCategoryLink("Opinions") },
+      { label: "World", path: getCategoryLink("World") },
+      { label: "Media", path: getCategoryLink("Media") },
     ],
     [
-      { label: "Tech", path: startegyPath },
-      { label: "Business", path: startegyPath },
-      { label: "Fashion", path: startegyPath },
-      { label: "Arts", path: startegyPath },
-      { label: "Food", path: startegyPath },
+      { label: "Tech", path: getCategoryLink("Tech") },
+      { label: "Business", path: getCategoryLink("Business") },
+      { label: "Fashion", path: getCategoryLink("Fashion") },
+      { label: "Arts & Entertainments", path: getCategoryLink("Arts & Entertainments") },
+      { label: "Food", path: getCategoryLink("Food") },
     ],
     [
-      { label: "Economy", path: articlePath },
-      { label: "Finance", path: articlePath },
-      { label: "Education", path: articlePath },
-      { label: "Health", path: articlePath },
-      { label: "National", path: articlePath },
+      { label: "Economy", path: getCategoryLink("Economy") },
+      { label: "Finance", path: getCategoryLink("Finance") },
+      { label: "Education", path: getCategoryLink("Education") },
+      { label: "Health", path: getCategoryLink("Health") },
+      { label: "National", path: getCategoryLink("National") },
     ],
     [
-      { label: "Products", path: "/shop" },
-      { label: "Press", path: "/press" },
-      { label: "Podcasts", path: "/podcasts" },
+      { label: "Products", path: "/products" },
+      { label: "Press", path: getCategoryLink("Press") },
+      { label: "Podcasts", path: getCategoryLink("Podcasts") },
       { label: "Gallery", path: galleryPath },
-      { label: "Weather", path: "/weather" },
+      { label: "Weather", path: getCategoryLink("Weather") },
     ],
   ];
 
@@ -361,39 +371,38 @@ const Navbar = () => {
   const sidebarDropdownMenus = {
     Homepages: [
       { label: "Main News Edition", path: "/" },
-      { label: "Odisha State Desk", path: "/edition/odisha" },
-      { label: "Politics & Policy", path: articlePath },
-      { label: "Business & Economy", path: startegyPath },
+      { label: "Odisha State Desk", path: getCategoryLink("National") },
+      { label: "Politics & Policy", path: getCategoryLink("Politics") },
+      { label: "Business & Economy", path: getCategoryLink("Business") },
     ],
 
     Categories: [
-      { label: "Politics", path: articlePath },
-      { label: "Opinions", path: articlePath },
-      { label: "World", path: articlePath },
-      { label: "Media", path: articlePath },
-      { label: "Tech", path: startegyPath },
-      { label: "Business", path: startegyPath },
-      { label: "Fashion", path: startegyPath },
+      { label: "Politics", path: getCategoryLink("Politics") },
+      { label: "Opinions", path: getCategoryLink("Opinions") },
+      { label: "World", path: getCategoryLink("World") },
+      { label: "Media", path: getCategoryLink("Media") },
+      { label: "Tech", path: getCategoryLink("Tech") },
+      { label: "Business", path: getCategoryLink("Business") },
+      { label: "Fashion", path: getCategoryLink("Fashion") },
       { label: "Gallery", path: galleryPath },
-      { label: "Arts & Entertainments", path: startegyPath },
-      { label: "Food", path: startegyPath },
-      { label: "Products", path: "/shop" },
+      { label: "Arts & Entertainments", path: getCategoryLink("Arts & Entertainments") },
+      { label: "Food", path: getCategoryLink("Food") },
+      { label: "Products", path: "/products" },
     ],
 
     Shop: [
-      { label: "All Store Products", path: "/shop" },
-      { label: "Featured Products", path: "/shop" },
-      { label: "Print Editions", path: "/shop/magazines" },
-      { label: "Premium Membership", path: "/shop/subscriptions" },
+      { label: "All Store Products", path: "/products" },
+      { label: "Featured Products", path: "/products" },
+      { label: "Wishlist", path: "/wishlist" },
       { label: "My Cart", path: "/cart" },
     ],
 
     Account: [
-      { label: "My Account Dashboard", path: "/login" },
+      { label: "My Account Dashboard", path: "/profile" },
+      { label: "Sign In", path: "/login" },
       { label: "Create Account", path: "/signup" },
-      { label: "My Orders & Subscriptions", path: "/account/orders" },
-      { label: "Saved Bookmarks", path: "/account/saved" },
-      { label: "Profile Settings", path: "/account/settings" },
+      { label: "My Orders", path: "/profile" },
+      { label: "Saved Wishlist", path: "/wishlist" },
     ],
   };
 
@@ -723,25 +732,44 @@ const Navbar = () => {
   /* ================= MAIN NAVIGATION ================= */
 
   const navLinks = [
-    { label: "Latest", path: articlePath, hasDropdown: true },
-    { label: "Politics", path: articlePath, hasDropdown: true },
-    { label: "Opinions", path: articlePath, hasDropdown: true },
-    { label: "World", path: articlePath, hasDropdown: true },
-    { label: "Media", path: articlePath, hasDropdown: true },
-    { label: "Tech", path: startegyPath, hasDropdown: false },
-    { label: "Business", path: startegyPath, hasDropdown: false },
-    { label: "Fashion", path: startegyPath, hasDropdown: false },
+    { label: "Latest", path: getCategoryLink("Latest"), hasDropdown: true },
+    { label: "Politics", path: getCategoryLink("Politics"), hasDropdown: true },
+    { label: "Opinions", path: getCategoryLink("Opinions"), hasDropdown: true },
+    { label: "World", path: getCategoryLink("World"), hasDropdown: true },
+    { label: "Media", path: getCategoryLink("Media"), hasDropdown: true },
+    { label: "Tech", path: getCategoryLink("Tech"), hasDropdown: false },
+    { label: "Business", path: getCategoryLink("Business"), hasDropdown: false },
+    { label: "Fashion", path: getCategoryLink("Fashion"), hasDropdown: false },
     { label: "Gallery", path: galleryPath, hasDropdown: false },
-    { label: "Arts & Entertainments", path: startegyPath, hasDropdown: false },
-    { label: "Food", path: startegyPath, hasDropdown: false },
+    { label: "Arts & Entertainments", path: getCategoryLink("Arts & Entertainments"), hasDropdown: false },
+    { label: "Food", path: getCategoryLink("Food"), hasDropdown: false },
     { label: "Products", path: "/products", hasDropdown: false },
   ];
+
+  const mapDbArticleCard = (item, fallbackImg) => ({
+    id: item._id || item.id,
+    image: resolveNewsImage(item.image, fallbackImg),
+    title: item.title,
+    time: formatTimeAgo(item),
+    comments: Number(item.views) || 0,
+    to: getArticleLink(item),
+  });
+
+  const getLatestTabCards = (tabName) => {
+    const matches = filterNewsByCategory(liveNews, tabName);
+    return matches.slice(0, 4).map((item) => mapDbArticleCard(item, latest1));
+  };
+
+  const getMegaMenuCards = (categoryKey) => {
+    const matches = filterNewsByCategory(liveNews, categoryKey);
+    return matches.slice(0, 5).map((item) => mapDbArticleCard(item, latest1));
+  };
 
   /* ================= ARTICLE CARD ================= */
 
   const ArticleCard = ({ article }) => (
     <Link
-      to={articlePath}
+      to={article.to || articlePath}
       className="Navbar-card"
       onClick={closeDropdown}
     >
@@ -955,9 +983,7 @@ const Navbar = () => {
               </div>
 
               <div className="Navbar-latest-cards">
-                {(latestArticlesByTab[latestActiveTab] ||
-                  latestArticlesByTab.All
-                ).map((article) => (
+                {getLatestTabCards(latestActiveTab).map((article) => (
                   <ArticleCard
                     key={article.id}
                     article={article}
@@ -981,7 +1007,7 @@ const Navbar = () => {
               >
                 <div className="Navbar-dropdown-inner Navbar-five-grid">
 
-                  {categoryMegaMenus[categoryKey].map((article) => (
+                  {getMegaMenuCards(categoryKey).map((article) => (
                     <ArticleCard
                       key={article.id}
                       article={article}
@@ -1215,7 +1241,7 @@ const Navbar = () => {
           </div>
 
           <Link
-            to={articlePath}
+            to={getCategoryLink("Latest")}
             className="Navbar-sidebar-item"
             onClick={closeSidebar}
           >
@@ -1223,7 +1249,7 @@ const Navbar = () => {
           </Link>
 
           <Link
-            to="/trending"
+            to={getCategoryLink("Trending")}
             className="Navbar-sidebar-item"
             onClick={closeSidebar}
           >
@@ -1383,7 +1409,7 @@ const Navbar = () => {
           </Link>
 
           <Link
-            to="/register"
+            to="/signup"
             className="Navbar-sidebar-auth-link"
             onClick={closeSidebar}
           >

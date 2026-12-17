@@ -1,20 +1,23 @@
 import React, { useEffect, useRef, useState } from 'react'
 import './Enquiries.css'
 
+const BASE_API = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api'
+const ENQUIRIES_API = `${BASE_API}/enquiries`
+
 const CATEGORIES = ['Product', 'General', 'Support', 'Business', 'Other']
 const STATUSES = ['New', 'Replied', 'In Progress', 'Resolved']
 
-const make = (id, name, phone, category, status, date, message) => {
-  const first = name.split(' ')[0].toLowerCase()
-  return { id, name, phone, category, status, message, date: new Date(date), email: `${first}@gmail.com`, avatar: `/avatars/enquiry-${first}.png` }
-}
-const INITIAL = [
-  make(1, 'Rahul Das', '+91 98765 43210', 'Product', 'New', '2026-12-13T11:45', 'Please provide more details about this product, including price and delivery time.'),
-  make(2, 'Priya Sharma', '+91 87654 32109', 'General', 'Replied', '2026-12-13T10:20', 'When will the next update be released? I would like to know the new features.'),
-  make(3, 'Amit Kumar', '+91 76543 21098', 'Support', 'In Progress', '2026-12-12T20:50', 'I am facing login issue since yesterday. Please help.'),
-  make(4, 'Sneha Patel', '+91 65432 10987', 'Business', 'Resolved', '2026-12-12T16:15', 'Interested in advertisement opportunities on your platform.'),
-  make(5, 'Deepak Mishra', '+91 54321 09876', 'Other', 'New', '2026-12-11T13:30', 'Can you share the contact details? I want to speak with your team.'),
-]
+const mapEnquiryRow = (q) => ({
+  id: q._id || q.id,
+  name: q.name || '',
+  email: q.email || '',
+  phone: q.phone || '',
+  category: q.category || 'General',
+  status: q.status || 'New',
+  message: q.message || '',
+  date: new Date(q.createdAt || q.date || Date.now()),
+  avatar: '',
+})
 
 const day = d => d.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' })
 const time = d => d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
@@ -192,7 +195,7 @@ const EnquiryForm = ({ item, close, onSave }) => {
 const EMPTY = { status: 'All Status', category: 'All Categories', range: [null, null], search: '' }
 
 const Enquiries = () => {
-  const [enquiries, setEnquiries] = useState(INITIAL)
+  const [enquiries, setEnquiries] = useState([])
   const [draft, setDraft] = useState(EMPTY)
   const [filters, setFilters] = useState(EMPTY)
   const [page, setPage] = useState(1)
@@ -200,6 +203,17 @@ const Enquiries = () => {
   const [selected, setSelected] = useState([])
   const [modal, setModal] = useState(null)
   const [toast, setToast] = useState('')
+
+  useEffect(() => {
+    fetch(ENQUIRIES_API)
+      .then((res) => res.json())
+      .then((json) => {
+        if (Array.isArray(json?.data)) {
+          setEnquiries(json.data.map(mapEnquiryRow))
+        }
+      })
+      .catch(() => {})
+  }, [])
 
   useEffect(() => {
     if (!toast) return
@@ -222,18 +236,45 @@ const Enquiries = () => {
 
   const apply = next => { setFilters(next); setPage(1); setSelected([]) }
   const reset = () => { setDraft(EMPTY); apply(EMPTY) }
-  const save = data => {
-    if (data.id) setEnquiries(all => all.map(q => q.id === data.id ? data : q))
-    else {
-      setEnquiries(all => [{ ...data, id: Date.now() }, ...all])
-      reset()
+  const save = async (data) => {
+    try {
+      const isEdit = Boolean(data.id)
+      const res = await fetch(isEdit ? `${ENQUIRIES_API}/${data.id}` : ENQUIRIES_API, {
+        method: isEdit ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: data.name,
+          email: data.email,
+          phone: data.phone,
+          category: data.category,
+          status: data.status,
+          message: data.message,
+        }),
+      })
+      const json = await res.json().catch(() => ({}))
+      if (!res.ok || !json?.data) throw new Error(json?.message || 'Failed to save enquiry')
+      const saved = mapEnquiryRow(json.data)
+      if (isEdit) {
+        setEnquiries((all) => all.map((q) => (q.id === saved.id ? saved : q)))
+      } else {
+        setEnquiries((all) => [saved, ...all])
+        reset()
+      }
+      setToast(isEdit ? 'Changes saved' : 'Enquiry added')
+    } catch (err) {
+      setToast(err.message || 'Failed to save enquiry')
     }
-    setToast(data.id ? 'Changes saved' : 'Enquiry added')
   }
-  const remove = id => {
-    setEnquiries(all => all.filter(q => q.id !== id))
-    setSelected(s => s.filter(x => x !== id))
-    setToast('Enquiry deleted')
+  const remove = async (id) => {
+    try {
+      const res = await fetch(`${ENQUIRIES_API}/${id}`, { method: 'DELETE' })
+      if (!res.ok) throw new Error('Failed to delete enquiry')
+      setEnquiries((all) => all.filter((q) => q.id !== id))
+      setSelected((s) => s.filter((x) => x !== id))
+      setToast('Enquiry deleted')
+    } catch (err) {
+      setToast(err.message || 'Failed to delete enquiry')
+    }
   }
   const exportCsv = () => {
     const data = selected.length ? list.filter(q => selected.includes(q.id)) : list

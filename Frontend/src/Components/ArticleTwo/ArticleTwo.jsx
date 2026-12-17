@@ -1,4 +1,14 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  filterNewsByCategory,
+  formatDisplayDate,
+  getArticleLink,
+  getCategoryLink,
+  resolveNewsImage,
+  stripHtml,
+} from '../../utils/newsStore';
+import featureImg from '../../assets/newsletter.webp';
 import post1 from '../../assets/post-1.webp';
 import post2 from '../../assets/post-2.webp';
 import post3 from '../../assets/post-3.webp';
@@ -83,39 +93,111 @@ const ArrowUpRightIcon = () => (
   </svg>
 );
 
-const ArticleTwo = () => {
+const CalendarIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+    <line x1="16" y1="2" x2="16" y2="6" />
+    <line x1="8" y1="2" x2="8" y2="6" />
+    <line x1="3" y1="10" x2="21" y2="10" />
+  </svg>
+);
+
+const ClockIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="12" cy="12" r="10" />
+    <polyline points="12 6 12 12 16 14" />
+  </svg>
+);
+
+const EyeIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+    <circle cx="12" cy="12" r="3" />
+  </svg>
+);
+
+const ArticleTwo = ({ article = null, allNews = [] }) => {
   const [copiedLink, setCopiedLink] = useState(false);
 
-  const tagsList = [
-    { label: 'Food', href: '#tag-food' },
-    { label: 'Life Style', href: '#tag-lifestyle' },
-    { label: 'Tech', href: '#tag-tech' },
-    { label: 'Travel', href: '#tag-travel' },
-  ];
+  const displayCategory = article?.category || 'Strategy & Food';
+  const displayTitle =
+    article?.title || 'The Rise of Gourmet Street Food: Trends and Top Picks';
+  const displayImage = resolveNewsImage(article?.image, featureImg);
+  const displayDate = article
+    ? formatDisplayDate(article) || 'Recent'
+    : 'December 10, 2026';
+  const plainText = stripHtml(article?.content || '');
+  const wordCount = [article?.title, article?.metaDescription, plainText]
+    .filter(Boolean)
+    .join(' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean).length;
+  const readMins = wordCount > 0 ? Math.max(1, Math.round(wordCount / 200)) : 1;
+  const viewCount = Number(article?.views || 0);
+  const displayLead = article
+    ? article.metaDescription || ''
+    : 'How independent culinary creators are transforming everyday neighborhood stalls into vibrant destinations for regional craft, authentic flavors, and modern presentation.';
+  const authorName = article?.author || 'RKN Odisha Desk';
+  const authorRole = article?.authorDesignation || 'Editorial & News Team';
+  const authorAvatar = resolveNewsImage(article?.authorImage, '');
+  const authorInitials =
+    authorName
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((p) => p[0].toUpperCase())
+      .join('') || 'RK';
 
-  const relatedStories = [
-    {
-      id: 1,
-      category: 'Culinary',
-      title: 'Coastal Spice Routes & Modern Odisha Kitchens',
-      readTime: '4 Min Read',
-      image: post1,
-    },
-    {
-      id: 2,
-      category: 'Culture',
-      title: 'How Weekend Night Markets Are Reshaping City Hangouts',
-      readTime: '6 Min Read',
-      image: post2,
-    },
-    {
-      id: 3,
-      category: 'Lifestyle',
-      title: 'Artisanal Coffee & Slow Mornings Across Bhubaneswar',
-      readTime: '5 Min Read',
-      image: post3,
-    },
-  ];
+  const tagsList = article
+    ? (Array.isArray(article.tags) ? article.tags : []).map((t) => ({
+        label: t,
+        to: getCategoryLink(article.category),
+      }))
+    : [
+        { label: 'Food', href: '#tag-food' },
+        { label: 'Life Style', href: '#tag-lifestyle' },
+        { label: 'Tech', href: '#tag-tech' },
+        { label: 'Travel', href: '#tag-travel' },
+      ];
+
+  const dbRelated = allNews
+    .filter((item) => (item._id || item.id) !== (article?._id || article?.id))
+    .slice(0, 3)
+    .map((item, idx) => ({
+      id: item._id || item.id,
+      category: item.category || 'News',
+      title: item.title,
+      readTime: formatDisplayDate(item) || 'Recent',
+      image: resolveNewsImage(item.image, [post1, post2, post3][idx % 3]),
+      to: getArticleLink(item),
+    }));
+
+  const relatedStories = article
+    ? dbRelated
+    : [
+        {
+          id: 1,
+          category: 'Culinary',
+          title: 'Coastal Spice Routes & Modern Odisha Kitchens',
+          readTime: '4 Min Read',
+          image: post1,
+        },
+        {
+          id: 2,
+          category: 'Culture',
+          title: 'How Weekend Night Markets Are Reshaping City Hangouts',
+          readTime: '6 Min Read',
+          image: post2,
+        },
+        {
+          id: 3,
+          category: 'Lifestyle',
+          title: 'Artisanal Coffee & Slow Mornings Across Bhubaneswar',
+          readTime: '5 Min Read',
+          image: post3,
+        },
+      ];
 
   const handleTagClick = (e) => {
     e.preventDefault();
@@ -188,7 +270,106 @@ const ArticleTwo = () => {
         <div className="ArticleTwo-content-layout">
           {/* MAIN LEFT EDITORIAL COLUMN */}
           <div className="ArticleTwo-main-column">
-            <div className="ArticleTwo-body">
+            <figure className="ArticleTwo-heroFigure">
+              <img
+                src={displayImage}
+                alt={displayTitle}
+                className="ArticleTwo-heroImg"
+              />
+              {(!article || article.featured) && (
+                <span className="ArticleTwo-heroBadge">Featured Story</span>
+              )}
+            </figure>
+
+            <div className="ArticleTwo-headerMeta">
+              <Link to={getCategoryLink(displayCategory)} className="ArticleTwo-catPill">
+                {displayCategory}
+              </Link>
+              <span className="ArticleTwo-metaChip">
+                <CalendarIcon /> {displayDate}
+              </span>
+              <span className="ArticleTwo-metaChip">
+                <ClockIcon /> {readMins} Min Read
+              </span>
+              {article && (
+                <span className="ArticleTwo-metaChip">
+                  <EyeIcon /> {viewCount} {viewCount === 1 ? 'View' : 'Views'}
+                </span>
+              )}
+            </div>
+
+            <h1 className="ArticleTwo-mainTitle">{displayTitle}</h1>
+
+            {displayLead && <p className="ArticleTwo-mainLead">{displayLead}</p>}
+
+            <div className="ArticleTwo-authorBar">
+              <div className="ArticleTwo-authorAvatar" aria-hidden="true">
+                {authorAvatar ? (
+                  <img src={authorAvatar} alt={authorName} />
+                ) : (
+                  authorInitials
+                )}
+              </div>
+              <div>
+                <p className="ArticleTwo-authorName">{authorName}</p>
+                <p className="ArticleTwo-authorRole">{authorRole}</p>
+              </div>
+            </div>
+
+            {article ? (
+              <div className="ArticleTwo-body">
+                <div
+                  className="ArticleTwo-paragraph"
+                  dangerouslySetInnerHTML={{ __html: article.content || '' }}
+                />
+
+                {Array.isArray(article.gallery) && article.gallery.length > 0 && (
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+                      gap: '14px',
+                      marginTop: '20px',
+                    }}
+                  >
+                    {article.gallery.map((imgUrl, idx) => (
+                      <img
+                        key={idx}
+                        src={resolveNewsImage(imgUrl)}
+                        alt={`${article.title} ${idx + 1}`}
+                        style={{
+                          width: '100%',
+                          height: '200px',
+                          objectFit: 'cover',
+                          borderRadius: '12px',
+                        }}
+                      />
+                    ))}
+                  </div>
+                )}
+
+                {Array.isArray(article.videos) && article.videos.length > 0 && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '18px', marginTop: '24px' }}>
+                    {article.videos.map((vid, idx) =>
+                      vid.id ? (
+                        <div key={idx}>
+                          {vid.title && <h3 className="ArticleTwo-subheading">{vid.title}</h3>}
+                          <div style={{ position: 'relative', paddingTop: '56.25%', borderRadius: '12px', overflow: 'hidden' }}>
+                            <iframe
+                              src={`https://www.youtube.com/embed/${vid.id}`}
+                              title={vid.title || `Video ${idx + 1}`}
+                              allowFullScreen
+                              style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0 }}
+                            />
+                          </div>
+                        </div>
+                      ) : null
+                    )}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="ArticleTwo-body">
               <p className="ArticleTwo-paragraph ArticleTwo-dropcap">
                 Street-side food culture has grown far beyond quick snacks into a
                 vibrant space for culinary craft, regional pride, and community
@@ -345,23 +526,36 @@ const ArticleTwo = () => {
                 more stories on food trends, local creators, lifestyle guides, and
                 emerging ideas.
               </p>
-            </div>
+              </div>
+            )}
 
             {/* ================= BOTTOM TAGS & SHARE BAR ================= */}
             <footer className="ArticleTwo-footer">
-              <div className="ArticleTwo-tags">
-                <span className="ArticleTwo-tags-label">Tags:</span>
-                {tagsList.map((tag) => (
-                  <a
-                    key={tag.label}
-                    href={tag.href}
-                    onClick={handleTagClick}
-                    className="ArticleTwo-tag-chip"
-                  >
-                    #{tag.label}
-                  </a>
-                ))}
-              </div>
+              {tagsList.length > 0 && (
+                <div className="ArticleTwo-tags">
+                  <span className="ArticleTwo-tags-label">Tags:</span>
+                  {tagsList.map((tag) =>
+                    tag.to ? (
+                      <Link
+                        key={tag.label}
+                        to={tag.to}
+                        className="ArticleTwo-tag-chip"
+                      >
+                        #{tag.label}
+                      </Link>
+                    ) : (
+                      <a
+                        key={tag.label}
+                        href={tag.href}
+                        onClick={handleTagClick}
+                        className="ArticleTwo-tag-chip"
+                      >
+                        #{tag.label}
+                      </a>
+                    )
+                  )}
+                </div>
+              )}
 
               <div className="ArticleTwo-bottom-share">
                 <span className="ArticleTwo-bottom-share-label">
@@ -376,52 +570,99 @@ const ArticleTwo = () => {
           <aside className="ArticleTwo-sidebar" aria-label="Article Sidebar">
             <div className="ArticleTwo-sidebar-sticky">
               {/* In This Article Quick Jump Card */}
-              <div className="ArticleTwo-sidebar-card">
-                <h3 className="ArticleTwo-sidebar-title">In This Story</h3>
-                <ul className="ArticleTwo-toc-list">
-                  <li>
-                    <a href="#regional-flavors" className="ArticleTwo-toc-link">
-                      <span>01. Regional Flavors &amp; Craft</span>
-                      <ArrowUpRightIcon />
-                    </a>
-                  </li>
-                  <li>
-                    <a href="#community-spaces" className="ArticleTwo-toc-link">
-                      <span>02. Community Spaces &amp; Weekend Culture</span>
-                      <ArrowUpRightIcon />
-                    </a>
-                  </li>
+              {!article && (
+                <div className="ArticleTwo-sidebar-card">
+                  <h3 className="ArticleTwo-sidebar-title">In This Story</h3>
+                  <ul className="ArticleTwo-toc-list">
+                    <li>
+                      <a href="#regional-flavors" className="ArticleTwo-toc-link">
+                        <span>01. Regional Flavors &amp; Craft</span>
+                        <ArrowUpRightIcon />
+                      </a>
+                    </li>
+                    <li>
+                      <a href="#community-spaces" className="ArticleTwo-toc-link">
+                        <span>02. Community Spaces &amp; Weekend Culture</span>
+                        <ArrowUpRightIcon />
+                      </a>
+                    </li>
+                  </ul>
+                </div>
+              )}
+
+              {/* Card 1: More From RKN Odisha (Categories) */}
+              <div className="ArticleTwo-sidebar-card ArticleTwo-sidebar-card--premium">
+                <div className="ArticleTwo-sidebar-head">
+                  <div>
+                    <h3 className="ArticleTwo-sidebar-title">More From RKN Odisha</h3>
+                    <p className="ArticleTwo-sidebar-sub">Explore news categories</p>
+                  </div>
+                </div>
+                <ul className="ArticleTwo-catGrid">
+                  {['Latest', 'Opinions', 'Politics', 'World', 'Media', 'Tech', 'Business'].map((cat, idx) => {
+                    const isActive =
+                      String(displayCategory || '').toLowerCase() === cat.toLowerCase();
+                    return (
+                      <li key={cat}>
+                        <Link
+                          to={getCategoryLink(cat)}
+                          className={`ArticleTwo-catTile ${isActive ? 'is-active' : ''}`}
+                        >
+                          <span className="ArticleTwo-catTileLeft">
+                            <span className="ArticleTwo-catIndex">
+                              {String(idx + 1).padStart(2, '0')}
+                            </span>
+                            <span className="ArticleTwo-catName">{cat}</span>
+                          </span>
+                        </Link>
+                      </li>
+                    );
+                  })}
                 </ul>
               </div>
 
-              {/* Trending / More Stories Card */}
-              <div className="ArticleTwo-sidebar-card">
-                <h3 className="ArticleTwo-sidebar-title">More From RKN Odisha</h3>
-                <div className="ArticleTwo-related-list">
-                  {relatedStories.map((item) => (
-                    <a
-                      key={item.id}
-                      href="#story"
-                      onClick={handleTagClick}
-                      className="ArticleTwo-related-item"
-                    >
-                      <img
-                        src={item.image}
-                        alt={item.title}
-                        className="ArticleTwo-related-thumb"
-                      />
-                      <div className="ArticleTwo-related-info">
-                        <span className="ArticleTwo-related-cat">
-                          {item.category}
-                        </span>
-                        <h4 className="ArticleTwo-related-title">{item.title}</h4>
-                        <span className="ArticleTwo-related-time">
-                          {item.readTime}
-                        </span>
-                      </div>
-                    </a>
-                  ))}
+              {/* Card 2: Direct Live News */}
+              <div className="ArticleTwo-sidebar-card ArticleTwo-sidebar-card--premium">
+                <div className="ArticleTwo-sidebar-head">
+                  <div>
+                    <h3 className="ArticleTwo-sidebar-title">Latest News</h3>
+                    <p className="ArticleTwo-sidebar-sub">Direct stories from database</p>
+                  </div>
                 </div>
+                {allNews.length > 0 ? (
+                  <div className="ArticleTwo-related-list">
+                    {allNews.slice(0, 5).map((item, idx) => {
+                      const itemId = item._id || item.id;
+                      const thumb = resolveNewsImage(item.image, [post1, post2, post3][idx % 3]);
+                      return (
+                        <Link
+                          key={itemId}
+                          to={getArticleLink(item)}
+                          className="ArticleTwo-related-item"
+                        >
+                          <img
+                            src={thumb}
+                            alt={item.title}
+                            className="ArticleTwo-related-thumb"
+                          />
+                          <div className="ArticleTwo-related-info">
+                            <span className="ArticleTwo-related-cat">
+                              {item.category || 'News'}
+                            </span>
+                            <h4 className="ArticleTwo-related-title">{item.title}</h4>
+                            <span className="ArticleTwo-related-time">
+                              {formatDisplayDate(item) || 'Recent'}
+                            </span>
+                          </div>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p style={{ margin: 0, fontSize: '13px', color: '#6b7280' }}>
+                    No published news available yet.
+                  </p>
+                )}
               </div>
             </div>
           </aside>

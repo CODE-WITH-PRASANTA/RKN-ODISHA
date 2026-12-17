@@ -2,54 +2,25 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import './Commets.css'
 
-/* ---------- Initial Data (replace with API data) ---------- */
-const initialComments = [
-  {
-    id: 1,
-    author: 'Rohit Kumar',
-    avatar: '',
-    articleNo: 'ART-1042',
-    comment: 'Great coverage! Very informative report on Odisha infrastructure and civic updates.',
-    published: true,
-    date: '2026-12-16T11:45',
-  },
-  {
-    id: 2,
-    author: 'Priya Sharma',
-    avatar: '',
-    articleNo: 'ART-1039',
-    comment: 'Clear analysis and well-structured facts for students preparing for state exams.',
-    published: true,
-    date: '2026-12-15T16:20',
-  },
-  {
-    id: 3,
-    author: 'Amit Das',
-    avatar: '',
-    articleNo: 'ART-1035',
-    comment: 'Exciting match recap—looking forward to the upcoming regional tournament updates.',
-    published: false,
-    date: '2026-12-14T09:15',
-  },
-  {
-    id: 4,
-    author: 'Sneha Patel',
-    avatar: '',
-    articleNo: 'ART-1028',
-    comment: 'Wonderful photo essay capturing traditional festivals and local artisans.',
-    published: true,
-    date: '2026-12-13T20:05',
-  },
-  {
-    id: 5,
-    author: 'Deepak Mishra',
-    avatar: '',
-    articleNo: 'ART-1021',
-    comment: 'Helpful seasonal health reminders that families can apply right away.',
-    published: false,
-    date: '2026-12-12T14:50',
-  },
-]
+const BASE_API = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api'
+const COMMENTS_API = `${BASE_API}/news-comments`
+const NEWS_API = `${BASE_API}/news`
+
+const mapCommentRow = (c) => ({
+  id: c._id || c.id,
+  newsId: c.newsId || '',
+  newsTitle: c.newsTitle || '',
+  author: c.author || 'Reader',
+  email: c.email || '',
+  avatar: '',
+  articleNo:
+    c.articleNo ||
+    (c.newsId ? `ART-${String(c.newsId).slice(-5).toUpperCase()}` : 'ART-00000'),
+  comment: c.body || '',
+  published: c.status === 'Published',
+  status: c.status || 'Draft',
+  date: c.createdAt || new Date().toISOString(),
+})
 
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -419,18 +390,19 @@ const PublishSwitch = ({ checked, onChange, label }) => (
       <span className="Commets-switchThumb" />
     </button>
     <span className={`Commets-publishTag ${checked ? 'is-on' : 'is-off'}`}>
-      {checked ? 'Published' : 'Off'}
+      {checked ? 'Published' : 'Draft'}
     </span>
   </div>
 )
 
 /* ---------- Edit / Add Comment Form ---------- */
-const CommentEditorForm = ({ initial, onSave, close, submitLabel = 'Save changes' }) => {
+const CommentEditorForm = ({ initial, newsList = [], onSave, close, submitLabel = 'Save changes' }) => {
   const [form, setForm] = useState({
     author: initial?.author || '',
+    newsId: initial?.newsId || newsList[0]?._id || newsList[0]?.id || '',
     articleNo: initial?.articleNo || '',
     comment: initial?.comment || '',
-    published: initial?.published ?? true,
+    published: initial?.published ?? false,
     date: initial?.date ? initial.date.slice(0, 10) : toKey(new Date()),
   })
   const [errors, setErrors] = useState({})
@@ -444,7 +416,7 @@ const CommentEditorForm = ({ initial, onSave, close, submitLabel = 'Save changes
     e.preventDefault()
     const next = {}
     if (!form.author.trim()) next.author = 'Author name is required'
-    if (!form.articleNo.trim()) next.articleNo = 'Article number is required'
+    if (!initial && !form.newsId) next.newsId = 'Please select a news article'
     if (!form.comment.trim()) next.comment = 'Comment text is required'
     setErrors(next)
     if (Object.keys(next).length) return
@@ -456,6 +428,7 @@ const CommentEditorForm = ({ initial, onSave, close, submitLabel = 'Save changes
 
     onSave({
       ...initial,
+      newsId: form.newsId,
       author: form.author.trim(),
       articleNo: form.articleNo.trim().toUpperCase(),
       comment: form.comment.trim(),
@@ -479,15 +452,32 @@ const CommentEditorForm = ({ initial, onSave, close, submitLabel = 'Save changes
           {errors.author && <em>{errors.author}</em>}
         </label>
 
-        <label className="Commets-field">
-          <span>Article Number *</span>
-          <input
-            value={form.articleNo}
-            onChange={(e) => setField('articleNo', e.target.value)}
-            placeholder="e.g. ART-1050"
-          />
-          {errors.articleNo && <em>{errors.articleNo}</em>}
-        </label>
+        {initial ? (
+          <label className="Commets-field">
+            <span>Article</span>
+            <input
+              value={initial.newsTitle || form.articleNo}
+              readOnly
+              disabled
+            />
+          </label>
+        ) : (
+          <label className="Commets-field">
+            <span>News Article *</span>
+            <select
+              value={form.newsId}
+              onChange={(e) => setField('newsId', e.target.value)}
+            >
+              <option value="">Select news article</option>
+              {newsList.map((n) => (
+                <option key={n._id || n.id} value={n._id || n.id}>
+                  {n.title}
+                </option>
+              ))}
+            </select>
+            {errors.newsId && <em>{errors.newsId}</em>}
+          </label>
+        )}
       </div>
 
       <div className="Commets-formRow Commets-formRowMeta">
@@ -544,7 +534,9 @@ const CommentEditorForm = ({ initial, onSave, close, submitLabel = 'Save changes
 const emptyFilters = { publish: 'all', article: 'all', start: '', end: '' }
 
 const Commets = () => {
-  const [comments, setComments] = useState(initialComments)
+  const [comments, setComments] = useState([])
+  const [newsList, setNewsList] = useState([])
+  const [loading, setLoading] = useState(true)
   const [draft, setDraft] = useState(emptyFilters)
   const [filters, setFilters] = useState(emptyFilters)
   const [search, setSearch] = useState('')
@@ -553,6 +545,30 @@ const Commets = () => {
   const [perPage, setPerPage] = useState(10)
   const [modal, setModal] = useState(null) // { type: 'add' | 'view' | 'edit' | 'delete' | 'bulk', id }
   const [toast, setToast] = useState(null)
+
+  const fetchComments = async () => {
+    try {
+      setLoading(true)
+      const [cRes, nRes] = await Promise.all([
+        fetch(COMMENTS_API),
+        fetch(NEWS_API),
+      ])
+      const cJson = await cRes.json().catch(() => ({}))
+      const nJson = await nRes.json().catch(() => [])
+      const rows = Array.isArray(cJson?.data) ? cJson.data.map(mapCommentRow) : []
+      setComments(rows)
+      const nRows = Array.isArray(nJson) ? nJson : Array.isArray(nJson?.data) ? nJson.data : []
+      setNewsList(nRows)
+    } catch {
+      setComments([])
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    fetchComments()
+  }, [])
 
   useEffect(() => {
     if (!toast) return undefined
@@ -616,37 +632,91 @@ const Commets = () => {
     setSelected([])
   }
 
-  const togglePublish = (id, nextVal) => {
-    setComments((list) =>
-      list.map((c) => (c.id === id ? { ...c, published: nextVal } : c)),
-    )
-    notify(nextVal ? 'Comment published (ON)' : 'Comment turned OFF')
-  }
-
-  const saveEdited = (updated) => {
-    setComments((list) => list.map((c) => (c.id === updated.id ? updated : c)))
-    notify('Comment updated')
-  }
-
-  const addComment = (created) => {
-    const newRow = {
-      ...created,
-      id: Date.now(),
-      avatar: '',
+  const togglePublish = async (id, nextVal) => {
+    try {
+      const res = await fetch(`${COMMENTS_API}/${id}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: nextVal ? 'Published' : 'Draft' }),
+      })
+      const json = await res.json()
+      if (!res.ok || !json?.success) throw new Error(json?.message || 'Failed to update status')
+      const updated = mapCommentRow(json.data)
+      setComments((list) => list.map((c) => (c.id === id ? updated : c)))
+      notify(nextVal ? 'Comment published' : 'Comment moved to Draft')
+    } catch (err) {
+      notify(err?.message || 'Failed to update status')
     }
-    setComments((list) => [newRow, ...list])
-    setDraft(emptyFilters)
-    setFilters(emptyFilters)
-    setSearch('')
-    setSelected([])
-    setPage(1)
-    notify('New comment added')
   }
 
-  const remove = (ids) => {
-    setComments((list) => list.filter((c) => !ids.includes(c.id)))
-    setSelected((s) => s.filter((x) => !ids.includes(x)))
-    notify(ids.length > 1 ? `${ids.length} comments deleted` : 'Comment deleted')
+  const saveEdited = async (updated) => {
+    try {
+      const res = await fetch(`${COMMENTS_API}/${updated.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          author: updated.author,
+          body: updated.comment,
+          status: updated.published ? 'Published' : 'Draft',
+        }),
+      })
+      const json = await res.json()
+      if (!res.ok || !json?.success) throw new Error(json?.message || 'Failed to update comment')
+      const saved = mapCommentRow(json.data)
+      setComments((list) => list.map((c) => (c.id === saved.id ? saved : c)))
+      notify('Comment updated')
+    } catch (err) {
+      notify(err?.message || 'Failed to update comment')
+    }
+  }
+
+  const addComment = async (created) => {
+    try {
+      const res = await fetch(COMMENTS_API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          newsId: created.newsId,
+          author: created.author,
+          body: created.comment,
+          status: created.published ? 'Published' : 'Draft',
+          fromAdmin: true,
+        }),
+      })
+      const json = await res.json()
+      if (!res.ok || !json?.success) throw new Error(json?.message || 'Failed to add comment')
+      const newRow = mapCommentRow(json.data)
+      setComments((list) => [newRow, ...list])
+      setDraft(emptyFilters)
+      setFilters(emptyFilters)
+      setSearch('')
+      setSelected([])
+      setPage(1)
+      notify('New comment added')
+    } catch (err) {
+      notify(err?.message || 'Failed to add comment')
+    }
+  }
+
+  const remove = async (ids) => {
+    try {
+      if (ids.length > 1) {
+        const res = await fetch(`${COMMENTS_API}/bulk-delete`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ids }),
+        })
+        if (!res.ok) throw new Error('Failed to delete comments')
+      } else if (ids.length === 1) {
+        const res = await fetch(`${COMMENTS_API}/${ids[0]}`, { method: 'DELETE' })
+        if (!res.ok) throw new Error('Failed to delete comment')
+      }
+      setComments((list) => list.filter((c) => !ids.includes(c.id)))
+      setSelected((s) => s.filter((x) => !ids.includes(x)))
+      notify(ids.length > 1 ? `${ids.length} comments deleted` : 'Comment deleted')
+    } catch (err) {
+      notify(err?.message || 'Failed to delete comment')
+    }
   }
 
   const closeModal = useMemo(() => () => setModal(null), [])
@@ -675,8 +745,8 @@ const Commets = () => {
             onChange={(publish) => setDraft({ ...draft, publish })}
             options={[
               { value: 'all', label: 'All Publish States' },
-              { value: 'on', label: 'Publish On (Published)' },
-              { value: 'off', label: 'Publish Off' },
+              { value: 'on', label: 'Published' },
+              { value: 'off', label: 'Draft' },
             ]}
           />
           <Dropdown
@@ -775,10 +845,15 @@ const Commets = () => {
                       </div>
                     </td>
                     <td className="Commets-cellArticle" data-label="Article Number">
-                      <span className="Commets-articlePill">
+                      <span className="Commets-articlePill" title={c.newsTitle || c.articleNo}>
                         <Icon name="article" size={14} />
                         {c.articleNo}
                       </span>
+                      {c.newsTitle && (
+                        <small style={{ display: 'block', marginTop: 4, color: '#64748b', maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {c.newsTitle}
+                        </small>
+                      )}
                     </td>
                     <td className="Commets-cellText" data-label="Comments">
                       <p>{c.comment}</p>
@@ -826,7 +901,10 @@ const Commets = () => {
               })}
             </tbody>
           </table>
-          {rows.length === 0 && (
+          {loading && (
+            <div className="Commets-empty">Loading comments...</div>
+          )}
+          {!loading && rows.length === 0 && (
             <div className="Commets-empty">No comments found. Try adjusting your search or filters.</div>
           )}
         </div>
@@ -908,6 +986,7 @@ const Commets = () => {
         >
           {(close) => (
             <CommentEditorForm
+              newsList={newsList}
               onSave={addComment}
               close={close}
               submitLabel="Create comment"

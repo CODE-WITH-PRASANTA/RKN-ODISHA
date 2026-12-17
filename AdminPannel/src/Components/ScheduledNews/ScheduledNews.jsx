@@ -387,10 +387,6 @@ const ScheduledNews = ({ onChange = () => {}, onPublish = () => {} }) => {
                       className="ScheduledNews__action ScheduledNews__action--edit" onClick={() => navigate(`/news/add?edit=${n.id}`, { state: { news: n } })}>
                       <Icon name="edit" />
                     </button>
-                    <button type="button" title="Archive" aria-label={`archive ${n.title}`}
-                      className="ScheduledNews__action ScheduledNews__action--view" onClick={() => moveStatus(n, "Archived", "Archived from Scheduled", "Moved to archive")}>
-                      <Icon name="archive" />
-                    </button>
                     <button type="button" title="delete" aria-label={`delete ${n.title}`}
                       className="ScheduledNews__action ScheduledNews__action--delete" onClick={() => setPopup({ type: "delete", item: n })}>
                       <Icon name="delete" />

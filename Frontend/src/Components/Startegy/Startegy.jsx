@@ -1,4 +1,12 @@
-import React, { useState, useRef } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import {
+  fetchPublishedNews,
+  filterNewsByCategory,
+  formatDisplayDate,
+  getArticleLink,
+  resolveNewsImage,
+} from '../../utils/newsStore';
 import './Startegy.css';
 
 import strategyImg from '../../assets/newsletter.webp';
@@ -85,10 +93,33 @@ const CommentIcon = () => (
 const POSTS_PER_PAGE = 15;
 
 const Startegy = () => {
+  const { category } = useParams();
+  const decodedCategory = category ? decodeURIComponent(category) : '';
   const [currentPage, setCurrentPage] = useState(1);
+  const [liveNews, setLiveNews] = useState([]);
+  const [loaded, setLoaded] = useState(false);
   const sectionRef = useRef(null);
 
-  const strategyPosts = [
+  useEffect(() => {
+    setCurrentPage(1);
+    window.scrollTo(0, 0);
+  }, [decodedCategory]);
+
+  useEffect(() => {
+    let active = true;
+    fetchPublishedNews()
+      .then((list) => {
+        if (active) setLiveNews(list);
+      })
+      .finally(() => {
+        if (active) setLoaded(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const fallbackPosts = [
     {
       id: 1,
       category: 'World',
@@ -331,6 +362,24 @@ const Startegy = () => {
     },
   ];
 
+  const dbMatches = decodedCategory
+    ? filterNewsByCategory(liveNews, decodedCategory)
+    : liveNews;
+
+  const strategyPosts = dbMatches.map((item) => ({
+    id: item._id || item.id,
+    category: item.category || decodedCategory || 'News',
+    isVideo: Array.isArray(item.videos) && item.videos.length > 0,
+    image: resolveNewsImage(item.image, strategyImg),
+    title: item.title,
+    author: item.author || 'RKN Odisha',
+    avatar: resolveNewsImage(item.authorImage, post1),
+    date: formatDisplayDate(item),
+    comments: Number(item.views) || 0,
+    link: getArticleLink(item),
+  }));
+
+  const headingLabel = decodedCategory || 'All News';
   const totalPosts = strategyPosts.length;
   const totalPages = Math.max(1, Math.ceil(totalPosts / POSTS_PER_PAGE));
   const startIndex = (currentPage - 1) * POSTS_PER_PAGE;
@@ -359,19 +408,19 @@ const Startegy = () => {
       <div className="Startegy-breadcrumb-bar">
         <div className="Startegy-container">
           <nav className="Startegy-breadcrumb" aria-label="Breadcrumb">
-            <a href="/" className="Startegy-breadcrumb-link">
+            <Link to="/" className="Startegy-breadcrumb-link">
               Home
-            </a>
+            </Link>
             <span className="Startegy-breadcrumb-sep" aria-hidden="true">
               <ChevronRightSmallIcon />
             </span>
-            <a href="#blog" className="Startegy-breadcrumb-link">
-              Blog
-            </a>
+            <Link to="/startegy" className="Startegy-breadcrumb-link">
+              News
+            </Link>
             <span className="Startegy-breadcrumb-sep" aria-hidden="true">
               <ChevronRightSmallIcon />
             </span>
-            <span className="Startegy-breadcrumb-current">Strategy</span>
+            <span className="Startegy-breadcrumb-current">{headingLabel}</span>
           </nav>
         </div>
       </div>
@@ -379,18 +428,25 @@ const Startegy = () => {
       <div className="Startegy-container">
         {/* ================= CATEGORY HERO HEADER ================= */}
         <header className="Startegy-hero">
-          <h1 className="Startegy-heading">Category: Strategy</h1>
-          <p className="Startegy-subtitle">
-            Showed {currentPosts.length} posts out of {totalPosts} total under
-            &ldquo;Strategy&rdquo; category.
-          </p>
+          <div className="Startegy-hero-main">
+            <span className="Startegy-eyebrow">RKN ODISHA • CATEGORY ARCHIVE</span>
+            <h1 className="Startegy-heading" style={{ marginBottom: 0 }}>
+              Category: <span className="Startegy-heading-accent">{headingLabel}</span>
+            </h1>
+          </div>
+          <div className="Startegy-hero-meta">
+            <div className="Startegy-hero-count">
+              <strong>{totalPosts}</strong>
+              <span>{totalPosts === 1 ? 'Story' : 'Stories'}</span>
+            </div>
+          </div>
         </header>
 
         {/* ================= 3-COLUMN POSTS GRID (15 PER PAGE) ================= */}
         <div className="Startegy-grid">
           {currentPosts.map((post) => (
             <article key={post.id} className="Startegy-card">
-              <a href={post.link} className="Startegy-thumb-link">
+              <Link to={post.link} className="Startegy-thumb-link">
                 <div className="Startegy-thumb">
                   <img
                     src={post.image}
@@ -406,12 +462,12 @@ const Startegy = () => {
                     </span>
                   )}
                 </div>
-              </a>
+              </Link>
 
               <div className="Startegy-body">
-                <a href={post.link} className="Startegy-title-link">
+                <Link to={post.link} className="Startegy-title-link">
                   <h2 className="Startegy-title">{post.title}</h2>
-                </a>
+                </Link>
 
                 <div className="Startegy-meta">
                   <div className="Startegy-author">

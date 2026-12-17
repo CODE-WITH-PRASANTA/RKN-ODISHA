@@ -197,7 +197,7 @@ const NewsForm = ({ initial, onSave, onCancel }) => {
 };
 
 const stats = [
-  ["Total Featured", (list) => list.length, 8, "star", "#ee3346"],
+  ["Total Hot News", (list) => list.length, 8, "star", "#ee3346"],
   ["This Month", (list) => list.filter((n) => n.featured.startsWith(today().slice(0, 7))).length, 15, "calendar", "#3672ee"],
   ["Total Views", (list) => showViews(list.reduce((sum, n) => sum + (n.views || 0), 0)), 12, "view", "#f59e0b"],
   ["Growth", (list, growth) => `${growth}%`, 8, "growth", "#17a85a"],
@@ -219,7 +219,7 @@ const FeaturedNews = ({ onChange = () => {}, onUnfeature = () => {}, growth = 8 
     const loadData = async () => {
       try {
         const [newsRes, catRes, authRes] = await Promise.all([
-          fetch(`${NEWS_API}?featured=true`),
+          fetch(`${NEWS_API}?hotNews=true`),
           fetch(CATEGORIES_API),
           fetch(AUTHORS_API),
         ]);
@@ -242,7 +242,7 @@ const FeaturedNews = ({ onChange = () => {}, onUnfeature = () => {}, growth = 8 
           if (names.length) setAuthors(names);
         }
       } catch {
-        setToast("Failed to load featured news");
+        setToast("Failed to load hot news");
       }
     };
     loadData();
@@ -267,22 +267,22 @@ const FeaturedNews = ({ onChange = () => {}, onUnfeature = () => {}, growth = 8 
       if (!res.ok) throw new Error("Failed to update status");
       commit(news.filter((n) => n.id !== target.id), message);
     } catch {
-      setToast("Failed to update featured news");
+      setToast("Failed to update hot news");
     }
   };
 
   const unfeature = async (target) => {
     try {
-      const res = await fetch(`${NEWS_API}/${target.id}`, {
-        method: "PUT",
+      const res = await fetch(`${NEWS_API}/${target.id}/hot`, {
+        method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ featured: false }),
+        body: JSON.stringify({ hotNews: false }),
       });
-      if (!res.ok) throw new Error("Failed to unfeature");
+      if (!res.ok) throw new Error("Failed to remove from hot news");
       onUnfeature(target);
-      commit(news.filter((n) => n.id !== target.id), "Removed from Featured");
+      commit(news.filter((n) => n.id !== target.id), "Removed from Hot News");
     } catch {
-      setToast("Failed to remove from featured");
+      setToast("Failed to remove from hot news");
     }
   };
 
@@ -353,7 +353,7 @@ const FeaturedNews = ({ onChange = () => {}, onUnfeature = () => {}, growth = 8 
           <form className="FeaturedNews__searchForm" onSubmit={(e) => { e.preventDefault(); filter({ query: text.trim().toLowerCase() }); }}>
             <label className="FeaturedNews__search">
               <Icon name="search" />
-              <input type="search" value={text} placeholder="Search featured news..." aria-label="Search featured news"
+              <input type="search" value={text} placeholder="Search hot news..." aria-label="Search hot news"
                 onChange={(e) => { setText(e.target.value); if (!e.target.value) filter({ query: "" }); }} />
             </label>
             <button type="submit" className="FeaturedNews__btn"><Icon name="filter" /> Filter</button>
@@ -371,7 +371,7 @@ const FeaturedNews = ({ onChange = () => {}, onUnfeature = () => {}, growth = 8 
 
         <table className="FeaturedNews__table">
           <thead>
-            <tr>{["#", "Image", "Title", "Category", "Author", "Featured Date", "Status", "Actions"].map((h) => <th key={h}>{h}</th>)}</tr>
+            <tr>{["#", "Image", "Title", "Category", "Author", "Hot Date", "Status", "Actions"].map((h) => <th key={h}>{h}</th>)}</tr>
           </thead>
           <tbody>
             {rows.map((n, i) => (
@@ -381,8 +381,8 @@ const FeaturedNews = ({ onChange = () => {}, onUnfeature = () => {}, growth = 8 
                 <td data-label="Title" className="FeaturedNews__titleCell">{n.title}</td>
                 <td data-label="Category"><span className="FeaturedNews__tag" style={{ "--tone": getCategoryMeta(n.category, activeCategories)[0] }}>{n.category}</span></td>
                 <td data-label="Author">{n.author}</td>
-                <td data-label="Featured Date"><span className="FeaturedNews__inline"><Icon name="calendar" />{showDate(n.featured)}</span></td>
-                <td data-label="Status"><span className="FeaturedNews__status">● Featured</span></td>
+                <td data-label="Hot Date"><span className="FeaturedNews__inline"><Icon name="calendar" />{showDate(n.featured)}</span></td>
+                <td data-label="Status"><span className="FeaturedNews__status">● Hot News</span></td>
                 <td data-label="Actions">
                   <span className="FeaturedNews__inline">
                     <button type="button" title="view" aria-label={`view ${n.title}`}
@@ -392,10 +392,6 @@ const FeaturedNews = ({ onChange = () => {}, onUnfeature = () => {}, growth = 8 
                     <button type="button" title="edit" aria-label={`edit ${n.title}`}
                       className="FeaturedNews__action FeaturedNews__action--edit" onClick={() => navigate(`/news/add?edit=${n.id}`, { state: { news: n } })}>
                       <Icon name="edit" />
-                    </button>
-                    <button type="button" title="Archive" aria-label={`archive ${n.title}`}
-                      className="FeaturedNews__action FeaturedNews__action--view" onClick={() => moveStatus(n, "Archived", "Archived from Featured", "Moved to archive")}>
-                      <Icon name="archive" />
                     </button>
                     <button type="button" title="delete" aria-label={`delete ${n.title}`}
                       className="FeaturedNews__action FeaturedNews__action--delete" onClick={() => setPopup({ type: "delete", item: n })}>
@@ -407,10 +403,10 @@ const FeaturedNews = ({ onChange = () => {}, onUnfeature = () => {}, growth = 8 
             ))}
           </tbody>
         </table>
-        {!rows.length && <p className="FeaturedNews__empty">No featured news found. Try another search or filter.</p>}
+        {!rows.length && <p className="FeaturedNews__empty">No hot news found. Try another search or filter.</p>}
 
         <div className="FeaturedNews__footer">
-          <span>Showing {found.length ? start + 1 : 0} to {start + rows.length} of {found.length} featured news</span>
+          <span>Showing {found.length ? start + 1 : 0} to {start + rows.length} of {found.length} hot news</span>
           <nav className="FeaturedNews__pagination" aria-label="Pagination">
             {pageButton("«", 1, "First page")}
             {pageButton("‹", Math.max(1, current - 1), "Previous page")}
@@ -425,7 +421,7 @@ const FeaturedNews = ({ onChange = () => {}, onUnfeature = () => {}, growth = 8 
 
       {popup && (
         <Modal onClose={() => setPopup(null)}
-          title={{ add: "Add News", edit: "Edit Featured News", view: "News Preview", delete: "Delete News" }[popup.type]}>
+          title={{ add: "Add News", edit: "Edit Hot News", view: "News Preview", delete: "Delete News" }[popup.type]}>
           {(close) => {
             if (popup.type === "view")
               return (
@@ -438,7 +434,7 @@ const FeaturedNews = ({ onChange = () => {}, onUnfeature = () => {}, growth = 8 
                     <button type="button" className="FeaturedNews__btn FeaturedNews__btn--soft" onClick={close}>Close</button>
                     <button type="button" className="FeaturedNews__btn"
                       onClick={async () => { await unfeature(item); close(); }}>
-                      Remove from Featured
+                      Remove from Hot News
                     </button>
                   </div>
                 </div>

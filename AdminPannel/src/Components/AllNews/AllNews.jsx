@@ -210,6 +210,7 @@ const AllNews = ({ onChange = () => {} }) => {
   const [perPage, setPerPage] = useState(10);
   const [popup, setPopup] = useState(null);
   const [togglingId, setTogglingId] = useState(null);
+  const [togglingHotId, setTogglingHotId] = useState(null);
   const [toast, setToast] = useState("");
 
   useEffect(() => {
@@ -259,20 +260,6 @@ const AllNews = ({ onChange = () => {} }) => {
     }
   };
 
-  const archiveNews = async (target) => {
-    try {
-      const res = await fetch(`${NEWS_API}/${target.id}/status`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: "Archived", reason: "Archived from All News" }),
-      });
-      if (!res.ok) throw new Error("Failed to archive news");
-      commit(news.filter((n) => n.id !== target.id), "Moved to archive");
-    } catch {
-      setToast("Failed to archive news");
-    }
-  };
-
   const toggleStatus = async (target) => {
     const nextStatus = target.status === "Published" ? "Draft" : "Published";
     setTogglingId(target.id);
@@ -293,6 +280,32 @@ const AllNews = ({ onChange = () => {} }) => {
       setToast(err.message || "Failed to update status");
     } finally {
       setTogglingId(null);
+    }
+  };
+
+  const toggleHotNews = async (target) => {
+    const nextHot = !target.hotNews;
+    setTogglingHotId(target.id);
+    try {
+      const res = await fetch(`${NEWS_API}/${target.id}/hot`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ hotNews: nextHot }),
+      });
+      const updated = await res.json();
+      if (!res.ok) throw new Error(updated.message || "Failed to update hot news");
+      const normalized = {
+        ...updated,
+        date: updated.publishDate || updated.date || (updated.createdAt ? updated.createdAt.slice(0, 10) : today()),
+      };
+      commit(
+        news.map((n) => (n.id === normalized.id ? normalized : n)),
+        `${normalized.title} ${normalized.hotNews ? "marked as Hot News" : "removed from Hot News"}`
+      );
+    } catch (err) {
+      setToast(err.message || "Failed to update hot news");
+    } finally {
+      setTogglingHotId(null);
     }
   };
 
@@ -374,7 +387,7 @@ const AllNews = ({ onChange = () => {} }) => {
 
         <table className="AllNews__table">
           <thead>
-            <tr>{["#", "Image", "Title", "Category", "Author", "Status", "Views", "Published On", "Actions"].map((h) => <th key={h}>{h}</th>)}</tr>
+            <tr>{["#", "Image", "Title", "Category", "Author", "Status", "Hot News", "Views", "Published On", "Actions"].map((h) => <th key={h}>{h}</th>)}</tr>
           </thead>
           <tbody>
             {rows.map((n, i) => (
@@ -400,6 +413,22 @@ const AllNews = ({ onChange = () => {} }) => {
                     <span>{n.status}</span>
                   </button>
                 </td>
+                <td data-label="Hot News">
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={Boolean(n.hotNews)}
+                    aria-label={`Toggle ${n.title} hot news`}
+                    disabled={togglingHotId === n.id}
+                    className={`AllNews__toggle ${n.hotNews ? "AllNews__toggle--hotOn" : "AllNews__toggle--hotOff"}`}
+                    onClick={() => toggleHotNews(n)}
+                  >
+                    <span className="AllNews__toggleTrack" aria-hidden="true">
+                      <span className="AllNews__toggleThumb" />
+                    </span>
+                    <span>{n.hotNews ? "Hot" : "Off"}</span>
+                  </button>
+                </td>
                 <td data-label="Views"><span className="AllNews__inline"><Icon name="view" />{showViews(n.views)}</span></td>
                 <td data-label="Published On"><span className="AllNews__inline"><Icon name="calendar" />{showDate(n.date)}</span></td>
                 <td data-label="Actions">
@@ -408,11 +437,6 @@ const AllNews = ({ onChange = () => {} }) => {
                       className="AllNews__action AllNews__action--edit"
                       onClick={() => navigate(`/news/add?edit=${n.id}`, { state: { news: n } })}>
                       <Icon name="edit" />
-                    </button>
-                    <button type="button" title="Archive" aria-label={`archive ${n.title}`}
-                      className="AllNews__action AllNews__action--view"
-                      onClick={() => archiveNews(n)}>
-                      <Icon name="archive" />
                     </button>
                     <button type="button" title="delete" aria-label={`delete ${n.title}`}
                       className="AllNews__action AllNews__action--delete"

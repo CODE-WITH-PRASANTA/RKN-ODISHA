@@ -7,7 +7,7 @@
 
 .ArticleComments {
   width: 100%;
-  padding: 65px 0 90px;
+  padding: 20px 0 42px;
   background: #ffffff;
   color: #181a1f;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont,
@@ -47,8 +47,8 @@
     minmax(0, 1.35fr)
     minmax(340px, 0.9fr);
 
-  align-items: stretch;
-  gap: 56px;
+  align-items: start;
+  gap: 36px;
 
   width: 100%;
   position: relative;
@@ -72,8 +72,8 @@
 }
 
 .ArticleComments-header {
-  margin-bottom: 28px;
-  padding-bottom: 20px;
+  margin-bottom: 18px;
+  padding-bottom: 14px;
   border-bottom: 1px solid #eceef2;
 }
 
@@ -114,37 +114,66 @@
 .ArticleComments-thread {
   display: flex;
   flex-direction: column;
+  gap: 14px;
   width: 100%;
+}
+
+.ArticleComments-empty {
+  padding: 26px 22px;
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: 14px;
+  text-align: center;
+}
+
+.ArticleComments-empty-title {
+  margin: 0 0 4px;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 16px;
+  font-weight: 600;
+  color: #181a1f;
+}
+
+.ArticleComments-empty-sub {
+  margin: 0;
+  font-size: 13.5px;
+  color: #64748b;
 }
 
 .ArticleComments-item {
   width: 100%;
-  padding: 25px 0;
-  border-bottom: 1px solid #eceef2;
-  transition: background 0.25s ease;
+  padding: 18px 20px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-left: 3px solid #c81016;
+  border-radius: 14px;
+  transition: box-shadow 0.25s ease, transform 0.2s ease;
 }
 
-.ArticleComments-item:first-child {
-  padding-top: 8px;
-}
-
-.ArticleComments-item:last-child {
-  border-bottom: none;
+.ArticleComments-item:hover {
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
 }
 
 .ArticleComments-item-inner {
   display: flex;
   align-items: flex-start;
-  gap: 18px;
+  gap: 14px;
 }
 
-.ArticleComments-avatar {
-  width: 56px;
-  height: 56px;
-  border-radius: 11px;
+.ArticleComments-avatarBadge {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
   flex-shrink: 0;
-  object-fit: cover;
-  box-shadow: 0 5px 16px rgba(24, 26, 31, 0.09);
+  background: linear-gradient(135deg, #c81016 0%, #991b1b 100%);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(200, 16, 22, 0.22);
 }
 
 .ArticleComments-content {
@@ -329,15 +358,16 @@
   width: 100%;
   height: fit-content;
 
-  padding: 32px 28px;
+  padding: 22px 22px;
 
   background: #ffffff;
-  border: 1px solid #eceef2;
-  border-radius: 17px;
+  border: 1px solid #e2e8f0;
+  border-top: 3px solid #c81016;
+  border-radius: 16px;
 
   box-shadow:
-    0 12px 40px rgba(24, 26, 31, 0.055),
-    0 2px 8px rgba(24, 26, 31, 0.025);
+    0 12px 32px rgba(24, 26, 31, 0.06),
+    0 2px 8px rgba(24, 26, 31, 0.03);
 
   z-index: 5;
 }
@@ -347,12 +377,12 @@
 ========================================================= */
 
 .ArticleComments-form-header {
-  margin-bottom: 24px;
+  margin-bottom: 14px;
 }
 
 .ArticleComments-form-eyebrow {
   display: inline-block;
-  margin-bottom: 9px;
+  margin-bottom: 6px;
   color: #c81016;
   font-size: 10px;
   font-weight: 800;
@@ -360,19 +390,19 @@
 }
 
 .ArticleComments-form-title {
-  margin: 0 0 10px;
+  margin: 0 0 6px;
   color: #181a1f;
   font-family: Georgia, 'Times New Roman', serif;
-  font-size: 27px;
+  font-size: 24px;
   font-weight: 600;
-  line-height: 1.3;
+  line-height: 1.25;
 }
 
 .ArticleComments-form-desc {
   margin: 0;
   color: #777e89;
   font-size: 13px;
-  line-height: 1.75;
+  line-height: 1.55;
 }
 
 /* =========================================================
@@ -382,7 +412,7 @@
 .ArticleComments-form {
   display: flex;
   flex-direction: column;
-  gap: 15px;
+  gap: 12px;
 }
 
 .ArticleComments-field-group {
@@ -391,7 +421,7 @@
 
 .ArticleComments-label {
   display: block;
-  margin-bottom: 7px;
+  margin-bottom: 5px;
   color: #30343b;
   font-size: 12px;
   font-weight: 600;
@@ -401,7 +431,7 @@
 .ArticleComments-textarea {
   display: block;
   width: 100%;
-  padding: 13px 15px;
+  padding: 10px 13px;
 
   border: 1px solid #dfe1e5;
   border-radius: 10px;

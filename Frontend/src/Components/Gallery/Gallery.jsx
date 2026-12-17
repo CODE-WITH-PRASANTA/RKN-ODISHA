@@ -13,63 +13,22 @@ import {
 } from "react-icons/fi";
 import "./Gallery.css";
 
-import image1 from "../../assets/post-1.webp";
-import image2 from "../../assets/post-2.webp";
-import image3 from "../../assets/post-3.webp";
-import image4 from "../../assets/post-full.webp";
-import image5 from "../../assets/post-1.webp";
-import image6 from "../../assets/post-2.webp";
-import image7 from "../../assets/post-3.webp";
-import image8 from "../../assets/post-1.webp";
-import image9 from "../../assets/post-2.webp";
-import image10 from "../../assets/post-3.webp";
-import image11 from "../../assets/post-1.webp";
-import image12 from "../../assets/post-2.webp";
+import { resolveNewsImage } from "../../utils/newsStore";
+
+const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
 
 const ITEMS_PER_PAGE = 12;
-const TOTAL_ITEMS = 36; // increase to get more pages
 
-const tabs = [
-  { id: "all", label: "All", icon: <FiGrid /> },
-  { id: "events", label: "Events", icon: <FiImage /> },
-  { id: "news", label: "News Events", icon: <FiVideo /> },
-  { id: "cultural", label: "Cultural", icon: <FiImage /> },
-  { id: "special", label: "Special Coverage", icon: <FiStar /> },
-  { id: "awards", label: "Awards", icon: <FiAward /> },
-  { id: "others", label: "Others", icon: <FiGlobe /> },
-];
-
-const baseItems = [
-  { title: "Puri Jagannath Temple", category: "cultural", image: image1 },
-  { title: "Public Rally in Odisha", category: "events", image: image2 },
-  { title: "CM's Public Meeting", category: "news", image: image3 },
-  { title: "Odissi Dance Festival", category: "cultural", image: image4 },
-  { title: "Puri Beach View", category: "others", image: image5 },
-  { title: "India Wins Match", category: "special", image: image6 },
-  { title: "Digital India Summit", category: "events", image: image7 },
-  { title: "Nature's Beauty", category: "others", image: image8 },
-  { title: "Excellence Awards Night", category: "awards", image: image9 },
-  { title: "Press Conference", category: "news", image: image10 },
-  { title: "Rath Yatra Special", category: "special", image: image11 },
-  { title: "Cultural Evening", category: "cultural", image: image12 },
-];
-
-const formatDate = (offsetDays) => {
-  const d = new Date(2024, 11, 10); // Dec 10, 2024
-  d.setDate(d.getDate() - offsetDays);
+const formatDisplayDate = (value) => {
+  if (!value) return "";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "";
   return d.toLocaleDateString("en-US", {
     month: "short",
     day: "2-digit",
     year: "numeric",
   });
 };
-
-// Repeat the images to build a bigger list
-const galleryData = Array.from({ length: TOTAL_ITEMS }, (_, i) => ({
-  ...baseItems[i % baseItems.length],
-  id: i + 1,
-  date: formatDate(i * 2),
-}));
 
 // Builds [1, "...", 4, 5, 6, "...", 10] style page lists
 const getPageNumbers = (current, total) => {
@@ -85,16 +44,66 @@ const getPageNumbers = (current, total) => {
 };
 
 const Gallery = () => {
+  const [galleryData, setGalleryData] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("all");
   const [currentPage, setCurrentPage] = useState(1);
   const sectionRef = useRef(null);
+
+  useEffect(() => {
+    let active = true;
+    const loadGallery = async () => {
+      try {
+        setLoading(true);
+        const res = await fetch(`${API_BASE}/gallery?status=Active`);
+        const json = await res.json().catch(() => ({}));
+        if (!active) return;
+        const rows = Array.isArray(json?.data) ? json.data : [];
+        setGalleryData(
+          rows.map((item) => ({
+            id: item._id || item.id,
+            title: item.title || "Gallery Image",
+            description: item.description || "",
+            category: String(item.category || "others").toLowerCase(),
+            image: resolveNewsImage(item.image, ""),
+            date: formatDisplayDate(item.createdAt),
+          }))
+        );
+      } catch {
+        if (active) setGalleryData([]);
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    loadGallery();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const tabs = useMemo(() => {
+    const seen = new Set();
+    const dynamic = [];
+    galleryData.forEach((item) => {
+      const raw = String(item.category || "").trim();
+      const key = raw.toLowerCase();
+      if (!key || seen.has(key)) return;
+      seen.add(key);
+      dynamic.push({
+        id: key,
+        label: raw.replace(/\b\w/g, (ch) => ch.toUpperCase()),
+        icon: <FiImage />,
+      });
+    });
+    return [{ id: "all", label: "All", icon: <FiGrid /> }, ...dynamic];
+  }, [galleryData]);
 
   const filteredItems = useMemo(
     () =>
       activeTab === "all"
         ? galleryData
         : galleryData.filter((item) => item.category === activeTab),
-    [activeTab]
+    [activeTab, galleryData]
   );
 
   const totalPages = Math.max(1, Math.ceil(filteredItems.length / ITEMS_PER_PAGE));
@@ -118,22 +127,35 @@ const Gallery = () => {
 
   return (
     <section className="Gallery" ref={sectionRef}>
-      <div className="Gallery-container">
-        {/* Header */}
-        <div className="Gallery-header">
+      {/* Breadcrumb Bar */}
+      <div className="Gallery-breadcrumb-bar">
+        <div className="Gallery-container">
           <nav className="Gallery-breadcrumb" aria-label="Breadcrumb">
             <a href="/" className="Gallery-breadcrumb-link">
               Home
             </a>
-            <span className="Gallery-breadcrumb-separator">›</span>
+            <span className="Gallery-breadcrumb-separator" aria-hidden="true">›</span>
             <span className="Gallery-breadcrumb-current">Gallery</span>
           </nav>
-
-        
-          <p className="Gallery-subtitle">
-            Explore moments, events and stories captured by RKN Odisha.
-          </p>
         </div>
+      </div>
+
+      <div className="Gallery-container">
+        {/* Editorial Hero Header */}
+        <header className="Gallery-hero">
+          <div className="Gallery-hero-main">
+            <span className="Gallery-eyebrow">RKN ODISHA • PHOTO GALLERY</span>
+            <h1 className="Gallery-hero-heading">
+              Visual <span className="Gallery-hero-accent">Gallery</span>
+            </h1>
+          </div>
+          <div className="Gallery-hero-meta">
+            <div className="Gallery-hero-count">
+              <strong>{filteredItems.length}</strong>
+              <span>{filteredItems.length === 1 ? "Photo" : "Photos"}</span>
+            </div>
+          </div>
+        </header>
 
         {/* Tabs */}
         <div className="Gallery-tabs">
@@ -152,7 +174,9 @@ const Gallery = () => {
 
         {/* Grid */}
         <div className="Gallery-grid">
-          {currentItems.length > 0 ? (
+          {loading ? (
+            <p className="Gallery-empty">Loading gallery...</p>
+          ) : currentItems.length > 0 ? (
             currentItems.map((item) => (
               <div className="Gallery-card" key={item.id}>
                 <img
