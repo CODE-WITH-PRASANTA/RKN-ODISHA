@@ -14,6 +14,7 @@ import {
   FiTrash2,
   FiZap,
   FiImage,
+  FiCamera,
   FiUser,
   FiMessageSquare,
   FiMonitor,
@@ -89,6 +90,11 @@ const menuItems = [
     text: "Media Library",
     path: "/media-library",
     icon: <FiImage size={20} />,
+  },
+  {
+    text: "Gallery",
+    path: "/gallery",
+    icon: <FiCamera size={20} />,
   },
   {
     text: "Author & Reporters",
