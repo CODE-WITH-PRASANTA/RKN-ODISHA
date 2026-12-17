@@ -230,14 +230,6 @@ const Footer = () => {
 
           <div className="Footer-bottom-right">
             <span className="Footer-tagline">Trusted Regional & Digital Journalism</span>
-            <button
-              type="button"
-              onClick={scrollToTop}
-              className="Footer-top-btn"
-              aria-label="Scroll back to top"
-            >
-              <ArrowUpIcon />
-            </button>
           </div>
         </div>
       </div>
