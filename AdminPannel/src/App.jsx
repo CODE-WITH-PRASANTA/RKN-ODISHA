@@ -23,10 +23,9 @@ import BreakingNews from "./Components/BreakingNews/BreakingNews";
 import MediaLibrary from "./Components/MediaLibrary/MediaLibrary";
 import AuthorReports from "./Components/AuthorReports/AuthorReports";
 import Commets from "./Components/Commets/Commets";
-import YoutubeVideo from "./Components/YoutubeVideo/YoutubeVideo";
 import AllAdvertisement from "./Components/AllAdvertisement/AllAdvertisement";
 import AddAdvertisement from "./Components/AddAdvertisement/AddAdvertisement";
-import SponseredContent from "./Components/SponseredContent/SponseredContent";
+
 import AllProducts from "./Components/AllProducts/AllProducts";
 import AddNewProducts from "./Components/AddNewProducts/AddNewProducts";
 import ProductCategories from "./Components/ProductCategories/ProductCategories";
@@ -36,6 +35,7 @@ import Enquiries from "./Components/Enquiries/Enquiries";
 import PageManagement from "./Components/PageManagement/PageManagement";
 import SEOSeeting from "./Components/SEOSeeting/SEOSeeting";
 import Analysis from "./Pages/Analysis/Analysis";
+import Gallery from "./Components/Gallery/Gallery";
 
 const App = () => {
   return (
@@ -72,13 +72,13 @@ const App = () => {
 
             <Route path="/breaking-news" element={<BreakingNews/>}/>
             <Route path="/media-library" element={<MediaLibrary/>}/>
+            <Route path="/gallery" element={<Gallery/>}/>
             <Route path="/authors-reporters" element={<AuthorReports/>}/>
-            <Route path="/youtube-videos" element={<YoutubeVideo/>}/>
 
              {/*ADVERTISEMENT SECCTION   */}
             <Route path="/advertisements" element={<AllAdvertisement/>}/>
             <Route path="/advertisements/add" element={<AddAdvertisement/>}/>
-            <Route path="/advertisements/sponsored" element={<SponseredContent/>}/>
+
 
             {/*PRODUCT mANAGEMENT   */} 
             <Route path="/products" element={<AllProducts/>}/>
