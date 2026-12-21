@@ -2,8 +2,8 @@ import React, { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import './AddAdvertisement.css'
+import { BASE_API } from '../../config/api'
 
-const BASE_API = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api'
 const ADS_API = `${BASE_API}/advertisements`
 
 const LIVE_OPTIONS = [

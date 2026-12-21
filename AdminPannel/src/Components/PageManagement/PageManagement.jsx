@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react'
 import './PageManagement.css'
 
-const API_PAGES = 'http://localhost:5000/api/pages'
+const BASE_API = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api'
+const API_PAGES = `${BASE_API}/pages`
 
 const toDate = d => {
   const parsed = d instanceof Date ? d : new Date(d || Date.now())

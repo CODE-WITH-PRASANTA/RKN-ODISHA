@@ -36,11 +36,6 @@ import {
 
 import "./Products.css";
 
-/* =========================================================
-   DATA  (replace with your API data later)
-   `image` is optional: add image: "url" to show a real cover.
-========================================================= */
-
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
 const API_ORIGIN = API_BASE.replace(/\/api\/?$/, "");
 const PER_PAGE = 6;

@@ -9,9 +9,7 @@ import { useNavigate } from "react-router-dom";
 
 import "./PublishNews.css";
 
-const BASE_API =
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
-
+const BASE_API = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
 const NEWS_API = `${BASE_API}/news`;
 const PAGE_SIZE = 10;
 const VIEW_KEY = "publishNewsView";

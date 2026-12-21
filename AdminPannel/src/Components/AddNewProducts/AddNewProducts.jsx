@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import './AddNewProducts.css'
 
 const BASE_API = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api'
+const API_ORIGIN = BASE_API.replace(/\/api\/?$/, '')
 const PRODUCTS_API = `${BASE_API}/products`
 const PRODUCT_CATEGORIES_API = `${BASE_API}/product-categories?status=Active`
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
@@ -35,7 +36,7 @@ const useOutside = (ref, close) => useEffect(() => {
 const toCategoryImg = img => {
   if (!img) return ''
   if (img.startsWith('http') || img.startsWith('data:') || img.startsWith('blob:')) return img
-  return `http://localhost:5000${img.startsWith('/') ? '' : '/'}${img}`
+  return `${API_ORIGIN}${img.startsWith('/') ? '' : '/'}${img}`
 }
 
 const Dropdown = ({ value, options, onChange, placeholder, label = v => v, showImage = false }) => {
