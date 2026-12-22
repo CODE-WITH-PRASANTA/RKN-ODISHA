@@ -16,7 +16,6 @@ const DEFAULT_CATEGORIES = [
   "Fashion",
   "Gallery",
   "Arts & Entertainments",
-  "Arts",
   "Entertainments",
   "Food",
   "Economy",

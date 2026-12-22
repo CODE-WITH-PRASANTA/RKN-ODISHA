@@ -4,17 +4,16 @@ import "./AddNewNews.css";
 
 const BASE_API = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
 const NEWS_API = `${BASE_API}/news`;
-const CATEGORIES_API = `${BASE_API}/categories?status=Active`;
 const API_ORIGIN = BASE_API.replace(/\/api\/?$/, "");
 
 const MAX_IMAGES = 10;
 const MAX_TAGS = 15;
 const MAX_FILE = 5 * 1024 * 1024;
 
-/* same categories as the website menu (top bar + "more" menu) */
+/* Categories shown in the frontend Navbar (top bar + directory dropdown) */
 const SITE_CATEGORIES = [
   "Latest", "Trending", "Politics", "Opinions", "World", "Media", "Tech", "Business",
-  "Fashion","Gallery", "Arts & Entertainments", "Arts", "Entertainments", "Food", "Economy", "Finance",
+  "Fashion", "Gallery", "Arts & Entertainments", "Food", "Economy", "Finance",
   "Education", "Health", "National", "Products", "Press", "Podcasts", "Weather",
 ];
 const mergeUnique = (...lists) => {
@@ -381,7 +380,7 @@ const Head = ({ icon, children }) => (
 const blank = () => ({
   title: "", images: [], content: "", category: "", author: "", authorImage: "", authorImageFile: null, authorDesignation: "",
   tags: [], status: "Published",
-  featured: false, publishDate: new Date().toLocaleDateString("en-CA"), publishTime: "12:00",
+  hotNews: false, publishDate: new Date().toLocaleDateString("en-CA"), publishTime: "12:00",
   expiryDate: "", expiryTime: "", metaTitle: "", metaDescription: "", videos: [newVideo()],
 });
 
@@ -405,7 +404,7 @@ const parseTags = (raw) => {
 
 const parseImages = (n) => {
   const gallery = Array.isArray(n.gallery) ? n.gallery : Array.isArray(n.images) ? n.images : [];
-  return mergeUnique([n.image, ...gallery]).map((src) => ({ key: uid(), src, file: null }));
+  return mergeUnique([n.image, ...gallery]).map((src) => ({ key: uid(), src: assetUrl(src), file: null }));
 };
 
 /* Works as a page, or inside a popup: pass onClose (and optionally news to edit) */
@@ -430,22 +429,6 @@ const AddNewNews = ({ onSubmit, onClose, news: popupNews }) => {
   const bind = (key) => ({ value: data[key], onChange: (e) => set(key, e.target.value) });
 
   useEffect(() => {
-    const loadMeta = async () => {
-      try {
-        const catRes = await fetch(CATEGORIES_API);
-        if (catRes.ok) {
-          const catData = await catRes.json();
-          const fromApi = catData.filter((c) => c.status === "Active").map((c) => c.name);
-          setCategories(mergeUnique(SITE_CATEGORIES, fromApi));
-        }
-      } catch {
-        // keep the website categories if the request fails
-      }
-    };
-    loadMeta();
-  }, []);
-
-  useEffect(() => {
     if (!editId) return;
     const applyNews = (n) => {
       if (!n) return;
@@ -460,7 +443,7 @@ const AddNewNews = ({ onSubmit, onClose, news: popupNews }) => {
         authorDesignation: n.authorDesignation || n.designation || "",
         tags: parseTags(n.tags),
         status: n.status || "Published",
-        featured: Boolean(n.featured),
+        hotNews: Boolean(n.hotNews),
         publishDate: n.publishDate || n.date || new Date().toLocaleDateString("en-CA"),
         publishTime: n.publishTime || "12:00",
         expiryDate: n.expiryDate || "",
@@ -600,7 +583,7 @@ const AddNewNews = ({ onSubmit, onClose, news: popupNews }) => {
       else if (isEditing && !data.authorImage) body.append("authorImage", "");
       body.append("tags", JSON.stringify(finalTags));
       body.append("status", data.status);
-      body.append("featured", String(Boolean(data.featured)));
+      body.append("hotNews", String(Boolean(data.hotNews)));
       /* Scheduled keeps the chosen date; Published goes live now; Draft has no dates */
       body.append("publishDate", isScheduled ? data.publishDate : isPublished ? (isEditing ? data.publishDate : today) : "");
       body.append("publishTime", isScheduled ? data.publishTime : isPublished ? (isEditing ? data.publishTime : nowTime) : "");
@@ -750,9 +733,9 @@ const AddNewNews = ({ onSubmit, onClose, news: popupNews }) => {
             </div>
           </div>
           <label className="AddNewNews__toggle">
-            <b>Featured News</b>
-            <input type="checkbox" checked={data.featured} onChange={(e) => set("featured", e.target.checked)} />
-            <small>Show this news in featured section</small>
+            <b>Hot News</b>
+            <input type="checkbox" checked={data.hotNews} onChange={(e) => set("hotNews", e.target.checked)} />
+            <small>Show this news in Hot Now section</small>
           </label>
         </section>
 

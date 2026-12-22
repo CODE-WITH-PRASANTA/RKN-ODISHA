@@ -1,9 +1,14 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { formatTimeAgo } from '../../utils/newsStore';
 import './HomeLive.css';
 
 import poster1 from '../../assets/newsletter.webp';
 import poster2 from '../../assets/post-2.webp';
 import poster3 from '../../assets/post-3.webp';
+
+const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
+const extractYoutubeId = (url = '') =>
+  String(url || '').match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/)?.[1] || '';
 
 /* =========================================================
    Clean Self-Contained SVG Icons
@@ -70,70 +75,46 @@ const VolumeOffIcon = () => (
 );
 
 const HomeLive = () => {
-  const liveStreams = [
-    {
-      id: 1,
-      title: 'Balancing Work and Wellness: Tech Solutions...',
-      author: 'Sarah Eddrissi',
-      avatar: poster1,
-      time: '1h ago',
-      comments: 0,
-      poster: poster1,
-      videoUrl:
-        'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
-    },
-    {
-      id: 2,
-      title: 'Business Agility the Digital Age: Leveraging AI and...',
-      author: 'David Peterson',
-      avatar: poster2,
-      time: '3h ago',
-      comments: 14,
-      poster: poster2,
-      videoUrl:
-        'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
-    },
-    {
-      id: 3,
-      title: 'The Art of Baking: From Classic Bread to Artisan...',
-      author: 'Nisi Nyung',
-      avatar: poster3,
-      time: '9d ago',
-      comments: 112,
-      poster: poster3,
-      videoUrl:
-        'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4',
-    },
-    {
-      id: 4,
-      title: 'AI-Powered Financial Planning: How Algorithms...',
-      author: 'Anna Luis',
-      avatar: poster1,
-      time: '12d ago',
-      comments: 27,
-      poster: poster1,
-      videoUrl:
-        'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoy.mp4',
-    },
-    {
-      id: 5,
-      title: 'Odisha Digital Desk: Smart Urban & Civic Updates',
-      author: 'RKN Bureau',
-      avatar: poster2,
-      time: '15d ago',
-      comments: 42,
-      poster: poster2,
-      videoUrl:
-        'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4',
-    },
-  ];
-
+  const [liveStreams, setLiveStreams] = useState([]);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isMuted, setIsMuted] = useState(true);
   const mainVideoRef = useRef(null);
   const thumbVideoRefs = useRef([]);
 
-  const currentStream = liveStreams[activeIndex];
+  useEffect(() => {
+    let active = true;
+    fetch(`${API_BASE}/youtube-videos?status=Active`)
+      .then((res) => (res.ok ? res.json() : []))
+      .then((rows) => {
+        if (!active || !Array.isArray(rows) || !rows.length) return;
+        const mapped = rows
+          .map((v, idx) => {
+            const ytId = extractYoutubeId(v.url);
+            if (!ytId) return null;
+            return {
+              id: v._id || v.id || idx,
+              title: v.title || 'RKN Odisha Live',
+              author: 'RKN Odisha Desk',
+              avatar: poster1,
+              time: formatTimeAgo({ createdAt: v.createdAt || v.date }),
+              comments: 0,
+              poster: `https://img.youtube.com/vi/${ytId}/hqdefault.jpg`,
+              youtubeId: ytId,
+            };
+          })
+          .filter(Boolean);
+        if (mapped.length) {
+          setLiveStreams(mapped);
+          setActiveIndex(0);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const currentStream = liveStreams[activeIndex] || liveStreams[0];
 
   useEffect(() => {
     if (mainVideoRef.current) {
@@ -168,6 +149,8 @@ const HomeLive = () => {
     setIsMuted((prev) => !prev);
   };
 
+  if (!liveStreams.length || !currentStream) return null;
+
   return (
     <section className="HomeLive" aria-label="Live Now Video Broadcasts">
       <div className="HomeLive-container">
@@ -180,18 +163,30 @@ const HomeLive = () => {
           {/* ================= LEFT: MAIN RUNNING VIDEO STAGE ================= */}
           <div className="HomeLive-stage-wrap">
             <div className="HomeLive-stage">
-              <video
-                ref={mainVideoRef}
-                key={currentStream.id}
-                src={currentStream.videoUrl}
-                poster={currentStream.poster}
-                className="HomeLive-video"
-                autoPlay
-                loop
-                muted={isMuted}
-                playsInline
-                controls
-              />
+              {currentStream?.youtubeId ? (
+                <iframe
+                  key={`${currentStream.id}-${isMuted}`}
+                  src={`https://www.youtube.com/embed/${currentStream.youtubeId}?autoplay=1&mute=${isMuted ? 1 : 0}&rel=0`}
+                  title={currentStream.title}
+                  className="HomeLive-video"
+                  allow="autoplay; encrypted-media; picture-in-picture"
+                  allowFullScreen
+                  style={{ border: 0 }}
+                />
+              ) : (
+                <video
+                  ref={mainVideoRef}
+                  key={currentStream.id}
+                  src={currentStream.videoUrl}
+                  poster={currentStream.poster}
+                  className="HomeLive-video"
+                  autoPlay
+                  loop
+                  muted={isMuted}
+                  playsInline
+                  controls
+                />
+              )}
 
               <div className="HomeLive-scrim" />
 
@@ -261,7 +256,9 @@ const HomeLive = () => {
             <div className="HomeLive-list">
               {liveStreams.map((stream, idx) => {
                 const isSelected = idx === activeIndex;
-                return (
+                if (!liveStreams.length || !currentStream) return null;
+
+  return (
                   <button
                     key={stream.id}
                     type="button"
@@ -269,18 +266,27 @@ const HomeLive = () => {
                     onClick={() => handleSelectStream(idx)}
                   >
                     <div className="HomeLive-thumb-stage">
-                      <video
-                        ref={(el) => {
-                          thumbVideoRefs.current[idx] = el;
-                        }}
-                        src={stream.videoUrl}
-                        poster={stream.poster}
-                        className="HomeLive-thumb-video"
-                        autoPlay
-                        loop
-                        muted
-                        playsInline
-                      />
+                      {stream.youtubeId ? (
+                        <img
+                          src={stream.poster}
+                          alt={stream.title}
+                          className="HomeLive-thumb-video"
+                          style={{ objectFit: 'cover' }}
+                        />
+                      ) : (
+                        <video
+                          ref={(el) => {
+                            thumbVideoRefs.current[idx] = el;
+                          }}
+                          src={stream.videoUrl}
+                          poster={stream.poster}
+                          className="HomeLive-thumb-video"
+                          autoPlay
+                          loop
+                          muted
+                          playsInline
+                        />
+                      )}
                       <span className="HomeLive-play-badge" aria-hidden="true">
                         <PlayMiniIcon />
                       </span>

@@ -126,16 +126,16 @@ const Footer = () => {
             </div>
 
             <div className="Footer-socials">
-              <a href="#facebook" aria-label="Facebook" className="Footer-social-btn">
+              <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" aria-label="Facebook" className="Footer-social-btn">
                 <FacebookIcon />
               </a>
-              <a href="#x" aria-label="X" className="Footer-social-btn">
+              <a href="https://x.com" target="_blank" rel="noopener noreferrer" aria-label="X" className="Footer-social-btn">
                 <XSocialIcon />
               </a>
-              <a href="#instagram" aria-label="Instagram" className="Footer-social-btn">
+              <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="Footer-social-btn">
                 <InstagramIcon />
               </a>
-              <a href="#youtube" aria-label="YouTube" className="Footer-social-btn">
+              <a href="https://youtube.com" target="_blank" rel="noopener noreferrer" aria-label="YouTube" className="Footer-social-btn">
                 <YoutubeIcon />
               </a>
             </div>

@@ -2,78 +2,36 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import "./Gallery.css";
 
+const BASE_API = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
+const GALLERY_API = `${BASE_API}/gallery`;
+const API_ORIGIN = BASE_API.replace(/\/api\/?$/, "");
+
 const PAGE_SIZE = 4;
 const MAX_SIZE = 10 * 1024 * 1024;
 const TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 const STATUSES = ["All", "Active", "Inactive"];
+const GALLERY_CATEGORIES = [
+  "Latest", "Trending", "Politics", "Opinions", "World", "Media", "Tech", "Business",
+  "Fashion", "Gallery", "Arts & Entertainments", "Food", "Economy", "Finance",
+  "Education", "Health", "National", "Products", "Press", "Podcasts", "Weather",
+].map((name) => ({ value: name, label: name }));
 
-// Dummy data
-const SEED = [
-  {
-    id: 1,
-    title: "Jagannath Temple",
-    description: "Holy temple of Lord Jagannath in Puri, famous for the annual Rath Yatra festival.",
-    image: "https://picsum.photos/seed/jagannath-temple/640/400",
-    addedAt: "2025-12-16T10:45:00",
-    status: "Active"
-  },
-  {
-    id: 2,
-    title: "Puri Beach",
-    description: "Beautiful sea beach of Puri, loved by pilgrims and tourists for its golden sand.",
-    image: "https://picsum.photos/seed/puri-beach/640/400",
-    addedAt: "2025-12-15T17:20:00",
-    status: "Active"
-  },
-  {
-    id: 3,
-    title: "Konark Sun Temple",
-    description: "World famous Sun Temple, a UNESCO World Heritage Site shaped like a giant chariot.",
-    image: "https://picsum.photos/seed/konark-sun-temple/640/400",
-    addedAt: "2025-12-14T15:10:00",
-    status: "Active"
-  },
-  {
-    id: 4,
-    title: "Chilika Lake",
-    description: "Asia's largest brackish water lagoon, home to migratory birds and Irrawaddy dolphins.",
-    image: "https://picsum.photos/seed/chilika-lake/640/400",
-    addedAt: "2025-12-13T09:05:00",
-    status: "Active"
-  },
-  {
-    id: 5,
-    title: "Lingaraj Temple",
-    description: "Ancient temple of Bhubaneswar dedicated to Lord Shiva, built in the 11th century.",
-    image: "https://picsum.photos/seed/lingaraj-temple/640/400",
-    addedAt: "2025-12-12T12:30:00",
-    status: "Inactive"
-  },
-  {
-    id: 6,
-    title: "Dhauli Shanti Stupa",
-    description: "A peaceful white stupa on a hill, overlooking the Daya river and the Kalinga battlefield.",
-    image: "https://picsum.photos/seed/dhauli-stupa/640/400",
-    addedAt: "2025-12-11T16:40:00",
-    status: "Active"
-  },
-  {
-    id: 7,
-    title: "Udayagiri Caves",
-    description: "Rock-cut caves with ancient Jain inscriptions near Bhubaneswar.",
-    image: "https://picsum.photos/seed/udayagiri-caves/640/400",
-    addedAt: "2025-12-10T11:15:00",
-    status: "Active"
-  },
-  {
-    id: 8,
-    title: "Simlipal National Park",
-    description: "A lush tiger reserve with waterfalls, dense sal forests and rich wildlife.",
-    image: "https://picsum.photos/seed/simlipal-park/640/400",
-    addedAt: "2025-12-09T08:50:00",
-    status: "Inactive"
-  }
-];
+const assetUrl = (p) =>
+  !p
+    ? ""
+    : /^(https?:|data:|blob:)/i.test(p)
+    ? p
+    : `${API_ORIGIN}/${String(p).replace(/^\/+/, "")}`;
+
+const mapGalleryRow = (item) => ({
+  id: item._id || item.id,
+  title: item.title || "",
+  description: item.description || "",
+  category: item.category || "others",
+  image: assetUrl(item.image),
+  addedAt: item.createdAt || item.addedAt || new Date().toISOString(),
+  status: item.status || "Active",
+});
 
 // Helpers
 const showDate = (value) => {
@@ -301,8 +259,10 @@ const Dialog = ({ title, icon, tone, onClose, children }) => {
 const EditForm = ({ item, onSave, close }) => {
   const [title, setTitle] = useState(item.title);
   const [description, setDescription] = useState(item.description);
+  const [category, setCategory] = useState(item.category || "Gallery");
   const [status, setStatus] = useState(item.status);
   const [image, setImage] = useState(item.image);
+  const [imageFile, setImageFile] = useState(null);
   const [error, setError] = useState("");
 
   const pick = async (file) => {
@@ -315,6 +275,7 @@ const EditForm = ({ item, onSave, close }) => {
 
     try {
       setImage(await readFile(file));
+      setImageFile(file);
       setError("");
     } catch (err) {
       setError(err.message);
@@ -333,8 +294,10 @@ const EditForm = ({ item, onSave, close }) => {
       ...item,
       title: title.trim(),
       description: description.trim(),
+      category,
       status,
-      image
+      image,
+      imageFile,
     });
 
     close();
@@ -377,6 +340,20 @@ const EditForm = ({ item, onSave, close }) => {
         </label>
 
         <label className="Gallery__field">
+          <span>Category</span>
+          <select
+            value={category}
+            onChange={(event) => setCategory(event.target.value)}
+          >
+            {GALLERY_CATEGORIES.map((c) => (
+              <option key={c.value} value={c.value}>
+                {c.label}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="Gallery__field">
           <span>Status</span>
           <select
             value={status}
@@ -415,13 +392,32 @@ const EditForm = ({ item, onSave, close }) => {
 
 // Main component
 const Gallery = () => {
-  const [items, setItems] = useState(SEED);
+  const [items, setItems] = useState([]);
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [category, setCategory] = useState("Gallery");
   const [image, setImage] = useState("");
+  const [imageFile, setImageFile] = useState(null);
   const [fileName, setFileName] = useState("");
+  const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState({});
+
+  const loadGallery = async () => {
+    try {
+      const res = await fetch(GALLERY_API);
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && Array.isArray(json?.data)) {
+        setItems(json.data.map(mapGalleryRow));
+      }
+    } catch {
+      // ignore initial fetch error
+    }
+  };
+
+  useEffect(() => {
+    loadGallery();
+  }, []);
 
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("All");
@@ -482,6 +478,7 @@ const Gallery = () => {
 
     try {
       setImage(await readFile(file));
+      setImageFile(file);
       setFileName(file.name);
       setErrors((prev) => ({ ...prev, image: "" }));
     } catch (err) {
@@ -492,40 +489,58 @@ const Gallery = () => {
   const resetForm = () => {
     setTitle("");
     setDescription("");
+    setCategory("Gallery");
     setImage("");
+    setImageFile(null);
     setFileName("");
     setErrors({});
   };
 
-  const save = (event) => {
+  const save = async (event) => {
     event.preventDefault();
 
     const next = {};
 
     if (!title.trim()) next.title = "Gallery name is required.";
-    if (!image) next.image = "Please choose an image to upload.";
+    if (!imageFile && !image) next.image = "Please choose an image to upload.";
 
     setErrors(next);
 
     if (Object.keys(next).length) return;
 
-    setItems((list) => [
-      {
-        id: Date.now(),
-        title: title.trim(),
-        description: description.trim(),
-        image,
-        addedAt: new Date().toISOString(),
-        status: "Active"
-      },
-      ...list
-    ]);
+    setSaving(true);
+    try {
+      const formData = new FormData();
+      formData.append("title", title.trim());
+      formData.append("description", description.trim());
+      formData.append("category", category);
+      formData.append("status", "Active");
+      if (imageFile) {
+        formData.append("image", imageFile);
+      } else {
+        formData.append("image", image);
+      }
 
-    resetForm();
-    setQuery("");
-    setStatus("All");
-    setPage(1);
-    toast("Gallery image saved successfully.");
+      const res = await fetch(GALLERY_API, {
+        method: "POST",
+        body: formData,
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json?.data) {
+        throw new Error(json?.message || "Failed to save gallery image.");
+      }
+
+      setItems((list) => [mapGalleryRow(json.data), ...list]);
+      resetForm();
+      setQuery("");
+      setStatus("All");
+      setPage(1);
+      toast("Gallery image saved successfully.");
+    } catch (err) {
+      toast(err.message || "Failed to save gallery image.", "err");
+    } finally {
+      setSaving(false);
+    }
   };
 
   // Table data
@@ -550,19 +565,51 @@ const Gallery = () => {
   const shown = filtered.slice(start, start + PAGE_SIZE);
 
   // Actions
-  const updateItem = (updated) => {
-    setItems((list) =>
-      list.map((item) => (item.id === updated.id ? updated : item))
-    );
-    toast("Gallery image updated.");
+  const updateItem = async (updated) => {
+    try {
+      const formData = new FormData();
+      formData.append("title", updated.title);
+      formData.append("description", updated.description || "");
+      formData.append("category", updated.category || "others");
+      formData.append("status", updated.status || "Active");
+      if (updated.imageFile) {
+        formData.append("image", updated.imageFile);
+      }
+
+      const res = await fetch(`${GALLERY_API}/${updated.id}`, {
+        method: "PUT",
+        body: formData,
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json?.data) {
+        throw new Error(json?.message || "Failed to update gallery image.");
+      }
+
+      const saved = mapGalleryRow(json.data);
+      setItems((list) =>
+        list.map((item) => (item.id === saved.id ? saved : item))
+      );
+      toast("Gallery image updated.");
+    } catch (err) {
+      toast(err.message || "Failed to update gallery image.", "err");
+    }
   };
 
-  const removeItem = () => {
+  const removeItem = async () => {
     if (!deleting) return;
 
-    setItems((list) => list.filter((item) => item.id !== deleting.id));
-    toast("Gallery image deleted.");
-    setDeleting(null);
+    try {
+      const res = await fetch(`${GALLERY_API}/${deleting.id}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) throw new Error("Failed to delete gallery image.");
+      setItems((list) => list.filter((item) => item.id !== deleting.id));
+      toast("Gallery image deleted.");
+    } catch (err) {
+      toast(err.message || "Failed to delete gallery image.", "err");
+    } finally {
+      setDeleting(null);
+    }
   };
 
   return (
@@ -624,6 +671,20 @@ const Gallery = () => {
             </label>
 
             <label className="Gallery__field">
+              <span>Category</span>
+              <select
+                value={category}
+                onChange={(event) => setCategory(event.target.value)}
+              >
+                {GALLERY_CATEGORIES.map((c) => (
+                  <option key={c.value} value={c.value}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="Gallery__field">
               <span>Description (Optional)</span>
               <textarea
                 rows={4}
@@ -651,9 +712,9 @@ const Gallery = () => {
           </div>
 
           <div className="Gallery__formActions">
-            <button type="submit" className="Gallery__btn">
+            <button type="submit" className="Gallery__btn" disabled={saving}>
               <Icon name="send" />
-              Save Gallery Image
+              {saving ? "Saving..." : "Save Gallery Image"}
             </button>
 
             <button

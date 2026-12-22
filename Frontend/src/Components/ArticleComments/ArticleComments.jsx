@@ -1,92 +1,83 @@
 
-import React, { useState } from 'react';
-
-import newsImg from '../../assets/newsletter.webp';
-import post1 from '../../assets/post-1.webp';
-import post2 from '../../assets/post-2.webp';
-import post3 from '../../assets/post-3.webp';
+import React, { useEffect, useState } from 'react';
+import {
+  fetchPublishedCommentsByNews,
+  postNewsComment,
+} from '../../utils/newsStore';
 
 import './ArticleComments.css';
 
-const INITIAL_COMMENTS = [
-  {
-    id: 1,
-    author: 'Merrill Rayos',
-    timeAgo: '2 days ago',
-    avatar: post1,
-    body: 'Great breakdown of how neighborhood food culture and local creators shape everyday city life. The balance between regional roots and modern presentation feels spot on.',
-    replies: [],
-  },
-  {
-    id: 2,
-    author: 'Jackqueline Sprang',
-    timeAgo: '2 days ago',
-    avatar: post2,
-    body: 'Consistency on busy evenings really is what turns first-time visitors into regulars. Love seeing local spots get thoughtful editorial coverage.',
-    replies: [
-      {
-        id: 201,
-        author: 'RKN Editorial Desk',
-        timeAgo: '1 day ago',
-        avatar: newsImg,
-        body: 'Thank you for reading! We plan to spotlight even more independent kitchens across the region soon.',
-      },
-    ],
-  },
-  {
-    id: 3,
-    author: 'Sanford Crowley',
-    timeAgo: '2 days ago',
-    avatar: post3,
-    body: 'Walkable lanes and welcoming weekend gathering spaces make such a big difference for families and friends looking to unwind together.',
-    replies: [],
-  },
-  {
-    id: 4,
-    author: 'Lyndon Pocckay',
-    timeAgo: '2 days ago',
-    avatar: newsImg,
-    body: 'Honest flavors and clean presentation always win over loud promotions. Looking forward to the next story in this series.',
-    replies: [],
-  },
-  {
-    id: 5,
-    author: 'Aleen Crigger',
-    timeAgo: '2 days ago',
-    avatar: post1,
-    body: 'Well-paced read with practical takeaways for anyone building a local brand or planning a weekend food walk.',
-    replies: [],
-  },
-];
+const getInitials = (name = '') => {
+  const parts = String(name || 'R').trim().split(/\s+/);
+  return parts.length >= 2
+    ? `${parts[0][0]}${parts[1][0]}`.toUpperCase()
+    : parts[0].slice(0, 2).toUpperCase();
+};
 
-const ArticleComments = () => {
-  const [comments, setComments] = useState(INITIAL_COMMENTS);
+const formatCommentTimeAgo = (createdAt, nowMs = Date.now()) => {
+  if (!createdAt) return 'Just now';
+  const dt = new Date(createdAt);
+  if (Number.isNaN(dt.getTime())) return 'Just now';
+  const diffMin = Math.floor(Math.max(0, nowMs - dt.getTime()) / 60000);
+  if (diffMin < 1) return 'Just now';
+  if (diffMin < 60) return `${diffMin} ${diffMin === 1 ? 'min' : 'mins'} ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr} ${diffHr === 1 ? 'hr' : 'hrs'} ago`;
+  const diffDay = Math.floor(diffHr / 24);
+  if (diffDay < 365) return `${diffDay} ${diffDay === 1 ? 'day' : 'days'} ago`;
+  const diffYr = Math.floor(diffDay / 365);
+  return `${diffYr} ${diffYr === 1 ? 'year' : 'years'} ago`;
+};
 
-  const [firstName, setFirstName] = useState('');
-  const [lastName, setLastName] = useState('');
+const ArticleComments = ({ article = null }) => {
+  const mapDbComments = (list = []) =>
+    (Array.isArray(list) ? list : []).map((c, idx) => ({
+      id: c._id || c.id || idx,
+      author: c.author || 'Reader',
+      createdAt: c.createdAt || null,
+      body: c.body || '',
+    }));
+
+  const [comments, setComments] = useState([]);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [submitting, setSubmitting] = useState(false);
+  const articleId = article?._id || article?.id || '';
+
+  useEffect(() => {
+    const timer = setInterval(() => setNowMs(Date.now()), 30000);
+    return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    if (!articleId) {
+      setComments([]);
+      return undefined;
+    }
+    fetchPublishedCommentsByNews(articleId).then((list) => {
+      if (active) setComments(mapDbComments(list));
+    });
+    return () => {
+      active = false;
+    };
+  }, [articleId]);
+
+  const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [commentBody, setCommentBody] = useState('');
   const [formNotice, setFormNotice] = useState('');
 
-  const [replyingToId, setReplyingToId] = useState(null);
-  const [replyAuthor, setReplyAuthor] = useState('');
-  const [replyText, setReplyText] = useState('');
-
-  const totalCount = comments.reduce(
-    (sum, item) => sum + 1 + (item.replies?.length || 0),
-    0
-  );
+  const totalCount = comments.length;
 
   // ADD NEW COMMENT
-  const handleCommentSubmit = (e) => {
+  const handleCommentSubmit = async (e) => {
     e.preventDefault();
 
-    const cleanFirst = firstName.trim();
-    const cleanLast = lastName.trim();
+    const cleanName = fullName.trim();
     const cleanEmail = email.trim();
     const cleanBody = commentBody.trim();
 
-    if (!cleanFirst || !cleanLast || !cleanEmail || !cleanBody) {
+    if (!cleanName || !cleanEmail || !cleanBody) {
       setFormNotice('Please complete all fields before sending your comment.');
       return;
     }
@@ -98,69 +89,28 @@ const ArticleComments = () => {
       return;
     }
 
-    const newEntry = {
-      id: Date.now(),
-      author: `${cleanFirst} ${cleanLast}`,
-      timeAgo: 'Just now',
-      avatar: newsImg,
-      body: cleanBody,
-      replies: [],
-    };
+    if (!articleId) {
+      setFormNotice('Unable to identify this article.');
+      return;
+    }
 
-    setComments((prev) => [newEntry, ...prev]);
-
-    setFirstName('');
-    setLastName('');
-    setEmail('');
-    setCommentBody('');
-
-    setFormNotice('Your comment has been published.');
-
-    setTimeout(() => setFormNotice(''), 3500);
-  };
-
-  // OPEN / CLOSE REPLY
-  const handleToggleReply = (commentId) => {
-    setReplyingToId((prev) =>
-      prev === commentId ? null : commentId
-    );
-
-    setReplyAuthor('');
-    setReplyText('');
-  };
-
-  // ADD REPLY
-  const handleReplySubmit = (e, commentId) => {
-    e.preventDefault();
-
-    const cleanName = replyAuthor.trim() || 'Guest Reader';
-    const cleanReply = replyText.trim();
-
-    if (!cleanReply) return;
-
-    setComments((prev) =>
-      prev.map((item) => {
-        if (item.id !== commentId) return item;
-
-        return {
-          ...item,
-          replies: [
-            ...item.replies,
-            {
-              id: Date.now(),
-              author: cleanName,
-              timeAgo: 'Just now',
-              avatar: newsImg,
-              body: cleanReply,
-            },
-          ],
-        };
-      })
-    );
-
-    setReplyingToId(null);
-    setReplyAuthor('');
-    setReplyText('');
+    setSubmitting(true);
+    try {
+      const result = await postNewsComment(articleId, {
+        author: cleanName,
+        email: cleanEmail,
+        body: cleanBody,
+      });
+      setFullName('');
+      setEmail('');
+      setCommentBody('');
+      setFormNotice(result?.message || 'Thank you for your comment!');
+      setTimeout(() => setFormNotice(''), 4000);
+    } catch (err) {
+      setFormNotice(err?.message || 'Could not post comment.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -199,22 +149,27 @@ const ArticleComments = () => {
             </div>
 
             <div className="ArticleComments-thread">
+              {comments.length === 0 ? (
+                <div className="ArticleComments-empty">
+                  <p className="ArticleComments-empty-title">No published comments yet</p>
+                  <p className="ArticleComments-empty-sub">
+                    Be the first reader to share your perspective on this story.
+                  </p>
+                </div>
+              ) : (
+                comments.map((item) => (
+                  <article
+                    key={item.id}
+                    className="ArticleComments-item"
+                  >
 
-              {comments.map((item) => (
-                <article
-                  key={item.id}
-                  className="ArticleComments-item"
-                >
+                    <div className="ArticleComments-item-inner">
 
-                  <div className="ArticleComments-item-inner">
+                      <div className="ArticleComments-avatarBadge" aria-hidden="true">
+                        {getInitials(item.author)}
+                      </div>
 
-                    <img
-                      src={item.avatar}
-                      alt={item.author}
-                      className="ArticleComments-avatar"
-                    />
-
-                    <div className="ArticleComments-content">
+                      <div className="ArticleComments-content">
 
                       <div className="ArticleComments-meta">
 
@@ -225,23 +180,8 @@ const ArticleComments = () => {
                         <div className="ArticleComments-submeta">
 
                           <time className="ArticleComments-time">
-                            {item.timeAgo}
+                            {formatCommentTimeAgo(item.createdAt, nowMs)}
                           </time>
-
-                          <span
-                            className="ArticleComments-dot"
-                            aria-hidden="true"
-                          >
-                            |
-                          </span>
-
-                          <button
-                            type="button"
-                            onClick={() => handleToggleReply(item.id)}
-                            className="ArticleComments-reply-btn"
-                          >
-                            {replyingToId === item.id ? 'Close' : 'Reply'}
-                          </button>
 
                         </div>
 
@@ -251,109 +191,13 @@ const ArticleComments = () => {
                         {item.body}
                       </p>
 
-                      {/* INLINE REPLY FORM */}
-
-                      {replyingToId === item.id && (
-                        <form
-                          onSubmit={(e) =>
-                            handleReplySubmit(e, item.id)
-                          }
-                          className="ArticleComments-reply-form"
-                        >
-
-                          <input
-                            type="text"
-                            placeholder="Your name"
-                            value={replyAuthor}
-                            onChange={(e) =>
-                              setReplyAuthor(e.target.value)
-                            }
-                            className="ArticleComments-input"
-                            required
-                          />
-
-                          <textarea
-                            rows="3"
-                            placeholder={`Write a reply to ${item.author}...`}
-                            value={replyText}
-                            onChange={(e) =>
-                              setReplyText(e.target.value)
-                            }
-                            className="ArticleComments-textarea"
-                            required
-                          />
-
-                          <div className="ArticleComments-reply-actions">
-
-                            <button
-                              type="submit"
-                              className="ArticleComments-reply-submit"
-                            >
-                              Post Reply
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() => setReplyingToId(null)}
-                              className="ArticleComments-reply-cancel"
-                            >
-                              Cancel
-                            </button>
-
-                          </div>
-
-                        </form>
-                      )}
-
-                      {/* EXISTING REPLIES */}
-
-                      {item.replies?.length > 0 && (
-                        <div className="ArticleComments-replies">
-
-                          {item.replies.map((reply) => (
-                            <div
-                              key={reply.id}
-                              className="ArticleComments-reply-item"
-                            >
-
-                              <img
-                                src={reply.avatar}
-                                alt={reply.author}
-                                className="ArticleComments-reply-avatar"
-                              />
-
-                              <div className="ArticleComments-reply-body-wrap">
-
-                                <div className="ArticleComments-meta">
-
-                                  <h4 className="ArticleComments-author ArticleComments-reply-author">
-                                    {reply.author}
-                                  </h4>
-
-                                  <time className="ArticleComments-time">
-                                    {reply.timeAgo}
-                                  </time>
-
-                                </div>
-
-                                <p className="ArticleComments-text">
-                                  {reply.body}
-                                </p>
-
-                              </div>
-
-                            </div>
-                          ))}
-
-                        </div>
-                      )}
-
                     </div>
 
                   </div>
 
                 </article>
-              ))}
+                ))
+              )}
 
             </div>
 
@@ -396,39 +240,18 @@ const ArticleComments = () => {
                 <div className="ArticleComments-field-group">
 
                   <label
-                    htmlFor="ArticleComments-first-name"
+                    htmlFor="ArticleComments-full-name"
                     className="ArticleComments-label"
                   >
-                    First Name
+                    Name
                   </label>
 
                   <input
-                    id="ArticleComments-first-name"
+                    id="ArticleComments-full-name"
                     type="text"
-                    placeholder="Enter your first name"
-                    value={firstName}
-                    onChange={(e) => setFirstName(e.target.value)}
-                    className="ArticleComments-input"
-                    required
-                  />
-
-                </div>
-
-                <div className="ArticleComments-field-group">
-
-                  <label
-                    htmlFor="ArticleComments-last-name"
-                    className="ArticleComments-label"
-                  >
-                    Last Name
-                  </label>
-
-                  <input
-                    id="ArticleComments-last-name"
-                    type="text"
-                    placeholder="Enter your last name"
-                    value={lastName}
-                    onChange={(e) => setLastName(e.target.value)}
+                    placeholder="Enter your name"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
                     className="ArticleComments-input"
                     required
                   />

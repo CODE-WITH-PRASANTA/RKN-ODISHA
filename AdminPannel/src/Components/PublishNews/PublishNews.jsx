@@ -5,8 +5,8 @@ import React, {
   useRef,
   useState
 } from "react";
+import { useNavigate } from "react-router-dom";
 
-import AddNewNews from "../AddNewNews/AddNewNews";
 import "./PublishNews.css";
 
 const BASE_API =
@@ -549,6 +549,7 @@ const PublishNews = () => {
     }
   });
 
+  const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("All");
   const [category, setCategory] = useState("All");
@@ -557,7 +558,6 @@ const PublishNews = () => {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(null);
-  const [sheet, setSheet] = useState(null);
 
   // Change grid/list view
   const changeView = (next) => {
@@ -570,25 +570,11 @@ const PublishNews = () => {
     }
   };
 
-  // Fetch news (falls back to dummy data)
+  // Fetch published news from database
   const load = useCallback(async (silent = false) => {
     if (!silent) {
       setLoading(true);
       setLoadError("");
-    }
-
-    const useDummy = () => {
-      setItems((current) =>
-        silent && current.length ? current : sortNews(DUMMY_NEWS)
-      );
-      setDemo(true);
-    };
-
-    // Skip the server entirely when forcing dummy data
-    if (FORCE_DUMMY) {
-      if (!silent) useDummy();
-      if (!silent) setLoading(false);
-      return;
     }
 
     try {
@@ -600,16 +586,14 @@ const PublishNews = () => {
 
       const json = await res.json();
       const list = Array.isArray(json) ? json : json.news || [];
-
-      if (list.length === 0) {
-        useDummy();
-      } else {
-        setItems(sortNews(list));
-        setDemo(false);
-      }
+      setItems(sortNews(list));
+      setDemo(false);
     } catch {
-      // Server unavailable: show dummy data instead of an error
-      useDummy();
+      if (!silent) {
+        setItems([]);
+        setLoadError("Failed to load published news.");
+      }
+      setDemo(false);
     } finally {
       if (!silent) {
         setLoading(false);
@@ -630,42 +614,11 @@ const PublishNews = () => {
     return () => clearTimeout(timer);
   }, [notice]);
 
-  // Open Add/Edit popup
-  const goAdd = () => setSheet({ news: null });
+  // Navigate to Add / Edit News page
+  const goAdd = () => navigate("/news/add");
 
-  const goEdit = (news) => setSheet({ news });
-
-  // Handle saved news
-  const handleSaved = (saved) => {
-    const record = saved?.news || saved?.data || saved;
-    const id = record && idOf(record);
-    const wasEditing = Boolean(sheet?.news);
-
-    if (id !== undefined && id !== null) {
-      setItems((list) =>
-        list.some((news) => idOf(news) === id)
-          ? list.map((news) =>
-              idOf(news) === id ? record : news
-            )
-          : [record, ...list]
-      );
-    }
-
-    setQuery("");
-    setStatus("All");
-    setCategory("All");
-    setPage(1);
-
-    setNotice({
-      type: "ok",
-      text: wasEditing
-        ? "Article updated."
-        : "Article added to the list."
-    });
-
-    // In demo mode there is no server to reload from
-    if (!demo) load(true);
-  };
+  const goEdit = (news) =>
+    navigate(`/news/add?edit=${idOf(news)}`, { state: { news } });
 
   // Filtering counts
   const counts = useMemo(
@@ -1415,22 +1368,6 @@ const PublishNews = () => {
           </div>
 
         </footer>
-      )}
-
-      {/* Add / Edit News Sheet */}
-      {sheet && (
-        <Sheet
-          title={sheet.news ? "Edit News" : "Add News"}
-          onClose={() => setSheet(null)}
-        >
-          {(close) => (
-            <AddNewNews
-              news={sheet.news}
-              onSubmit={handleSaved}
-              onClose={close}
-            />
-          )}
-        </Sheet>
       )}
 
       {/* Delete confirmation */}

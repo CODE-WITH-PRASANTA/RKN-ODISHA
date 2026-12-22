@@ -1,4 +1,13 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  fetchPublishedNews,
+  filterNewsByCategory,
+  formatTimeAgo,
+  getArticleLink,
+  getCategoryLink,
+  resolveNewsImage,
+} from '../../utils/newsStore';
 import './HomeFour.css';
 
 import home1 from '../../assets/post-1.webp';
@@ -40,78 +49,39 @@ const CommentIcon = () => (
 );
 
 const HomeFour = () => {
-  const worldArticles = [
-    {
-      id: 401,
-      title: 'Tech Innovations Reshaping the Retail Landscape: AI Payments',
-      time: '55min',
-      image: home2,
-      link: '#world-401',
-    },
-    {
-      id: 402,
-      title: 'The Art of Baking: From Classic Bread to Artisan Pastries',
-      time: '9d',
-      image: home3,
-      link: '#world-402',
-    },
-    {
-      id: 403,
-      title: 'Hidden Gems: Underrated Travel Destinations Around the World',
-      time: '23d',
-      image: home1,
-      link: '#world-403',
-    },
-    {
-      id: 404,
-      title: 'AI-Powered Financial Planning: How Algorithms Revolutionizing',
-      time: '2mo',
-      image: home2,
-      link: '#world-404',
-    },
-  ];
+  const [liveNews, setLiveNews] = useState([]);
 
-  const opinionsArticles = [
-    {
-      id: 411,
-      title: 'Business Agility the Digital Age: Leveraging AI and Automation',
-      time: '7d',
-      image: home3,
-      link: '#opinions-411',
-    },
-    {
-      id: 412,
-      title: 'A Guide to The Rise of Gourmet Street Food: Trends and Top Picks',
-      time: '6mo',
-      image: home1,
-      link: '#opinions-412',
-    },
-    {
-      id: 413,
-      title: 'Top Independent Contractors to Invest in Best of Startups',
-      time: '1yr',
-      image: home2,
-      link: '#opinions-413',
-    },
-    {
-      id: 414,
-      title: 'The Future of Sustainable Living: Driving Eco-Friendly Lifestyles',
-      time: '2mo',
-      image: home3,
-      link: '#opinions-414',
-    },
-  ];
+  useEffect(() => {
+    fetchPublishedNews().then(setLiveNews);
+  }, []);
 
-  const featuredRightStory = {
-    id: 420,
-    image: home1,
-    time: '1min',
-    title: 'The Rise of AI-Powered Personal Assistants: How Th...',
-    author: 'David Peterson',
-    avatar: home2,
-    comments: 2,
-    link: '#featured-420',
-  };
+  const toListItems = (cat) =>
+    filterNewsByCategory(liveNews, cat)
+      .slice(0, 4)
+      .map((item) => ({
+        id: item._id || item.id,
+        title: item.title,
+        time: formatTimeAgo(item),
+        image: resolveNewsImage(item.image, home1),
+        link: getArticleLink(item),
+      }));
+
+  const worldArticles = toListItems('World');
+  const opinionsArticles = toListItems('Opinions');
+  const featuredCandidates = liveNews.filter((n) => n.hotNews || n.featured);
+  const featuredSource = featuredCandidates[1] || featuredCandidates[0] || liveNews[1] || liveNews[0] || null;
+  const featuredRightStory = featuredSource
+    ? {
+        id: featuredSource._id || featuredSource.id,
+        image: resolveNewsImage(featuredSource.image, home1),
+        time: formatTimeAgo(featuredSource),
+        title: featuredSource.title,
+        author: featuredSource.author || 'RKN Odisha',
+        avatar: resolveNewsImage(featuredSource.authorImage, home2),
+        comments: Number(featuredSource.views) || 0,
+        link: getArticleLink(featuredSource),
+      }
+    : null;
 
   return (
     <section className="HomeFour" aria-label="World and Opinions">
@@ -120,15 +90,15 @@ const HomeFour = () => {
           {/* ================= LEFT COLUMN: WORLD ================= */}
           <div className="HomeFour-column">
             <div className="HomeFour-header">
-              <a href="#world" className="HomeFour-heading-link">
+              <Link to={getCategoryLink('World')} className="HomeFour-heading-link">
                 <h2 className="HomeFour-heading">WORLD</h2>
                 <ChevronRightIcon />
-              </a>
+              </Link>
             </div>
 
             <div className="HomeFour-list">
               {worldArticles.map((item) => (
-                <a key={item.id} href={item.link} className="HomeFour-item">
+                <Link key={item.id} to={item.link} className="HomeFour-item">
                   <div className="HomeFour-item-content">
                     <h3 className="HomeFour-item-title">{item.title}</h3>
                     <span className="HomeFour-item-time">{item.time}</span>
@@ -136,7 +106,7 @@ const HomeFour = () => {
                   <div className="HomeFour-item-thumb">
                     <img src={item.image} alt={item.title} />
                   </div>
-                </a>
+                </Link>
               ))}
             </div>
           </div>
@@ -144,15 +114,15 @@ const HomeFour = () => {
           {/* ================= MIDDLE COLUMN: OPINIONS ================= */}
           <div className="HomeFour-column">
             <div className="HomeFour-header">
-              <a href="#opinions" className="HomeFour-heading-link">
+              <Link to={getCategoryLink('Opinions')} className="HomeFour-heading-link">
                 <h2 className="HomeFour-heading">OPINIONS</h2>
                 <ChevronRightIcon />
-              </a>
+              </Link>
             </div>
 
             <div className="HomeFour-list">
               {opinionsArticles.map((item) => (
-                <a key={item.id} href={item.link} className="HomeFour-item">
+                <Link key={item.id} to={item.link} className="HomeFour-item">
                   <div className="HomeFour-item-content">
                     <h3 className="HomeFour-item-title">{item.title}</h3>
                     <span className="HomeFour-item-time">{item.time}</span>
@@ -160,14 +130,15 @@ const HomeFour = () => {
                   <div className="HomeFour-item-thumb">
                     <img src={item.image} alt={item.title} />
                   </div>
-                </a>
+                </Link>
               ))}
             </div>
           </div>
 
           {/* ================= RIGHT COLUMN: NORMAL FEATURED IMAGE CARD ================= */}
           <div className="HomeFour-right">
-            <a href={featuredRightStory.link} className="HomeFour-feature-card">
+            {featuredRightStory && (
+            <Link to={featuredRightStory.link} className="HomeFour-feature-card">
               <div className="HomeFour-feature-stage">
                 <img
                   src={featuredRightStory.image}
@@ -202,7 +173,8 @@ const HomeFour = () => {
                   </div>
                 </div>
               </div>
-            </a>
+            </Link>
+            )}
           </div>
         </div>
       </div>

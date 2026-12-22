@@ -21,6 +21,10 @@ const advertisementSchema = new mongoose.Schema(
       type: String,
       default: "",
     },
+    images: {
+      type: [String],
+      default: [],
+    },
     startDate: {
       type: String,
       required: [true, "Start date is required"],
@@ -28,6 +32,10 @@ const advertisementSchema = new mongoose.Schema(
     endDate: {
       type: String,
       required: [true, "End date is required"],
+    },
+    isLive: {
+      type: Boolean,
+      default: true,
     },
     status: {
       type: String,

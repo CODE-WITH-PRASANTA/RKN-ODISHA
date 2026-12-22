@@ -1,4 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  fetchActiveAdvertisements,
+  fetchPublishedNews,
+  formatTimeAgo,
+  getArticleLink,
+  resolveNewsImage,
+  stripHtml,
+} from '../../utils/newsStore';
 import './HomeLatest.css';
 
 import latest1 from '../../assets/post-1.webp';
@@ -89,144 +98,80 @@ const HomeLatest = () => {
   const [followEmail, setFollowEmail] = useState('');
   const [followStatus, setFollowStatus] = useState('');
   const [railOffset, setRailOffset] = useState(0);
+  const [liveNews, setLiveNews] = useState([]);
+  const [liveAds, setLiveAds] = useState([]);
+  const [adsLoaded, setAdsLoaded] = useState(false);
+  const [adIdx, setAdIdx] = useState(0);
+  const [adAnimate, setAdAnimate] = useState(true);
+  const [adPaused, setAdPaused] = useState(false);
+
+  useEffect(() => {
+    fetchPublishedNews().then(setLiveNews);
+    fetchActiveAdvertisements()
+      .then(setLiveAds)
+      .finally(() => setAdsLoaded(true));
+  }, []);
+
+  const mappedAds = liveAds.map((ad) => ({
+    id: ad._id || ad.id,
+    image: resolveNewsImage(
+      ad.image || (Array.isArray(ad.images) ? ad.images[0] : ''),
+      ''
+    ),
+    title: ad.title,
+    link: ad.link || '#',
+  }));
+
+  useEffect(() => {
+    if (adPaused || mappedAds.length <= 1) return undefined;
+    const timer = setInterval(() => {
+      setAdAnimate(true);
+      setAdIdx((prev) => prev + 1);
+    }, 3800);
+    return () => clearInterval(timer);
+  }, [adPaused, mappedAds.length]);
+
+  useEffect(() => {
+    if (mappedAds.length <= 1 || adIdx < mappedAds.length) return undefined;
+    const resetTimer = setTimeout(() => {
+      setAdAnimate(false);
+      setAdIdx(0);
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => setAdAnimate(true));
+      });
+    }, 620);
+    return () => clearTimeout(resetTimer);
+  }, [adIdx, mappedAds.length]);
+
+  const adTrack = mappedAds.length > 1 ? [...mappedAds, mappedAds[0]] : mappedAds;
 
   const gridRef = useRef(null);
   const feedColRef = useRef(null);
   const stickyInnerRef = useRef(null);
 
-  const latestNews = [
-    {
-      id: 1,
-      image: latest1,
-      title: 'The Rise of AI-Powered Personal Assistants: How They Manage',
-      excerpt:
-        'Digital newsrooms and modern teams are adopting intelligent assistants to streamline daily research, scheduling, and editorial workflows across fast-moving desks.',
-      link: '#latest-article-1',
-    },
-    {
-      id: 2,
-      image: latest2,
-      title: 'Tech Innovations Reshaping the Retail Landscape: AI Payments',
-      excerpt:
-        'Instant checkout systems, smart inventory tracking, and seamless digital payments are transforming how local shops and commercial stores serve customers.',
-      link: '#latest-article-2',
-    },
-    {
-      id: 3,
-      image: latest3,
-      title: 'Balancing Work and Wellness: Tech Solutions for Healthy',
-      excerpt:
-        'Practical digital tools, structured routines, and ergonomic workspaces are helping professionals stay productive while protecting long-term physical and mental wellbeing.',
-      link: '#latest-article-3',
-    },
-    {
-      id: 4,
-      image: latest4,
-      title: 'The Importance of Sleep: Tips for Better Rest and Recovery',
-      excerpt:
-        'Consistent sleep cycles, lower evening screen exposure, and calm wind-down habits play a vital role in sharper focus, memory, and daily energy.',
-      link: '#latest-article-4',
-    },
-    {
-      id: 5,
-      image: latest5,
-      title: 'The Future of Sustainable Living: Driving Eco-Friendly Lifestyles',
-      excerpt:
-        'From solar micro-grids to low-waste habits and greener urban planning, communities across Odisha and beyond are embracing practical sustainability.',
-      link: '#latest-article-5',
-    },
-    {
-      id: 6,
-      image: latest6,
-      title: 'Solo Travel: Some Tips and Destinations for the Adventurous Explorer',
-      excerpt:
-        'Thoughtful itinerary planning, local cultural etiquette, and safe travel habits make independent journeys across coastal and heritage routes deeply rewarding.',
-      link: '#latest-article-6',
-    },
-    {
-      id: 7,
-      image: latest7,
-      title: 'AI-Powered Financial Planning: How Algorithms Revolutionizing',
-      excerpt:
-        'Automated budgeting insights, goal tracking, and risk analytics are making personal and small-business financial decisions clearer and more disciplined.',
-      link: '#latest-article-7',
-    },
-    {
-      id: 8,
-      image: latest8,
-      title: 'Smart Homes, Smarter Living: Exploring IoT and AI',
-      excerpt:
-        'Connected sensors, automated lighting, and energy-aware climate controls are bringing everyday convenience and efficiency into modern households.',
-      link: '#latest-article-8',
-    },
-    {
-      id: 9,
-      image: latest9,
-      title: 'How Businesses Are Adapting to E-Commerce and AI Integration',
-      excerpt:
-        'Regional brands are combining fast digital storefronts, customer support automation, and targeted storytelling to reach wider audiences.',
-      link: '#latest-article-9',
-    },
-    {
-      id: 10,
-      image: latest10,
-      title: 'Eco-Tourism: Traveling Responsibly and Sustainably',
-      excerpt:
-        'Supporting local guides, wildlife conservation, and clean heritage practices ensures scenic destinations stay vibrant for future generations.',
-      link: '#latest-article-10',
-    },
-    {
-      id: 11,
-      image: latest11,
-      title: 'The Art of Baking: From Classic Bread to Artisan Pastries',
-      excerpt:
-        'Small-batch fermentation, quality ingredients, and time-honored techniques continue to inspire independent bakers and food entrepreneurs.',
-      link: '#latest-article-11',
-    },
-    {
-      id: 12,
-      image: latest12,
-      title: 'Business Agility the Digital Age: Leveraging AI and Automation',
-      excerpt:
-        'Organizations that pair clear human leadership with fast automated operations can respond quickly to shifting markets and reader expectations.',
-      link: '#latest-article-12',
-    },
-  ];
+  const latestNews = liveNews.map((item) => {
+    const plain = stripHtml(item.content);
+    const excerpt = plain.length > 155 ? `${plain.slice(0, 155).trim()}...` : plain || item.metaDescription || '';
+    return {
+      id: item._id || item.id,
+      image: resolveNewsImage(item.image, latest1),
+      title: item.title,
+      excerpt,
+      link: getArticleLink(item),
+    };
+  });
 
-  const popularNowList = [
-    {
-      id: 'pop-1',
-      rank: 1,
-      title: 'Virtual Reality and Mental Health: Exploring the Therapeutic',
-      time: '2mo ago',
-      comments: 290,
-      link: '#popular-1',
-    },
-    {
-      id: 'pop-2',
-      rank: 2,
-      title: 'The Future of Sustainable Living: Driving Eco-Friendly Lifestyles',
-      time: '2mo ago',
-      comments: 1,
-      link: '#popular-2',
-    },
-    {
-      id: 'pop-3',
-      rank: 3,
-      title: 'Smart Homes, Smarter Living: Exploring IoT and AI',
-      time: '23d ago',
-      comments: 15,
-      link: '#popular-3',
-    },
-    {
-      id: 'pop-4',
-      rank: 4,
-      title: 'How Businesses Are Adapting to E-Commerce and AI Integration',
-      time: '29d ago',
-      comments: 20,
-      link: '#popular-4',
-    },
-  ];
+  const popularNowList = [...liveNews]
+    .sort((a, b) => (Number(b.views) || 0) - (Number(a.views) || 0))
+    .slice(0, 4)
+    .map((item, i) => ({
+      id: item._id || item.id,
+      rank: i + 1,
+      title: item.title,
+      time: formatTimeAgo(item),
+      comments: Number(item.views) || 0,
+      link: getArticleLink(item),
+    }));
 
   useEffect(() => {
     let rafId = null;
@@ -319,7 +264,7 @@ const HomeLatest = () => {
             <div className="HomeLatest-list">
               {displayedArticles.map((article) => (
                 <article key={article.id} className="HomeLatest-article">
-                  <a href={article.link} className="HomeLatest-thumb-link">
+                  <Link to={article.link} className="HomeLatest-thumb-link">
                     <div className="HomeLatest-thumb">
                       <img
                         src={article.image}
@@ -327,16 +272,16 @@ const HomeLatest = () => {
                         className="HomeLatest-img"
                       />
                     </div>
-                  </a>
+                  </Link>
 
                   <div className="HomeLatest-body">
-                    <a href={article.link} className="HomeLatest-title-link">
+                    <Link to={article.link} className="HomeLatest-title-link">
                       <h3 className="HomeLatest-title">{article.title}</h3>
-                    </a>
+                    </Link>
                     <p className="HomeLatest-excerpt">{article.excerpt}</p>
-                    <a href={article.link} className="HomeLatest-readmore">
+                    <Link to={article.link} className="HomeLatest-readmore">
                       READ MORE
-                    </a>
+                    </Link>
                   </div>
                 </article>
               ))}
@@ -364,30 +309,61 @@ const HomeLatest = () => {
               }}
             >
               {/* 1. Sponsored Promo Box */}
-              <div className="HomeLatest-sponsor-box">
+              <div
+                className="HomeLatest-sponsor-box"
+                onMouseEnter={() => setAdPaused(true)}
+                onMouseLeave={() => setAdPaused(false)}
+              >
                 <span className="HomeLatest-sponsor-label">SPONSORED</span>
 
-                <div className="HomeLatest-promo-card">
-                  <span className="HomeLatest-promo-kicker">RKN ODISHA</span>
-                  <h3 className="HomeLatest-promo-title">RKN NEWS</h3>
-                  <p className="HomeLatest-promo-desc">
-                    Multi-Layout News &amp; Editorial Blogging Portal
-                  </p>
-                  <a href="#subscribe" className="HomeLatest-promo-btn">
-                    READ EDITION
-                  </a>
-                  <span className="HomeLatest-promo-sub">
-                    DAILY STATE &amp; DIGITAL COVERAGE
-                  </span>
-
-                  <div className="HomeLatest-promo-visual">
-                    <img
-                      src={latest12}
-                      alt="RKN Odisha Digital News Showcase"
-                      className="HomeLatest-promo-img"
-                    />
+                {mappedAds.length > 0 ? (
+                  <div className="HomeLatest-promo-card HomeLatest-promo-card--fresh">
+                    <div className="HomeLatest-promo-viewport">
+                      <div
+                        className="HomeLatest-promo-track"
+                        style={{
+                          transform: `translate3d(-${adIdx * 100}%, 0, 0)`,
+                          transition: adAnimate
+                            ? 'transform 0.6s cubic-bezier(0.22, 1, 0.36, 1)'
+                            : 'none',
+                        }}
+                      >
+                        {adTrack.map((ad, idx) => (
+                          <div key={`${ad.id}-${idx}`} className="HomeLatest-promo-slide">
+                            <div className="HomeLatest-promo-media">
+                              {ad.image && (
+                                <img
+                                  src={ad.image}
+                                  alt={ad.title}
+                                  className="HomeLatest-promo-img"
+                                />
+                              )}
+                            </div>
+                            <div className="HomeLatest-promo-body">
+                              <h3 className="HomeLatest-promo-adTitle">{ad.title}</h3>
+                              <a
+                                href={ad.link}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="HomeLatest-promo-btn"
+                              >
+                                <span>VISIT SPONSOR</span>
+                                <ChevronRightIcon />
+                              </a>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
                   </div>
-                </div>
+                ) : (
+                  <div
+                    className="HomeLatest-promo-card HomeLatest-promo-card--fresh"
+                    style={{ padding: '24px 16px', color: '#64748b', fontSize: '13px', textAlign: 'center' }}
+                  >
+                    {adsLoaded ? 'No active advertisements.' : 'Loading advertisements...'}
+                  </div>
+                )}
               </div>
 
               {/* 2. Popular Now Ranked List */}
@@ -396,9 +372,9 @@ const HomeLatest = () => {
 
                 <div className="HomeLatest-popular-list">
                   {popularNowList.map((pop) => (
-                    <a
+                    <Link
                       key={pop.id}
-                      href={pop.link}
+                      to={pop.link}
                       className="HomeLatest-popular-item"
                     >
                       <span className="HomeLatest-popular-rank">{pop.rank}</span>
@@ -413,7 +389,7 @@ const HomeLatest = () => {
                           </span>
                         </div>
                       </div>
-                    </a>
+                    </Link>
                   ))}
                 </div>
               </div>
