@@ -26,7 +26,7 @@ import {
 import "./ProductDetail.css";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
-const API_ORIGIN = API_BASE.replace(/\/api\/?$/, "");
+const R2_PUBLIC_URL = (import.meta.env.VITE_R2_PUBLIC_URL || "https://pub-ca88a684069d4094b5da71b608770188.r2.dev").replace(/\/+$/, "");
 
 const toProductSlug = (text = "") =>
   String(text)
@@ -38,10 +38,13 @@ const toProductSlug = (text = "") =>
 const resolveUrl = (url = "") => {
   const clean = String(url || "").trim();
   if (!clean) return "";
+  if (/^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?\/uploads\//i.test(clean)) {
+    return clean.replace(/^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?\/uploads\//i, `${R2_PUBLIC_URL}/uploads/`);
+  }
   if (clean.startsWith("http") || clean.startsWith("data:") || clean.startsWith("blob:")) {
     return clean;
   }
-  return `${API_ORIGIN}${clean.startsWith("/") ? "" : "/"}${clean}`;
+  return `${R2_PUBLIC_URL}${clean.startsWith("/") ? "" : "/"}${clean}`;
 };
 
 const formatPrice = (value) => `₹${(Number(value) || 0).toLocaleString("en-IN")}`;

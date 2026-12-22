@@ -4,7 +4,7 @@ import "./AddNewNews.css";
 
 const BASE_API = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
 const NEWS_API = `${BASE_API}/news`;
-const API_ORIGIN = BASE_API.replace(/\/api\/?$/, "");
+const R2_PUBLIC_URL = (import.meta.env.VITE_R2_PUBLIC_URL || "https://pub-ca88a684069d4094b5da71b608770188.r2.dev").replace(/\/+$/, "");
 
 const MAX_IMAGES = 10;
 const MAX_TAGS = 15;
@@ -27,7 +27,14 @@ const mergeUnique = (...lists) => {
 };
 
 const uid = () => `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-const assetUrl = (p) => (!p ? "" : /^(https?:|data:|blob:)/i.test(p) ? p : `${API_ORIGIN}/${String(p).replace(/^\/+/, "")}`);
+const assetUrl = (p) => {
+  if (!p) return "";
+  const s = String(p).trim();
+  if (/^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?\/uploads\//i.test(s)) {
+    return s.replace(/^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?\/uploads\//i, `${R2_PUBLIC_URL}/uploads/`);
+  }
+  return /^(https?:|data:|blob:)/i.test(s) ? s : `${R2_PUBLIC_URL}/${s.replace(/^\/+/, "")}`;
+};
 const youtubeId = (url = "") => url.match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/)?.[1] || "";
 const newVideo = () => ({ key: uid(), url: "", title: "", description: "" });
 const readFile = (file) => new Promise((resolve) => {

@@ -24,7 +24,7 @@ const authRoute = require("./route/authRoute");
 const productReviewRoute = require("./route/productReviewRoute");
 const cartRoute = require("./route/cartRoute");
 const orderRoute = require("./route/orderRoute");
-const { UPLOADS_ROOT, getR2Object } = require("./middleware/upload");
+const { UPLOADS_ROOT } = require("./middleware/upload");
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -39,28 +39,6 @@ app.use(
 app.use(cookieParser());
 app.use(express.json({ limit: "50mb" }));
 app.use("/uploads", express.static(UPLOADS_ROOT));
-app.get(/^\/uploads\/(.+)$/, async (req, res, next) => {
-  try {
-    const relKey = decodeURIComponent(req.params[0] || "").replace(/^\/+/, "");
-    const obj = await getR2Object(`uploads/${relKey}`);
-    if (!obj || !obj.Body) {
-      return res.status(404).json({ message: "File not found" });
-    }
-    if (obj.ContentType) res.setHeader("Content-Type", obj.ContentType);
-    if (obj.CacheControl) {
-      res.setHeader("Cache-Control", obj.CacheControl);
-    } else {
-      res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
-    }
-    if (typeof obj.Body.pipe === "function") {
-      return obj.Body.pipe(res);
-    }
-    const bytes = await obj.Body.transformToByteArray();
-    return res.send(Buffer.from(bytes));
-  } catch (err) {
-    return next(err);
-  }
-});
 
 app.get("/", (req, res) => {
   res.json({ status: "ok", message: "Backend server is running" });
