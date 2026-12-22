@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import "./AddNewNews.css";
-import { BASE_API, API_ORIGIN } from "../../config/api";
 
+const BASE_API = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
 const NEWS_API = `${BASE_API}/news`;
+const API_ORIGIN = BASE_API.replace(/\/api\/?$/, "");
 
 const MAX_IMAGES = 10;
 const MAX_TAGS = 15;
