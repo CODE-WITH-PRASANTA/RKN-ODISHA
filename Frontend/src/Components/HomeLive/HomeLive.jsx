@@ -7,6 +7,7 @@ import poster2 from '../../assets/post-2.webp';
 import poster3 from '../../assets/post-3.webp';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
+
 const extractYoutubeId = (url = '') =>
   String(url || '').match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/)?.[1] || '';
 
