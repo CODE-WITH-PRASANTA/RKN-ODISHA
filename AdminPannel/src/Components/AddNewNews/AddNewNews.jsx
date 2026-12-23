@@ -12,7 +12,8 @@ const MAX_FILE = 5 * 1024 * 1024;
 
 /* Categories shown in the frontend Navbar (top bar + directory dropdown) */
 const SITE_CATEGORIES = [
-  "Latest", "Trending", "Politics", "Opinions", "World", "Media", "Tech", "Business",
+  "Latest", "Trending", "Politics", "Crime", "Sports", "Entertainment",
+  "Opinions", "World", "Media", "Tech", "Business",
   "Fashion", "Gallery", "Arts & Entertainments", "Food", "Economy", "Finance",
   "Education", "Health", "National", "Products", "Press", "Podcasts", "Weather",
 ];

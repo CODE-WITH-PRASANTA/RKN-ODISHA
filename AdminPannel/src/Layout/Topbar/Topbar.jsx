@@ -27,7 +27,7 @@ const Topbar = ({ toggleSidebar }) => {
   // Static Admin Profile
   const currentProfile = {
     name: "Admin User",
-    email: "admin@rknodisha.com",
+    email: "Desk@rknodisha.com",
     role: "Super Admin",
     avatar: DEFAULT_AVATAR,
   };

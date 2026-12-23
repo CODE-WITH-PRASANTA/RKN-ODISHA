@@ -20,6 +20,7 @@ const Article = () => {
 
   const [article, setArticle] = useState(null);
   const [allNews, setAllNews] = useState([]);
+  const [loading, setLoading] = useState(true);
   const trackedIdsRef = useRef(new Set());
 
   const trackOnce = async (id, fallbackObj) => {
@@ -37,50 +38,91 @@ const Article = () => {
 
   useEffect(() => {
     let active = true;
+    setLoading(true);
+    setArticle(null);
+
     const load = async () => {
-      const [single, list] = await Promise.all([
-        articleId ? fetchNewsById(articleId) : Promise.resolve(null),
-        fetchPublishedNews(true),
-      ]);
-      if (!active) return;
-      setAllNews(list);
-
-      if (single) {
-        const resolved = await trackOnce(single._id || single.id, single);
+      try {
+        const [single, list] = await Promise.all([
+          articleId ? fetchNewsById(articleId) : Promise.resolve(null),
+          fetchPublishedNews(true),
+        ]);
         if (!active) return;
-        setArticle(resolved);
-        document.title = resolved.metaTitle || resolved.title || "RKN Odisha";
-        return;
-      }
+        setAllNews(list);
 
-      if (decodedSlug) {
-        const matched = findArticleBySlug(list, decodedCategory, decodedSlug);
-        if (matched) {
-          const resolved = await trackOnce(matched._id || matched.id, matched);
+        if (single) {
+          const resolved = await trackOnce(single._id || single.id, single);
           if (!active) return;
           setArticle(resolved);
           document.title = resolved.metaTitle || resolved.title || "RKN Odisha";
           return;
         }
-      }
 
-      if (decodedCategory) {
-        const matches = filterNewsByCategory(list, decodedCategory);
-        const picked = matches[0] || list[0] || null;
-        setArticle(picked);
-        if (picked) document.title = picked.metaTitle || picked.title || "RKN Odisha";
-        return;
-      }
+        if (decodedSlug) {
+          const matched = findArticleBySlug(list, decodedCategory, decodedSlug);
+          if (matched) {
+            const resolved = await trackOnce(matched._id || matched.id, matched);
+            if (!active) return;
+            setArticle(resolved);
+            document.title = resolved.metaTitle || resolved.title || "RKN Odisha";
+            return;
+          }
+        }
 
-      const fallback = list[0] || null;
-      setArticle(fallback);
-      if (fallback) document.title = fallback.metaTitle || fallback.title || "RKN Odisha";
+        if (decodedCategory) {
+          const matches = filterNewsByCategory(list, decodedCategory);
+          const picked = matches[0] || list[0] || null;
+          setArticle(picked);
+          if (picked) document.title = picked.metaTitle || picked.title || "RKN Odisha";
+          return;
+        }
+
+        const fallback = list[0] || null;
+        setArticle(fallback);
+        if (fallback) document.title = fallback.metaTitle || fallback.title || "RKN Odisha";
+      } finally {
+        if (active) setLoading(false);
+      }
     };
     load();
     return () => {
       active = false;
     };
   }, [articleId, decodedCategory, decodedSlug]);
+
+  if (loading) {
+    return (
+      <div
+        style={{
+          minHeight: "60vh",
+          display: "grid",
+          placeItems: "center",
+          color: "#64748b",
+          fontSize: "14px",
+        }}
+        role="status"
+        aria-live="polite"
+      >
+        Loading story...
+      </div>
+    );
+  }
+
+  if (!article) {
+    return (
+      <div
+        style={{
+          minHeight: "50vh",
+          display: "grid",
+          placeItems: "center",
+          color: "#64748b",
+          fontSize: "15px",
+        }}
+      >
+        Article not found.
+      </div>
+    );
+  }
 
   return (
     <div>

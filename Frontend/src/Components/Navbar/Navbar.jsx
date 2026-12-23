@@ -339,18 +339,21 @@ const Navbar = () => {
     [
       { label: "Trending", path: getCategoryLink("Trending") },
       { label: "Politics", path: getCategoryLink("Politics") },
+      { label: "Crime", path: getCategoryLink("Crime") },
+      { label: "Sports", path: getCategoryLink("Sports") },
+      { label: "Entertainment", path: getCategoryLink("Entertainment") },
       { label: "Opinions", path: getCategoryLink("Opinions") },
-      { label: "World", path: getCategoryLink("World") },
-      { label: "Media", path: getCategoryLink("Media") },
     ],
     [
+      { label: "World", path: getCategoryLink("World") },
+      { label: "Media", path: getCategoryLink("Media") },
       { label: "Tech", path: getCategoryLink("Tech") },
       { label: "Business", path: getCategoryLink("Business") },
       { label: "Fashion", path: getCategoryLink("Fashion") },
       { label: "Arts & Entertainments", path: getCategoryLink("Arts & Entertainments") },
-      { label: "Food", path: getCategoryLink("Food") },
     ],
     [
+      { label: "Food", path: getCategoryLink("Food") },
       { label: "Economy", path: getCategoryLink("Economy") },
       { label: "Finance", path: getCategoryLink("Finance") },
       { label: "Education", path: getCategoryLink("Education") },
@@ -378,6 +381,9 @@ const Navbar = () => {
 
     Categories: [
       { label: "Politics", path: getCategoryLink("Politics") },
+      { label: "Crime", path: getCategoryLink("Crime") },
+      { label: "Sports", path: getCategoryLink("Sports") },
+      { label: "Entertainment", path: getCategoryLink("Entertainment") },
       { label: "Opinions", path: getCategoryLink("Opinions") },
       { label: "World", path: getCategoryLink("World") },
       { label: "Media", path: getCategoryLink("Media") },

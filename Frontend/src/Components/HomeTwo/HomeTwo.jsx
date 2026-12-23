@@ -90,7 +90,7 @@ const HomeTwo = () => {
           <div className="HomeTwo-column">
             <div className="HomeTwo-header">
               <Link to={getCategoryLink('Politics')} className="HomeTwo-heading-link">
-                <h2 className="HomeTwo-heading">POLTICS</h2>
+                <h2 className="HomeTwo-heading">POLITICS</h2>
                 <ChevronRightIcon />
               </Link>
             </div>

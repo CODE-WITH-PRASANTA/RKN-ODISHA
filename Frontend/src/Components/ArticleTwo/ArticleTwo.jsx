@@ -119,10 +119,9 @@ const EyeIcon = () => (
 const ArticleTwo = ({ article = null, allNews = [] }) => {
   const [copiedLink, setCopiedLink] = useState(false);
 
-  const displayCategory = article?.category || 'Strategy & Food';
-  const displayTitle =
-    article?.title || 'The Rise of Gourmet Street Food: Trends and Top Picks';
-  const displayImage = resolveNewsImage(article?.image, featureImg);
+  const displayCategory = article?.category || 'News';
+  const displayTitle = article?.title || '';
+  const displayImage = resolveNewsImage(article?.image, '');
   const displayDate = article
     ? formatDisplayDate(article) || 'Recent'
     : 'December 10, 2026';
@@ -244,7 +243,7 @@ const ArticleTwo = ({ article = null, allNews = [] }) => {
         <PinterestIcon />
       </a>
       <a
-        href="mailto:desk@rknodisha.com"
+        href="mailto:Desk@rknodisha.com"
         className="ArticleTwo-share-btn"
         aria-label="Share via Email"
       >
@@ -263,6 +262,8 @@ const ArticleTwo = ({ article = null, allNews = [] }) => {
     </div>
   );
 
+  if (!article) return null;
+
   return (
     <section className="ArticleTwo" aria-label="Article Body and Sidebar">
       {/* ================= TWO-COLUMN FULL-WIDTH CONTENT LAYOUT ================= */}
@@ -270,16 +271,18 @@ const ArticleTwo = ({ article = null, allNews = [] }) => {
         <div className="ArticleTwo-content-layout">
           {/* MAIN LEFT EDITORIAL COLUMN */}
           <div className="ArticleTwo-main-column">
-            <figure className="ArticleTwo-heroFigure">
-              <img
-                src={displayImage}
-                alt={displayTitle}
-                className="ArticleTwo-heroImg"
-              />
-              {(!article || article.featured) && (
-                <span className="ArticleTwo-heroBadge">Featured Story</span>
-              )}
-            </figure>
+            {displayImage && (
+              <figure className="ArticleTwo-heroFigure">
+                <img
+                  src={displayImage}
+                  alt={displayTitle}
+                  className="ArticleTwo-heroImg"
+                />
+                {article.featured && (
+                  <span className="ArticleTwo-heroBadge">Featured Story</span>
+                )}
+              </figure>
+            )}
 
             <div className="ArticleTwo-headerMeta">
               <Link to={getCategoryLink(displayCategory)} className="ArticleTwo-catPill">
