@@ -1,0 +1,202 @@
+const express = require("express");
+const mongoose = require("mongoose");
+const News = require("../model/newsModel");
+
+const router = express.Router();
+
+const SITE_NAME = "RKN ODISHA";
+const DEFAULT_SITE_URL = (process.env.SITE_URL || "https://rknodisha.in").replace(/\/+$/, "");
+const R2_PUBLIC_URL = (
+  process.env.R2_PUBLIC_URL || "https://pub-ca88a684069d4094b5da71b608770188.r2.dev"
+).replace(/\/+$/, "");
+const DEFAULT_IMAGE = `${DEFAULT_SITE_URL}/logo.png`;
+const DEFAULT_DESCRIPTION =
+  "RKN ODISHA is a digital Odia news channel delivering the latest Odisha news, breaking news, politics, local news, Bhubaneswar news, crime, entertainment, business, education and current affairs.";
+
+const slugifyNews = (text = "") =>
+  String(text || "")
+    .toLowerCase()
+    .trim()
+    .replace(/&amp;/g, "and")
+    .replace(/&/g, "and")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "") || "news";
+
+const stripHtml = (html = "") =>
+  String(html || "")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/\s+/g, " ")
+    .trim();
+
+const escapeHtml = (value = "") =>
+  String(value || "")
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+
+const resolveAbsoluteImage = (raw = "") => {
+  if (!raw) return DEFAULT_IMAGE;
+  const s = String(raw).trim();
+  if (/^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?\/uploads\//i.test(s)) {
+    return s.replace(
+      /^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?\/uploads\//i,
+      `${R2_PUBLIC_URL}/uploads/`
+    );
+  }
+  if (/^https?:\/\//i.test(s)) return s;
+  return `${R2_PUBLIC_URL}/${s.replace(/^\/+/, "")}`;
+};
+
+const isCrawler = (userAgent = "") =>
+  /facebookexternalhit|facebot|whatsapp|twitterbot|linkedinbot|telegrambot|slackbot|discordbot|pinterest|googlebot|bingbot/i.test(
+    userAgent
+  );
+
+const findArticle = async ({ id, category, slug }) => {
+  if (id && mongoose.Types.ObjectId.isValid(id)) {
+    const byId = await News.findById(id).lean();
+    if (byId) return byId;
+  }
+
+  const targetSlug = slugifyNews(slug || "");
+  if (!targetSlug) return null;
+
+  if (mongoose.Types.ObjectId.isValid(slug)) {
+    const bySlugId = await News.findById(slug).lean();
+    if (bySlugId) return bySlugId;
+  }
+
+  const allPublished = await News.find({ status: "Published" })
+    .sort({ createdAt: -1 })
+    .lean();
+
+  const catSlug = category ? slugifyNews(category) : "";
+  if (catSlug) {
+    const exact = allPublished.find(
+      (item) =>
+        slugifyNews(item.category) === catSlug &&
+        slugifyNews(item.title) === targetSlug
+    );
+    if (exact) return exact;
+  }
+
+  return (
+    allPublished.find((item) => slugifyNews(item.title) === targetSlug) || null
+  );
+};
+
+const renderOgHtml = ({ title, description, image, url, type = "article", redirectUrl = "" }) => {
+  const safeTitle = escapeHtml(title);
+  const safeDesc = escapeHtml(description);
+  const safeImg = escapeHtml(image);
+  const safeUrl = escapeHtml(url);
+  const safeRedirect = redirectUrl ? escapeHtml(redirectUrl) : "";
+
+  return `<!doctype html>
+<html lang="or">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>${safeTitle}</title>
+    <meta name="description" content="${safeDesc}" />
+    <link rel="canonical" href="${safeUrl}" />
+
+    <meta property="og:type" content="${escapeHtml(type)}" />
+    <meta property="og:locale" content="or_IN" />
+    <meta property="og:site_name" content="${escapeHtml(SITE_NAME)}" />
+    <meta property="og:title" content="${safeTitle}" />
+    <meta property="og:description" content="${safeDesc}" />
+    <meta property="og:image" content="${safeImg}" />
+    <meta property="og:image:secure_url" content="${safeImg}" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="${safeTitle}" />
+    <meta property="og:url" content="${safeUrl}" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="${safeTitle}" />
+    <meta name="twitter:description" content="${safeDesc}" />
+    <meta name="twitter:image" content="${safeImg}" />
+    ${safeRedirect ? `<meta http-equiv="refresh" content="0; url=${safeRedirect}" />` : ""}
+  </head>
+  <body>
+    <h1>${safeTitle}</h1>
+    <p>${safeDesc}</p>
+    ${safeImg ? `<img src="${safeImg}" alt="${safeTitle}" />` : ""}
+    ${
+      safeRedirect
+        ? `<script>window.location.replace(${JSON.stringify(redirectUrl)});</script>
+           <p><a href="${safeRedirect}">Open article</a></p>`
+        : ""
+    }
+  </body>
+</html>`;
+};
+
+const handleOgRequest = async (req, res) => {
+  try {
+    const id = req.query.id || "";
+    const category = req.params.category || req.query.category || "";
+    const slug = req.params.slug || req.query.slug || "";
+
+    const article = await findArticle({ id, category, slug });
+    const siteBase = (req.query.origin || DEFAULT_SITE_URL).replace(/\/+$/, "");
+
+    if (!article) {
+      return res
+        .status(200)
+        .type("html")
+        .send(
+          renderOgHtml({
+            title: `${SITE_NAME} | Latest Odisha News & Breaking News`,
+            description: DEFAULT_DESCRIPTION,
+            image: DEFAULT_IMAGE,
+            url: `${siteBase}/`,
+            type: "website",
+            redirectUrl: isCrawler(req.get("user-agent")) ? "" : `${siteBase}/`,
+          })
+        );
+    }
+
+    const catSlug = slugifyNews(article.category || "news");
+    const titleSlug = slugifyNews(article.title || article._id);
+    const canonicalUrl = `${siteBase}/${catSlug}/${titleSlug}`;
+    const title = article.metaTitle || article.title || SITE_NAME;
+    const rawDesc =
+      article.metaDescription || stripHtml(article.content || "").slice(0, 180) || DEFAULT_DESCRIPTION;
+    const image = resolveAbsoluteImage(article.image);
+
+    const bot = isCrawler(req.get("user-agent"));
+    const redirectUrl = !bot && req.path.startsWith("/share") ? canonicalUrl : "";
+
+    res
+      .status(200)
+      .type("html")
+      .set("Cache-Control", "public, max-age=300")
+      .send(
+        renderOgHtml({
+          title,
+          description: rawDesc,
+          image,
+          url: canonicalUrl,
+          type: "article",
+          redirectUrl,
+        })
+      );
+  } catch (error) {
+    res.status(500).json({ message: "Failed to generate OG metadata", error: error.message });
+  }
+};
+
+router.get("/api/og/article", handleOgRequest);
+router.get("/share/:category/:slug", handleOgRequest);
+router.get("/share", handleOgRequest);
+
+module.exports = router;

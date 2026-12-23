@@ -30,15 +30,17 @@ const XSocialIcon = () => (
   </svg>
 );
 
-const LinkedInIcon = () => (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-    <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
+const InstagramIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+    <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
   </svg>
 );
 
-const PinterestIcon = () => (
-  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-    <path d="M12 2C6.477 2 2 6.477 2 12c0 4.237 2.636 7.855 6.356 9.312-.088-.791-.167-2.005.035-2.868.181-.78 1.172-4.97 1.172-4.97s-.299-.6-.299-1.486c0-1.39.806-2.428 1.81-2.428.852 0 1.264.64 1.264 1.408 0 .858-.546 2.14-.828 3.33-.236.995.5 1.807 1.48 1.807 1.778 0 3.144-1.874 3.144-4.58 0-2.393-1.72-4.068-4.176-4.068-2.845 0-4.516 2.135-4.516 4.34 0 .859.331 1.781.745 2.281a.3.3 0 0 1 .069.288l-.278 1.133c-.044.183-.145.223-.335.134-1.249-.581-2.03-2.407-2.03-3.874 0-3.154 2.292-6.052 6.608-6.052 3.469 0 6.165 2.473 6.165 5.776 0 3.447-2.173 6.22-5.19 6.22-1.013 0-1.965-.525-2.291-1.148l-.623 2.378c-.226.869-.835 1.958-1.244 2.621.937.29 1.931.446 2.962.446 5.523 0 10-4.477 10-10S17.523 2 12 2z" />
+const WhatsAppIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0012.04 2zm0 18.15c-1.49 0-2.94-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.19 8.19 0 01-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24 2.2 0 4.27.86 5.82 2.42a8.18 8.18 0 012.41 5.83c.01 4.54-3.69 8.23-8.22 8.23zm4.51-6.17c-.25-.12-1.47-.72-1.7-.81-.23-.08-.39-.12-.56.12-.17.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-2-1.23-.74-.66-1.24-1.47-1.39-1.72-.14-.25-.02-.38.11-.5.11-.11.25-.29.37-.43.12-.14.17-.25.25-.41.08-.17.04-.31-.02-.43s-.56-1.34-.76-1.84c-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.22.25-.86.84-.86 2.05s.88 2.38 1 2.55c.12.17 1.73 2.65 4.2 3.71.59.25 1.05.4 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.68-1.18.21-.58.21-1.07.14-1.18-.06-.12-.22-.19-.47-.31z" />
   </svg>
 );
 
@@ -118,6 +120,7 @@ const EyeIcon = () => (
 
 const ArticleTwo = ({ article = null, allNews = [] }) => {
   const [copiedLink, setCopiedLink] = useState(false);
+  const [igCopied, setIgCopied] = useState(false);
 
   const displayCategory = article?.category || 'News';
   const displayTitle = article?.title || '';
@@ -203,62 +206,106 @@ const ArticleTwo = ({ article = null, allNews = [] }) => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const getShareUrl = () => {
+    if (typeof window === 'undefined') return '';
+    if (article) {
+      const path = getArticleLink(article);
+      if (path && path.startsWith('/')) {
+        return `${window.location.origin}${path}`;
+      }
+    }
+    return window.location.href;
+  };
+
+  const articleShareUrl = getShareUrl();
+  const encodedUrl = encodeURIComponent(articleShareUrl);
+  const encodedTitle = encodeURIComponent(displayTitle || 'RKN Odisha');
+  const encodedWhatsAppText = encodeURIComponent(`*${displayTitle}*\n\n${articleShareUrl}`);
+
   const handleCopyLink = (e) => {
     e.preventDefault();
-    if (navigator.clipboard && window.location.href) {
-      navigator.clipboard.writeText(window.location.href).catch(() => {});
+    if (navigator.clipboard && articleShareUrl) {
+      navigator.clipboard.writeText(articleShareUrl).catch(() => {});
     }
+    setIgCopied(false);
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2200);
+  };
+
+  const handleInstagramShare = () => {
+    if (navigator.clipboard && articleShareUrl) {
+      navigator.clipboard.writeText(articleShareUrl).catch(() => {});
+    }
+    setCopiedLink(false);
+    setIgCopied(true);
+    setTimeout(() => setIgCopied(false), 2600);
   };
 
   const renderShareButtons = () => (
     <div className="ArticleTwo-share-row" aria-label="Share this article">
       <a
-        href="#share-facebook"
-        className="ArticleTwo-share-btn"
+        href={`https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="ArticleTwo-share-btn ArticleTwo-share-btn--facebook"
         aria-label="Share on Facebook"
+        title="Share on Facebook"
       >
         <FacebookIcon />
       </a>
       <a
-        href="#share-x"
-        className="ArticleTwo-share-btn"
+        href="https://www.instagram.com/"
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={handleInstagramShare}
+        className="ArticleTwo-share-btn ArticleTwo-share-btn--instagram"
+        aria-label="Share on Instagram (copies link)"
+        title="Copies article link & opens Instagram"
+      >
+        <InstagramIcon />
+      </a>
+      <a
+        href={`https://wa.me/?text=${encodedWhatsAppText}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="ArticleTwo-share-btn ArticleTwo-share-btn--whatsapp"
+        aria-label="Share on WhatsApp"
+        title="Share on WhatsApp"
+      >
+        <WhatsAppIcon />
+      </a>
+      <a
+        href={`https://twitter.com/intent/tweet?url=${encodedUrl}&text=${encodedTitle}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="ArticleTwo-share-btn ArticleTwo-share-btn--x"
         aria-label="Share on X"
+        title="Share on X"
       >
         <XSocialIcon />
       </a>
       <a
-        href="#share-linkedin"
-        className="ArticleTwo-share-btn"
-        aria-label="Share on LinkedIn"
-      >
-        <LinkedInIcon />
-      </a>
-      <a
-        href="#share-pinterest"
-        className="ArticleTwo-share-btn"
-        aria-label="Share on Pinterest"
-      >
-        <PinterestIcon />
-      </a>
-      <a
-        href="mailto:Desk@rknodisha.com"
-        className="ArticleTwo-share-btn"
+        href={`mailto:?subject=${encodedTitle}&body=${encodeURIComponent(`${displayTitle}\n\n${articleShareUrl}`)}`}
+        className="ArticleTwo-share-btn ArticleTwo-share-btn--mail"
         aria-label="Share via Email"
+        title="Share via Email"
       >
         <MailIcon />
       </a>
       <button
         type="button"
         onClick={handleCopyLink}
-        className={`ArticleTwo-share-btn ${copiedLink ? 'is-copied' : ''}`}
+        className={`ArticleTwo-share-btn ArticleTwo-share-btn--copy ${copiedLink ? 'is-copied' : ''}`}
         aria-label="Copy article link"
         title={copiedLink ? 'Link copied!' : 'Copy link'}
       >
         <LinkIcon />
       </button>
-      {copiedLink && <span className="ArticleTwo-copied-pill">Copied!</span>}
+      {(copiedLink || igCopied) && (
+        <span className="ArticleTwo-copied-pill">
+          {igCopied ? 'Link copied for Instagram!' : 'Copied!'}
+        </span>
+      )}
     </div>
   );
 
