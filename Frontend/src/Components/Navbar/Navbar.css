@@ -494,7 +494,7 @@
   font-size: 13.5px;
   font-weight: 700;
   background-color: #ffffff;
-  cursor: default;
+  cursor: pointer;
   user-select: none;
   outline: none;
   transition: border-color 0.22s ease, box-shadow 0.22s ease, color 0.22s ease;

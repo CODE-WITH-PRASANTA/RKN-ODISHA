@@ -13,13 +13,22 @@ const DEFAULT_IMAGE = `${DEFAULT_SITE_URL}/logo.png`;
 const DEFAULT_DESCRIPTION =
   "RKN ODISHA is a digital Odia news channel delivering the latest Odisha news, breaking news, politics, local news, Bhubaneswar news, crime, entertainment, business, education and current affairs.";
 
+const safeDecode = (value = "") => {
+  try {
+    return decodeURIComponent(String(value || ""));
+  } catch {
+    return String(value || "");
+  }
+};
+
 const slugifyNews = (text = "") =>
-  String(text || "")
+  safeDecode(text)
+    .normalize("NFC")
     .toLowerCase()
     .trim()
     .replace(/&amp;/g, "and")
     .replace(/&/g, "and")
-    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, "-")
     .replace(/^-+|-+$/g, "") || "news";
 
 const stripHtml = (html = "") =>
@@ -176,8 +185,9 @@ const handleOgRequest = async (req, res) => {
     }
 
     const catSlug = slugifyNews(article.category || "news");
-    const titleSlug = slugifyNews(article.title || article._id);
-    const canonicalUrl = `${siteBase}/${catSlug}/${titleSlug}`;
+    const rawTitleSlug = article.title ? slugifyNews(article.title) : String(article._id);
+    const titleSlug = rawTitleSlug === "news" ? String(article._id) : rawTitleSlug;
+    const canonicalUrl = `${siteBase}/${encodeURIComponent(catSlug)}/${encodeURIComponent(titleSlug)}`;
     const title = article.metaTitle || article.title || SITE_NAME;
     const rawDesc =
       article.metaDescription || stripHtml(article.content || "").slice(0, 180) || DEFAULT_DESCRIPTION;
@@ -189,7 +199,7 @@ const handleOgRequest = async (req, res) => {
     const bot = isCrawler(req.get("user-agent"));
 
     // Real visitors clicking a shared link go straight to the Frontend article page
-    if (!bot && (req.path.startsWith("/share") || req.query.redirect === "1")) {
+    if (!bot && (req.path.startsWith("/share") || req.query.redirect === "1" || (req.params.category && req.params.slug))) {
       return res.redirect(302, canonicalUrl);
     }
 
@@ -218,9 +228,19 @@ const handleOgRequest = async (req, res) => {
   }
 };
 
+const RESERVED_PREFIXES = new Set(["api", "uploads", "share", "favicon.ico", "robots.txt"]);
+
 router.get("/api/og/article", handleOgRequest);
 router.get("/share/:category/:slug", handleOgRequest);
 router.get("/share/:slug", handleOgRequest);
 router.get("/share", handleOgRequest);
+
+// Clean /:category/:slug share URL (e.g. https://backend.rknodisha.in/chhendipada/news-name)
+router.get("/:category/:slug", (req, res, next) => {
+  if (RESERVED_PREFIXES.has(String(req.params.category || "").toLowerCase())) {
+    return next();
+  }
+  return handleOgRequest(req, res, next);
+});
 
 module.exports = router;

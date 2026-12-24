@@ -219,12 +219,14 @@ const ArticleTwo = ({ article = null, allNews = [] }) => {
 
   const getSocialShareUrl = (canonicalUrl) => {
     const apiBase = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
-    const id = article?._id || article?.id;
+    const path = article ? getArticleLink(article) : '';
     const isPublicApi =
       /^https?:\/\//i.test(apiBase) && !/localhost|127\.0\.0\.1/i.test(apiBase);
-    if (id && isPublicApi && typeof window !== 'undefined') {
-      const origin = encodeURIComponent(window.location.origin);
-      return `${apiBase}/og/article?id=${encodeURIComponent(id)}&origin=${origin}&redirect=1`;
+
+    if (isPublicApi && path && path.startsWith('/')) {
+      const apiOrigin = apiBase.replace(/\/api$/i, '');
+      // Clean /category/news-name URL (no ?id=...&origin=...&redirect=1 query string)
+      return `${apiOrigin}${path}`;
     }
     return canonicalUrl;
   };

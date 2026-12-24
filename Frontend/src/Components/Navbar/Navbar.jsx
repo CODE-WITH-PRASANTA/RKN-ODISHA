@@ -1053,13 +1053,14 @@ const Navbar = () => {
                 <span className="Navbar-bar"></span>
               </button>
 
-              <span
+              <Link
+                to="/"
                 className="Navbar-live-pill Navbar-live-desktop"
-                aria-label="Live"
+                aria-label="Go to Home Page"
               >
                 <span className="Navbar-live-dot" aria-hidden="true"></span>
                 <span>Live</span>
-              </span>
+              </Link>
             </div>
 
             <div className="Navbar-center">
@@ -1078,13 +1079,14 @@ const Navbar = () => {
 
             <div className="Navbar-right">
 
-              <span
+              <Link
+                to="/"
                 className="Navbar-live-pill Navbar-live-mobile"
-                aria-label="Live"
+                aria-label="Go to Home Page"
               >
                 <span className="Navbar-live-dot" aria-hidden="true"></span>
                 <span>Live</span>
-              </span>
+              </Link>
 
               <Link
                 to="/wishlist"
@@ -1271,14 +1273,16 @@ const Navbar = () => {
             <span>Trending</span>
           </Link>
 
-          <div
+          <Link
+            to="/"
             className="Navbar-sidebar-item"
+            onClick={closeSidebar}
           >
             <span className="Navbar-sidebar-live-label">
               Live TV
               <span className="Navbar-live-dot" aria-hidden="true"></span>
             </span>
-          </div>
+          </Link>
 
           {/* CATEGORIES */}
 
