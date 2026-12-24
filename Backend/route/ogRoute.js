@@ -181,10 +181,23 @@ const handleOgRequest = async (req, res) => {
     const title = article.metaTitle || article.title || SITE_NAME;
     const rawDesc =
       article.metaDescription || stripHtml(article.content || "").slice(0, 180) || DEFAULT_DESCRIPTION;
-    const image = resolveAbsoluteImage(article.image);
+    const rawImage =
+      article.image ||
+      (Array.isArray(article.gallery) && article.gallery.length > 0 ? article.gallery[0] : "");
+    const image = resolveAbsoluteImage(rawImage);
 
     const bot = isCrawler(req.get("user-agent"));
-    const redirectUrl = !bot && req.path.startsWith("/share") ? canonicalUrl : "";
+
+    // Real visitors clicking a shared link go straight to the Frontend article page
+    if (!bot && (req.path.startsWith("/share") || req.query.redirect === "1")) {
+      return res.redirect(302, canonicalUrl);
+    }
+
+    // Keep og:url on the scraped endpoint URL so Facebook doesn't re-fetch
+    // the static SPA index.html and overwrite the preview with the site logo.
+    const host = req.get("x-forwarded-host") || req.get("host");
+    const proto = req.get("x-forwarded-proto") || req.protocol || "https";
+    const ogUrl = host ? `${proto}://${host}${req.originalUrl}` : canonicalUrl;
 
     res
       .status(200)
@@ -195,9 +208,9 @@ const handleOgRequest = async (req, res) => {
           title,
           description: rawDesc,
           image,
-          url: canonicalUrl,
+          url: ogUrl,
           type: "article",
-          redirectUrl,
+          redirectUrl: bot ? "" : canonicalUrl,
         })
       );
   } catch (error) {

@@ -217,10 +217,23 @@ const ArticleTwo = ({ article = null, allNews = [] }) => {
     return window.location.href;
   };
 
+  const getSocialShareUrl = (canonicalUrl) => {
+    const apiBase = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
+    const id = article?._id || article?.id;
+    const isPublicApi =
+      /^https?:\/\//i.test(apiBase) && !/localhost|127\.0\.0\.1/i.test(apiBase);
+    if (id && isPublicApi && typeof window !== 'undefined') {
+      const origin = encodeURIComponent(window.location.origin);
+      return `${apiBase}/og/article?id=${encodeURIComponent(id)}&origin=${origin}&redirect=1`;
+    }
+    return canonicalUrl;
+  };
+
   const articleShareUrl = getShareUrl();
-  const encodedUrl = encodeURIComponent(articleShareUrl);
+  const socialShareUrl = getSocialShareUrl(articleShareUrl);
+  const encodedUrl = encodeURIComponent(socialShareUrl);
   const encodedTitle = encodeURIComponent(displayTitle || 'RKN Odisha');
-  const encodedWhatsAppText = encodeURIComponent(`*${displayTitle}*\n\n${articleShareUrl}`);
+  const encodedWhatsAppText = encodeURIComponent(`*${displayTitle}*\n\n${socialShareUrl}`);
 
   const handleCopyLink = (e) => {
     e.preventDefault();
