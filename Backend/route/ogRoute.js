@@ -92,11 +92,20 @@ const findArticle = async ({ id, category, slug }) => {
   );
 };
 
+const detectImageMime = (url = "") => {
+  const clean = String(url).split("?")[0].toLowerCase();
+  if (clean.endsWith(".webp")) return "image/webp";
+  if (clean.endsWith(".png")) return "image/png";
+  if (clean.endsWith(".gif")) return "image/gif";
+  return "image/jpeg";
+};
+
 const renderOgHtml = ({ title, description, image, url, type = "article", redirectUrl = "" }) => {
   const safeTitle = escapeHtml(title);
   const safeDesc = escapeHtml(description);
   const safeImg = escapeHtml(image);
   const safeUrl = escapeHtml(url);
+  const safeMime = escapeHtml(detectImageMime(image));
   const safeRedirect = redirectUrl ? escapeHtml(redirectUrl) : "";
 
   return `<!doctype html>
@@ -115,6 +124,7 @@ const renderOgHtml = ({ title, description, image, url, type = "article", redire
     <meta property="og:description" content="${safeDesc}" />
     <meta property="og:image" content="${safeImg}" />
     <meta property="og:image:secure_url" content="${safeImg}" />
+    <meta property="og:image:type" content="${safeMime}" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="${safeTitle}" />
@@ -197,6 +207,7 @@ const handleOgRequest = async (req, res) => {
 
 router.get("/api/og/article", handleOgRequest);
 router.get("/share/:category/:slug", handleOgRequest);
+router.get("/share/:slug", handleOgRequest);
 router.get("/share", handleOgRequest);
 
 module.exports = router;

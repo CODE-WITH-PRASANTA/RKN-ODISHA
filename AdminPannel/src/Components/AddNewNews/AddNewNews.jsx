@@ -11,12 +11,16 @@ const MAX_TAGS = 15;
 const MAX_FILE = 5 * 1024 * 1024;
 
 /* Categories shown in the frontend Navbar (top bar + directory dropdown) */
-const SITE_CATEGORIES = [
+const sortAlpha = (list = []) =>
+  [...list].sort((a, b) => String(a).localeCompare(String(b), "en", { sensitivity: "base" }));
+
+const SITE_CATEGORIES = sortAlpha([
   "Latest", "Trending", "Politics", "Crime", "Sports", "Entertainment",
+  "Odisha", "Local", "Anugola", "Chhendipada", "ରାଶିଫଳ", "Devotional",
   "Opinions", "World", "Media", "Tech", "Business",
   "Fashion", "Gallery", "Arts & Entertainments", "Food", "Economy", "Finance",
   "Education", "Health", "National", "Products", "Press", "Podcasts", "Weather",
-];
+]);
 const mergeUnique = (...lists) => {
   const seen = new Set();
   return lists.flat().filter((name) => {
@@ -460,7 +464,7 @@ const AddNewNews = ({ onSubmit, onClose, news: popupNews }) => {
         metaDescription: n.metaDescription || "",
         videos: parseVideos(n.videos),
       });
-      if (n.category) setCategories((list) => mergeUnique(list, [n.category]));
+      if (n.category) setCategories((list) => sortAlpha(mergeUnique(list, [n.category])));
       setVersion((v) => v + 1);
     };
 

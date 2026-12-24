@@ -11,6 +11,12 @@ const DEFAULT_CATEGORIES = [
   "Crime",
   "Sports",
   "Entertainment",
+  "Odisha",
+  "Local",
+  "Anugola",
+  "Chhendipada",
+  "ରାଶିଫଳ",
+  "Devotional",
   "Opinions",
   "World",
   "Media",
@@ -30,7 +36,7 @@ const DEFAULT_CATEGORIES = [
   "Press",
   "Podcasts",
   "Weather",
-];
+].sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" }));
 
 const palette = [
   "#e06a12",
