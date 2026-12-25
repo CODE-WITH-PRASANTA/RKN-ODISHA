@@ -203,12 +203,8 @@ const handleOgRequest = async (req, res) => {
       return res.redirect(302, canonicalUrl);
     }
 
-    // Keep og:url on the scraped endpoint URL so Facebook doesn't re-fetch
-    // the static SPA index.html and overwrite the preview with the site logo.
-    const host = req.get("x-forwarded-host") || req.get("host");
-    const proto = req.get("x-forwarded-proto") || req.protocol || "https";
-    const ogUrl = host ? `${proto}://${host}${req.originalUrl}` : canonicalUrl;
-
+    // Always use the public frontend domain (rknodisha.in) for og:url & canonical
+    // so Facebook/WhatsApp display rknodisha.in instead of backend.rknodisha.in.
     res
       .status(200)
       .type("html")
@@ -218,7 +214,7 @@ const handleOgRequest = async (req, res) => {
           title,
           description: rawDesc,
           image,
-          url: ogUrl,
+          url: canonicalUrl,
           type: "article",
           redirectUrl: bot ? "" : canonicalUrl,
         })

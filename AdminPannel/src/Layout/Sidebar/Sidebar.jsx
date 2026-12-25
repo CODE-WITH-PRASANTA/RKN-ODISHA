@@ -25,10 +25,6 @@ import {
   FiShoppingCart,
   FiHelpCircle,
   FiBarChart2,
-  FiShield,
-  FiUserPlus,
-  FiLock,
-  FiSettings,
   FiChevronDown,
   FiX,
 } from "react-icons/fi";
@@ -158,35 +154,6 @@ const menuItems = [
     text: "Analytics",
     path: "/analytics",
     icon: <FiBarChart2 size={20} />,
-  },
-
-  { type: "section", text: "Administration" },
-  {
-    type: "dropdown",
-    text: "Admin Users",
-    icon: <FiShield size={20} />,
-    children: [
-      {
-        text: "All Admin Users",
-        path: "/admin-users",
-        icon: <FiUser size={16} />,
-      },
-      {
-        text: "Add Admin User",
-        path: "/admin-users/add",
-        icon: <FiUserPlus size={16} />,
-      },
-      {
-        text: "Roles & Permissions",
-        path: "/admin-users/roles",
-        icon: <FiLock size={16} />,
-      },
-    ],
-  },
-  {
-    text: "Website Settings",
-    path: "/website-settings",
-    icon: <FiSettings size={20} />,
   },
 ];
 

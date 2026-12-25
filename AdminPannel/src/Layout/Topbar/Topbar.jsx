@@ -11,11 +11,11 @@ import {
 } from "lucide-react";
 
 import "./Topbar.css";
+import adminAvatar from "../../assets/admin-avatar.png";
 
 const AUTH_KEY = "isAdminAuthenticated";
 
-const DEFAULT_AVATAR =
-  "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80";
+const DEFAULT_AVATAR = adminAvatar;
 
 const Topbar = ({ toggleSidebar }) => {
   const navigate = useNavigate();
@@ -24,7 +24,7 @@ const Topbar = ({ toggleSidebar }) => {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
 
-  // Static Admin Profile
+  // Admin Profile
   const currentProfile = {
     name: "Admin User",
     email: "Desk@rknodisha.com",
