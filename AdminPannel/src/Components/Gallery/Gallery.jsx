@@ -4,7 +4,7 @@ import "./Gallery.css";
 
 const BASE_API = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
 const GALLERY_API = `${BASE_API}/gallery`;
-const API_ORIGIN = BASE_API.replace(/\/api\/?$/, "");
+const R2_PUBLIC_URL = (import.meta.env.VITE_R2_PUBLIC_URL || "https://pub-ca88a684069d4094b5da71b608770188.r2.dev").replace(/\/+$/, "");
 
 const PAGE_SIZE = 4;
 const MAX_SIZE = 10 * 1024 * 1024;
@@ -16,12 +16,14 @@ const GALLERY_CATEGORIES = [
   "Education", "Health", "National", "Products", "Press", "Podcasts", "Weather",
 ].map((name) => ({ value: name, label: name }));
 
-const assetUrl = (p) =>
-  !p
-    ? ""
-    : /^(https?:|data:|blob:)/i.test(p)
-    ? p
-    : `${API_ORIGIN}/${String(p).replace(/^\/+/, "")}`;
+const assetUrl = (p) => {
+  if (!p) return "";
+  const s = String(p).trim();
+  if (/^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?\/uploads\//i.test(s)) {
+    return s.replace(/^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?\/uploads\//i, `${R2_PUBLIC_URL}/uploads/`);
+  }
+  return /^(https?:|data:|blob:)/i.test(s) ? s : `${R2_PUBLIC_URL}/${s.replace(/^\/+/, "")}`;
+};
 
 const mapGalleryRow = (item) => ({
   id: item._id || item.id,

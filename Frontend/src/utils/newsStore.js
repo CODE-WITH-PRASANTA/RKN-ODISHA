@@ -1,5 +1,5 @@
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
-const API_ORIGIN = API_BASE.replace(/\/api\/?$/, "");
+const R2_PUBLIC_URL = (import.meta.env.VITE_R2_PUBLIC_URL || "https://pub-ca88a684069d4094b5da71b608770188.r2.dev").replace(/\/+$/, "");
 
 let cachedNews = null;
 let pendingPromise = null;
@@ -8,8 +8,11 @@ export const resolveNewsImage = (src, fallback = "") => {
   if (!src) return fallback;
   const s = String(src).trim();
   if (!s) return fallback;
+  if (/^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?\/uploads\//i.test(s)) {
+    return s.replace(/^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?\/uploads\//i, `${R2_PUBLIC_URL}/uploads/`);
+  }
   if (/^(https?:|data:|blob:)/i.test(s)) return s;
-  return `${API_ORIGIN}/${s.replace(/^\/+/, "")}`;
+  return `${R2_PUBLIC_URL}/${s.replace(/^\/+/, "")}`;
 };
 
 export const stripHtml = (html = "") => {
