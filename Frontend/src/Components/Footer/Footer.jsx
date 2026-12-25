@@ -144,19 +144,49 @@ const Footer = () => {
             </div>
 
             <div className="Footer-socials">
-              <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" aria-label="Facebook" className="Footer-social-btn Footer-social-btn--facebook">
+              <a
+                href="https://www.facebook.com/profile.php?id=61550867652492&rdid=gvVuSKX6Z6IAzWs3&share_url=https%3A%2F%2Fwww.facebook.com%2Fshare%2F1EUPUT3th9%2F#"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Facebook"
+                className="Footer-social-btn Footer-social-btn--facebook"
+              >
                 <FacebookIcon />
               </a>
-              <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="Footer-social-btn Footer-social-btn--instagram">
+              <a
+                href="https://www.instagram.com/rkn_odisha?cnvx=MnF2Y29zNmZ0cjlk"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Instagram"
+                className="Footer-social-btn Footer-social-btn--instagram"
+              >
                 <InstagramIcon />
               </a>
-              <a href="https://wa.me/918260485027" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" className="Footer-social-btn Footer-social-btn--whatsapp">
+              <a
+                href="https://wa.me/918260485027"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="WhatsApp"
+                className="Footer-social-btn Footer-social-btn--whatsapp"
+              >
                 <WhatsAppIcon />
               </a>
-              <a href="https://x.com" target="_blank" rel="noopener noreferrer" aria-label="X" className="Footer-social-btn Footer-social-btn--x">
+              <a
+                href="https://x.com/RknOdishaephee"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="X"
+                className="Footer-social-btn Footer-social-btn--x"
+              >
                 <XSocialIcon />
               </a>
-              <a href="https://youtube.com" target="_blank" rel="noopener noreferrer" aria-label="YouTube" className="Footer-social-btn Footer-social-btn--youtube">
+              <a
+                href="https://www.youtube.com/@rknodisha"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="YouTube"
+                className="Footer-social-btn Footer-social-btn--youtube"
+              >
                 <YoutubeIcon />
               </a>
             </div>
