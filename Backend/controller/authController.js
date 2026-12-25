@@ -259,9 +259,100 @@ const getMyOrders = async (req, res) => {
   }
 };
 
+const googleLogin = async (req, res) => {
+  try {
+    const credential = String(req.body?.credential || "").trim();
+    const accessToken = String(req.body?.accessToken || "").trim();
+    const expectedClientId = (process.env.GOOGLE_CLIENT_ID || "").trim();
+
+    if (!credential && !accessToken) {
+      return res.status(400).json({
+        success: false,
+        message: "Google credential or access token is required",
+      });
+    }
+
+    let profile = null;
+
+    if (credential) {
+      const verifyRes = await fetch(
+        `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`
+      );
+      if (!verifyRes.ok) {
+        return res.status(401).json({ success: false, message: "Invalid Google ID token" });
+      }
+      const data = await verifyRes.json();
+      if (expectedClientId && data.aud !== expectedClientId) {
+        return res.status(401).json({ success: false, message: "Google token audience mismatch" });
+      }
+      if (data.email_verified !== "true" && data.email_verified !== true) {
+        return res.status(401).json({ success: false, message: "Google email is not verified" });
+      }
+      profile = {
+        email: String(data.email || "").trim().toLowerCase(),
+        name: String(data.name || data.given_name || "RKN Reader").trim(),
+        picture: String(data.picture || "").trim(),
+      };
+    } else {
+      const userInfoRes = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      if (!userInfoRes.ok) {
+        return res.status(401).json({ success: false, message: "Invalid Google access token" });
+      }
+      const data = await userInfoRes.json();
+      if (data.email_verified !== true && data.email_verified !== "true") {
+        return res.status(401).json({ success: false, message: "Google email is not verified" });
+      }
+      profile = {
+        email: String(data.email || "").trim().toLowerCase(),
+        name: String(data.name || data.given_name || "RKN Reader").trim(),
+        picture: String(data.picture || "").trim(),
+      };
+    }
+
+    if (!profile.email) {
+      return res.status(400).json({ success: false, message: "Unable to read email from Google account" });
+    }
+
+    let user = await User.findOne({ email: profile.email });
+
+    if (user) {
+      if (user.status === "Inactive") {
+        return res.status(403).json({ success: false, message: "Your account is inactive" });
+      }
+      if (!user.profilePicture && profile.picture) {
+        user.profilePicture = profile.picture;
+        await user.save();
+      }
+    } else {
+      user = await User.create({
+        name: profile.name,
+        email: profile.email,
+        profilePicture: profile.picture,
+        passwordHash: hashPassword(crypto.randomBytes(24).toString("hex")),
+      });
+    }
+
+    setAuthCookie(res, user);
+
+    return res.status(200).json({
+      success: true,
+      message: "Signed in with Google successfully",
+      user,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: error.message || "Google sign-in failed",
+    });
+  }
+};
+
 module.exports = {
   signup,
   login,
+  googleLogin,
   logout,
   getMe,
   updateProfile,

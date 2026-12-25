@@ -163,26 +163,93 @@ const AccountLogin = () => {
     }
   };
 
-  const handleSocialLogin = async (provider) => {
-    setSocialLoading(provider);
+  const GOOGLE_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID || "").trim();
+
+  const handleSocialLogin = (provider) => {
+    if (provider !== "Google") return;
     setStatusMessage({ type: "", text: "" });
 
-    try {
-      await new Promise((resolve) => setTimeout(resolve, 850));
-      setStatusMessage({
-        type: "success",
-        text: `Connected with ${provider}! Redirecting...`,
-      });
-      setTimeout(() => {
-        navigate("/");
-      }, 850);
-    } catch {
+    if (!GOOGLE_CLIENT_ID) {
       setStatusMessage({
         type: "error",
-        text: `Unable to sign in with ${provider}. Please try again.`,
+        text: "Google Client ID is not configured in Frontend/.env.",
       });
-    } finally {
+      return;
+    }
+
+    const googleOAuth = window.google?.accounts?.oauth2;
+    if (!googleOAuth) {
+      setStatusMessage({
+        type: "error",
+        text: "Google Sign-In is still loading. Please try again in a moment.",
+      });
+      return;
+    }
+
+    setSocialLoading("Google");
+
+    try {
+      const tokenClient = googleOAuth.initTokenClient({
+        client_id: GOOGLE_CLIENT_ID,
+        scope: "openid email profile",
+        callback: async (tokenResponse) => {
+          if (tokenResponse?.error || !tokenResponse?.access_token) {
+            setSocialLoading("");
+            setStatusMessage({
+              type: "error",
+              text:
+                tokenResponse?.error === "access_denied"
+                  ? "Google sign-in was cancelled."
+                  : "Unable to sign in with Google. Please try again.",
+            });
+            return;
+          }
+
+          try {
+            const res = await fetch(`${API_BASE}/auth/google`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              credentials: "include",
+              body: JSON.stringify({ accessToken: tokenResponse.access_token }),
+            });
+            const json = await res.json().catch(() => ({}));
+            if (!res.ok || !json?.success) {
+              throw new Error(json?.message || "Google sign-in failed.");
+            }
+
+            if (json.user) setStoredUser(json.user);
+            setStatusMessage({
+              type: "success",
+              text: `Welcome${json.user?.name ? `, ${json.user.name}` : ""}! Redirecting...`,
+            });
+            setTimeout(() => {
+              navigate(redirectTarget, { replace: true });
+            }, 600);
+          } catch (err) {
+            setStatusMessage({
+              type: "error",
+              text: err.message || "Unable to complete Google sign-in.",
+            });
+          } finally {
+            setSocialLoading("");
+          }
+        },
+        error_callback: () => {
+          setSocialLoading("");
+          setStatusMessage({
+            type: "error",
+            text: "Google sign-in popup was closed before completing.",
+          });
+        },
+      });
+
+      tokenClient.requestAccessToken({ prompt: "select_account" });
+    } catch {
       setSocialLoading("");
+      setStatusMessage({
+        type: "error",
+        text: "Unable to launch Google Sign-In. Please try again.",
+      });
     }
   };
 
