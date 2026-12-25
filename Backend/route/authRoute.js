@@ -4,6 +4,7 @@ const { upload } = require("../middleware/upload");
 const {
   signup,
   login,
+  googleLogin,
   logout,
   getMe,
   updateProfile,
@@ -17,6 +18,7 @@ const router = express.Router();
 
 router.post("/signup", signup);
 router.post("/login", login);
+router.post("/google", googleLogin);
 router.post("/logout", logout);
 
 router.get("/me", requireAuth, getMe);

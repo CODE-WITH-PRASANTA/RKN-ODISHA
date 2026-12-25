@@ -335,36 +335,42 @@ const Navbar = () => {
 
   /* ================= DIRECTORY LINKS ================= */
 
-  const directoryColumns = [
-    [
-      { label: "Trending", path: getCategoryLink("Trending") },
-      { label: "Politics", path: getCategoryLink("Politics") },
-      { label: "Opinions", path: getCategoryLink("Opinions") },
-      { label: "World", path: getCategoryLink("World") },
-      { label: "Media", path: getCategoryLink("Media") },
-    ],
-    [
-      { label: "Tech", path: getCategoryLink("Tech") },
-      { label: "Business", path: getCategoryLink("Business") },
-      { label: "Fashion", path: getCategoryLink("Fashion") },
-      { label: "Arts & Entertainments", path: getCategoryLink("Arts & Entertainments") },
-      { label: "Food", path: getCategoryLink("Food") },
-    ],
-    [
-      { label: "Economy", path: getCategoryLink("Economy") },
-      { label: "Finance", path: getCategoryLink("Finance") },
-      { label: "Education", path: getCategoryLink("Education") },
-      { label: "Health", path: getCategoryLink("Health") },
-      { label: "National", path: getCategoryLink("National") },
-    ],
-    [
-      { label: "Products", path: "/products" },
-      { label: "Press", path: getCategoryLink("Press") },
-      { label: "Podcasts", path: getCategoryLink("Podcasts") },
-      { label: "Gallery", path: galleryPath },
-      { label: "Weather", path: getCategoryLink("Weather") },
-    ],
-  ];
+  const allDirectoryItems = [
+    { label: "Trending", path: getCategoryLink("Trending") },
+    { label: "Odisha", path: getCategoryLink("Odisha") },
+    { label: "Local", path: getCategoryLink("Local") },
+    { label: "Anugola", path: getCategoryLink("Anugola") },
+    { label: "Chhendipada", path: getCategoryLink("Chhendipada") },
+    { label: "ରାଶିଫଳ", path: getCategoryLink("ରାଶିଫଳ") },
+    { label: "Devotional", path: getCategoryLink("Devotional") },
+    { label: "Politics", path: getCategoryLink("Politics") },
+    { label: "Crime", path: getCategoryLink("Crime") },
+    { label: "Sports", path: getCategoryLink("Sports") },
+    { label: "Entertainment", path: getCategoryLink("Entertainment") },
+    { label: "Opinions", path: getCategoryLink("Opinions") },
+    { label: "World", path: getCategoryLink("World") },
+    { label: "Media", path: getCategoryLink("Media") },
+    { label: "Tech", path: getCategoryLink("Tech") },
+    { label: "Business", path: getCategoryLink("Business") },
+    { label: "Fashion", path: getCategoryLink("Fashion") },
+    { label: "Arts & Entertainments", path: getCategoryLink("Arts & Entertainments") },
+    { label: "Food", path: getCategoryLink("Food") },
+    { label: "Economy", path: getCategoryLink("Economy") },
+    { label: "Finance", path: getCategoryLink("Finance") },
+    { label: "Education", path: getCategoryLink("Education") },
+    { label: "Health", path: getCategoryLink("Health") },
+    { label: "National", path: getCategoryLink("National") },
+    { label: "Products", path: "/products" },
+    { label: "Press", path: getCategoryLink("Press") },
+    { label: "Podcasts", path: getCategoryLink("Podcasts") },
+    { label: "Gallery", path: galleryPath },
+    { label: "Weather", path: getCategoryLink("Weather") },
+  ].sort((a, b) => a.label.localeCompare(b.label, "en", { sensitivity: "base" }));
+
+  const directoryChunk = Math.ceil(allDirectoryItems.length / 4);
+  const directoryColumns = [0, 1, 2, 3].map((col) =>
+    allDirectoryItems.slice(col * directoryChunk, (col + 1) * directoryChunk)
+  );
 
   /* ================= SIDEBAR MENUS ================= */
 
@@ -377,7 +383,16 @@ const Navbar = () => {
     ],
 
     Categories: [
+      { label: "Odisha", path: getCategoryLink("Odisha") },
+      { label: "Local", path: getCategoryLink("Local") },
+      { label: "Anugola", path: getCategoryLink("Anugola") },
+      { label: "Chhendipada", path: getCategoryLink("Chhendipada") },
+      { label: "ରାଶିଫଳ", path: getCategoryLink("ରାଶିଫଳ") },
+      { label: "Devotional", path: getCategoryLink("Devotional") },
       { label: "Politics", path: getCategoryLink("Politics") },
+      { label: "Crime", path: getCategoryLink("Crime") },
+      { label: "Sports", path: getCategoryLink("Sports") },
+      { label: "Entertainment", path: getCategoryLink("Entertainment") },
       { label: "Opinions", path: getCategoryLink("Opinions") },
       { label: "World", path: getCategoryLink("World") },
       { label: "Media", path: getCategoryLink("Media") },
@@ -388,7 +403,7 @@ const Navbar = () => {
       { label: "Arts & Entertainments", path: getCategoryLink("Arts & Entertainments") },
       { label: "Food", path: getCategoryLink("Food") },
       { label: "Products", path: "/products" },
-    ],
+    ].sort((a, b) => a.label.localeCompare(b.label, "en", { sensitivity: "base" })),
 
     Shop: [
       { label: "All Store Products", path: "/products" },
@@ -1039,8 +1054,9 @@ const Navbar = () => {
               </button>
 
               <Link
-                to="/live"
+                to="/"
                 className="Navbar-live-pill Navbar-live-desktop"
+                aria-label="Go to Home Page"
               >
                 <span className="Navbar-live-dot" aria-hidden="true"></span>
                 <span>Live</span>
@@ -1064,8 +1080,9 @@ const Navbar = () => {
             <div className="Navbar-right">
 
               <Link
-                to="/live"
+                to="/"
                 className="Navbar-live-pill Navbar-live-mobile"
+                aria-label="Go to Home Page"
               >
                 <span className="Navbar-live-dot" aria-hidden="true"></span>
                 <span>Live</span>
@@ -1174,78 +1191,24 @@ const Navbar = () => {
 
         </div>
 
-        {/* SIDEBAR SEARCH */}
-
-        <form
-          className="Navbar-sidebar-search"
-          onSubmit={handleSidebarSearchSubmit}
-        >
-          <SearchIcon
-            size={17}
-            className="Navbar-sidebar-search-icon"
-          />
-
-          <input
-            type="text"
-            value={sidebarSearchQuery}
-            onChange={(e) =>
-              setSidebarSearchQuery(e.target.value)
-            }
-            placeholder="Search.."
-            className="Navbar-sidebar-search-input"
-          />
-        </form>
-
         {/* SIDEBAR NAVIGATION */}
 
-        <nav className="Navbar-sidebar-nav">
+        <nav className="Navbar-sidebar-nav" aria-label="Mobile menu">
 
-          {/* HOMEPAGES */}
-
-          <div
-            className={`Navbar-sidebar-group ${
-              sidebarAccordion === "Homepages" ? "is-open" : ""
-            }`}
+          <Link
+            to="/"
+            className="Navbar-sidebar-item"
+            onClick={closeSidebar}
           >
-            <button
-              type="button"
-              className={`Navbar-sidebar-item ${
-                sidebarAccordion === "Homepages" ? "is-active" : ""
-              }`}
-              onClick={() => toggleSidebarAccordion("Homepages")}
-              aria-expanded={sidebarAccordion === "Homepages"}
-            >
-              <span>Homepages</span>
-              <ChevronLeftIcon
-                expanded={sidebarAccordion === "Homepages"}
-              />
-            </button>
-
-            <div
-              className={`Navbar-sidebar-collapse ${
-                sidebarAccordion === "Homepages" ? "is-open" : ""
-              }`}
-            >
-              <div className="Navbar-sidebar-collapse-inner">
-                <ul className="Navbar-sidebar-sublist">
-                  {sidebarDropdownMenus.Homepages.map((item) => (
-                    <li key={`${item.label}-${item.path}`}>
-                      <Link to={item.path} onClick={closeSidebar}>
-                        {item.label}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-          </div>
+            <span>Home</span>
+          </Link>
 
           <Link
             to={getCategoryLink("Latest")}
             className="Navbar-sidebar-item"
             onClick={closeSidebar}
           >
-            <span>Latest</span>
+            <span>Latest News</span>
           </Link>
 
           <Link
@@ -1257,13 +1220,21 @@ const Navbar = () => {
           </Link>
 
           <Link
-            to="/live"
+            to="/gallery"
             className="Navbar-sidebar-item"
             onClick={closeSidebar}
           >
+            <span>Gallery</span>
+          </Link>
+
+          <Link
+            to="/"
+            className="Navbar-sidebar-item Navbar-sidebar-item--live"
+            onClick={closeSidebar}
+          >
             <span className="Navbar-sidebar-live-label">
-              Live TV
               <span className="Navbar-live-dot" aria-hidden="true"></span>
+              Live
             </span>
           </Link>
 
@@ -1294,7 +1265,7 @@ const Navbar = () => {
               }`}
             >
               <div className="Navbar-sidebar-collapse-inner">
-                <ul className="Navbar-sidebar-sublist">
+                <ul className="Navbar-sidebar-sublist Navbar-sidebar-sublist--grid">
                   {sidebarDropdownMenus.Categories.map((item) => (
                     <li key={`${item.label}-${item.path}`}>
                       <Link to={item.path} onClick={closeSidebar}>
@@ -1347,119 +1318,93 @@ const Navbar = () => {
             </div>
           </div>
 
-          {/* ACCOUNT */}
-
-          <div
-            className={`Navbar-sidebar-group ${
-              sidebarAccordion === "Account" ? "is-open" : ""
-            }`}
-          >
-            <button
-              type="button"
-              className={`Navbar-sidebar-item ${
-                sidebarAccordion === "Account" ? "is-active" : ""
-              }`}
-              onClick={() => toggleSidebarAccordion("Account")}
-              aria-expanded={sidebarAccordion === "Account"}
-            >
-              <span>Account</span>
-              <ChevronLeftIcon
-                expanded={sidebarAccordion === "Account"}
-              />
-            </button>
-
-            <div
-              className={`Navbar-sidebar-collapse ${
-                sidebarAccordion === "Account" ? "is-open" : ""
-              }`}
-            >
-              <div className="Navbar-sidebar-collapse-inner">
-                <ul className="Navbar-sidebar-sublist">
-                  {sidebarDropdownMenus.Account.map((item) => (
-                    <li key={`${item.label}-${item.path}`}>
-                      <Link to={item.path} onClick={closeSidebar}>
-                        {item.label}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-          </div>
-
           <Link
             to="/cart"
             className="Navbar-sidebar-item"
             onClick={closeSidebar}
           >
             <span>Cart</span>
+            {cartCount > 0 && (
+              <span className="Navbar-sidebar-badge">{cartCount}</span>
+            )}
           </Link>
 
         </nav>
 
-        {/* AUTH LINKS */}
+        {/* AUTH BUTTONS */}
 
         <div className="Navbar-sidebar-auth">
           <Link
             to="/login"
-            className="Navbar-sidebar-auth-link"
+            className="Navbar-sidebar-auth-btn Navbar-sidebar-auth-btn--primary"
             onClick={closeSidebar}
           >
-            Sign in
+            Sign In
           </Link>
 
           <Link
             to="/signup"
-            className="Navbar-sidebar-auth-link"
+            className="Navbar-sidebar-auth-btn Navbar-sidebar-auth-btn--outline"
             onClick={closeSidebar}
           >
-            Create an account
+            Create Account
           </Link>
         </div>
 
         {/* SOCIAL LINKS */}
 
         <div className="Navbar-sidebar-socials">
-
-          <Link
-            to={articlePath}
-            aria-label="Media"
-            className="Navbar-sidebar-social"
-            onClick={closeSidebar}
-          >
-            <GlobeIcon />
-          </Link>
-
           <a
-            href="https://x.com"
+            href="https://facebook.com"
             target="_blank"
-            rel="noreferrer"
-            aria-label="X"
-            className="Navbar-sidebar-social"
+            rel="noopener noreferrer"
+            aria-label="Facebook"
+            className="Navbar-sidebar-social is-facebook"
           >
-            <XSocialIcon size={16} />
+            <FacebookIcon size={15} />
           </a>
 
           <a
             href="https://instagram.com"
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             aria-label="Instagram"
-            className="Navbar-sidebar-social"
+            className="Navbar-sidebar-social is-instagram"
           >
-            <InstagramIcon size={18} />
+            <InstagramIcon size={16} />
+          </a>
+
+          <a
+            href="https://wa.me/918260485027"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="WhatsApp"
+            className="Navbar-sidebar-social is-whatsapp"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0012.04 2zm0 18.15c-1.49 0-2.94-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.19 8.19 0 01-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24 2.2 0 4.27.86 5.82 2.42a8.18 8.18 0 012.41 5.83c.01 4.54-3.69 8.23-8.22 8.23zm4.51-6.17c-.25-.12-1.47-.72-1.7-.81-.23-.08-.39-.12-.56.12-.17.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-2-1.23-.74-.66-1.24-1.47-1.39-1.72-.14-.25-.02-.38.11-.5.11-.11.25-.29.37-.43.12-.14.17-.25.25-.41.08-.17.04-.31-.02-.43s-.56-1.34-.76-1.84c-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.22.25-.86.84-.86 2.05s.88 2.38 1 2.55c.12.17 1.73 2.65 4.2 3.71.59.25 1.05.4 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.68-1.18.21-.58.21-1.07.14-1.18-.06-.12-.22-.19-.47-.31z" />
+            </svg>
+          </a>
+
+          <a
+            href="https://x.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="X"
+            className="Navbar-sidebar-social is-x"
+          >
+            <XSocialIcon size={14} />
           </a>
 
           <a
             href="https://youtube.com"
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             aria-label="YouTube"
-            className="Navbar-sidebar-social"
+            className="Navbar-sidebar-social is-youtube"
           >
-            <YoutubeIcon size={19} />
+            <YoutubeIcon size={17} />
           </a>
-
         </div>
 
       </aside>

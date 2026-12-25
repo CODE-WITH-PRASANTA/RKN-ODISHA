@@ -33,9 +33,9 @@ const FloatingIcons = () => {
   };
 
   // RKN Odisha contact details
-  const displayNumber = "+91 72053 03511";
-  const callNumber = "+917205303511";
-  const whatsappNumber = "917205303511";
+  const displayNumber = "+91 82604 85027";
+  const callNumber = "+918260485027";
+  const whatsappNumber = "918260485027";
   const whatsappMessage = encodeURIComponent(
     "Hello RKN Odisha! I would like to get in touch with your news team."
   );

@@ -3,7 +3,8 @@ import AnalysisMain from '../../Components/AnalysisMain/AnalysisMain'
 import AnalysisTwo from '../../Components/AnalysisTwo/AnalysisTwo'
 import AnalysisThree from '../../Components/AnalysisThree/AnalysisThree'
 
-const API_ANALYTICS = 'http://localhost:5000/api/analytics'
+const BASE_API = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api'
+const API_ANALYTICS = `${BASE_API}/analytics`
 const PALETTE = ['#f5092f', '#1668f5', '#ff9500', '#07a455', '#8b5cf6', '#06b6d4']
 
 const Analysis = () => {

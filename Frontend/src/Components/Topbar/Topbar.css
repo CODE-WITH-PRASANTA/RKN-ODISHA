@@ -1,111 +1,275 @@
 /* =========================================
-   Topbar Component Styles
+   Topbar (Premium Breaking News Broadcast Bar)
    ========================================= */
 
 .Topbar {
   width: 100%;
-  background-color: #c2181b;
+  min-height: 44px;
+  background: linear-gradient(90deg, #8b0d12 0%, #c1161c 45%, #a91016 100%);
   color: #ffffff;
-  overflow: hidden;
   position: relative;
   z-index: 900;
-  height: 44px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  overflow: hidden;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 3px 14px rgba(0, 0, 0, 0.18);
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
-.Topbar-container {
+.Topbar-inner {
   width: 100%;
   height: 44px;
   display: flex;
   align-items: center;
+  position: relative;
+}
+
+/* Fixed Left Broadcast Badge */
+.Topbar-label {
+  flex-shrink: 0;
+  height: 100%;
+  padding: 0 22px 0 18px;
+  background: linear-gradient(135deg, #16161a 0%, #261013 100%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.3px;
+  text-transform: uppercase;
+  color: #ffffff;
+  position: relative;
+  z-index: 3;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+  padding-right: 26px;
+}
+
+.Topbar-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ff3b30;
+  box-shadow: 0 0 0 0 rgba(255, 59, 48, 0.8);
+  animation: Topbar-pulse 1.8s ease-out infinite;
+  flex-shrink: 0;
+}
+
+@keyframes Topbar-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(255, 59, 48, 0.8);
+  }
+  70% {
+    box-shadow: 0 0 0 7px rgba(255, 59, 48, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 59, 48, 0);
+  }
+}
+
+/* Single Spotlight Stage */
+.Topbar-stage {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 18px;
+  display: flex;
+  align-items: center;
   overflow: hidden;
   position: relative;
 }
 
-/* Subtle left & right fade masks for a polished edge transition */
-.Topbar-container::before,
-.Topbar-container::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  width: 36px;
-  height: 100%;
-  z-index: 2;
-  pointer-events: none;
-}
-
-.Topbar-container::before {
-  left: 0;
-  background: linear-gradient(to right, #c2181b 15%, rgba(194, 24, 27, 0));
-}
-
-.Topbar-container::after {
-  right: 0;
-  background: linear-gradient(to left, #c2181b 15%, rgba(194, 24, 27, 0));
-}
-
-/* Smooth continuous ticker track */
-.Topbar-track {
+.Topbar-slide {
+  width: 100%;
+  min-width: 0;
   display: flex;
   align-items: center;
-  width: max-content;
-  will-change: transform;
-  animation: Topbar-scroll 34s linear infinite;
+  animation: Topbar-slideIn 0.42s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Pause smoothly when a user hovers to read or click a headline */
-.Topbar:hover .Topbar-track {
-  animation-play-state: paused;
+@keyframes Topbar-slideIn {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-.Topbar-item {
+.Topbar-link,
+.Topbar-text {
   display: inline-flex;
   align-items: center;
-  white-space: nowrap;
+  gap: 10px;
+  max-width: 100%;
+  min-width: 0;
+  color: #ffffff;
+  text-decoration: none;
+  line-height: 1.2;
 }
 
 .Topbar-link {
-  color: #ffffff;
-  text-decoration: none;
-  font-size: 14.5px;
-  font-weight: 500;
-  letter-spacing: 0.2px;
-  line-height: 1;
-  transition: opacity 0.2s ease, transform 0.2s ease;
+  cursor: pointer;
 }
 
-.Topbar-link:hover {
-  opacity: 0.85;
+.Topbar-link:hover .Topbar-title {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
 
-/* Soft circular separator dot */
-.Topbar-dot {
-  display: inline-block;
+.Topbar-link:hover .Topbar-cta {
+  background: rgba(255, 255, 255, 0.28);
+  transform: translateY(-1px);
+}
+
+.Topbar-category {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+  color: #fff8f8;
+  backdrop-filter: blur(4px);
+}
+
+.Topbar-title {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #ffffff;
+}
+
+.Topbar-desc {
+  font-size: 13px;
+  font-weight: 400;
+  color: rgba(255, 244, 244, 0.86);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  flex-shrink: 1;
+}
+
+.Topbar-cta {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  font-size: 11px;
+  font-weight: 600;
+  color: #ffffff;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+/* Right Controls / Single Live Pill */
+.Topbar-controls {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 16px 0 8px;
+}
+
+.Topbar-counter {
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.82);
+  margin-right: 4px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.Topbar-navBtn {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(0, 0, 0, 0.18);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+
+.Topbar-navBtn:hover {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.55);
+  transform: scale(1.05);
+}
+
+.Topbar-navBtn:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.Topbar-liveTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: #fff6f6;
+  white-space: nowrap;
+}
+
+.Topbar-liveTagDot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background-color: rgba(255, 255, 255, 0.45);
-  margin: 0 22px;
-  flex-shrink: 0;
+  background: #ffea00;
+  box-shadow: 0 0 6px rgba(255, 234, 0, 0.8);
 }
 
-/* Seamless GPU-accelerated keyframe animation */
-@keyframes Topbar-scroll {
-  0% {
-    transform: translate3d(0, 0, 0);
+/* Auto-advance bottom progress indicator */
+.Topbar-progress {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  width: 100%;
+  background: linear-gradient(90deg, rgba(255, 234, 0, 0.45), rgba(255, 255, 255, 0.9));
+  transform-origin: left center;
+  animation: Topbar-progress linear forwards;
+  pointer-events: none;
+}
+
+@keyframes Topbar-progress {
+  from {
+    transform: scaleX(0);
   }
-  100% {
-    transform: translate3d(-50%, 0, 0);
+  to {
+    transform: scaleX(1);
   }
 }
 
-/* Accessibility: respect reduced motion settings */
+/* Accessibility */
 @media (prefers-reduced-motion: reduce) {
-  .Topbar-track {
+  .Topbar-slide,
+  .Topbar-live-dot,
+  .Topbar-progress {
     animation: none;
   }
 }
@@ -115,77 +279,91 @@
    ========================================= */
 
 @media (max-width: 1024px) {
-  .Topbar {
-    max-height: 40px;
-  }
-
-  .Topbar-container {
+  .Topbar-inner {
     height: 40px;
   }
 
-  .Topbar-link {
-    font-size: 14px;
+  .Topbar {
+    min-height: 40px;
   }
 
-  .Topbar-dot {
-    margin: 0 18px;
+  .Topbar-desc {
+    display: none;
   }
 }
 
 @media (max-width: 768px) {
-  .Topbar {
-    max-height: 38px;
-  }
-
-  .Topbar-container {
+  .Topbar-inner {
     height: 38px;
   }
 
-  .Topbar-track {
-    animation-duration: 28s;
+  .Topbar {
+    min-height: 38px;
   }
 
-  .Topbar-link {
-    font-size: 13.5px;
+  .Topbar-label {
+    padding: 0 18px 0 11px;
+    font-size: 9.8px;
+    letter-spacing: 0.9px;
+    gap: 6px;
   }
 
-  .Topbar-dot {
-    width: 5px;
-    height: 5px;
-    margin: 0 15px;
+  .Topbar-stage {
+    padding: 0 10px;
   }
 
-  .Topbar-container::before,
-  .Topbar-container::after {
-    width: 20px;
+  .Topbar-title {
+    font-size: 13px;
+  }
+
+  .Topbar-category {
+    font-size: 9px;
+    padding: 2px 6px;
+  }
+
+  .Topbar-cta {
+    display: none;
+  }
+
+  .Topbar-liveTag {
+    display: none;
+  }
+
+  .Topbar-controls {
+    padding: 0 10px 0 4px;
+    gap: 4px;
+  }
+
+  .Topbar-counter {
+    display: none;
+  }
+
+  .Topbar-navBtn {
+    width: 24px;
+    height: 24px;
   }
 }
 
 @media (max-width: 480px) {
+  .Topbar-inner {
+    height: 36px;
+  }
+
   .Topbar {
-    max-height: 34px;
+    min-height: 36px;
   }
 
-  .Topbar-container {
-    height: 34px;
+  .Topbar-title {
+    font-size: 12.2px;
   }
 
-  .Topbar-track {
-    animation-duration: 24s;
+  .Topbar-label {
+    padding: 0 16px 0 9px;
+    font-size: 9.2px;
   }
 
-  .Topbar-link {
-    font-size: 12.5px;
-  }
-
-  .Topbar-dot {
-    width: 4px;
-    height: 4px;
-    margin: 0 12px;
-  }
-
-  .Topbar-container::before,
-  .Topbar-container::after {
-    width: 14px;
+  .Topbar-live-dot {
+    width: 6px;
+    height: 6px;
   }
 }

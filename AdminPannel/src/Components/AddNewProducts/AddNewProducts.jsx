@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import './AddNewProducts.css'
 
 const BASE_API = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api'
+const R2_PUBLIC_URL = (import.meta.env.VITE_R2_PUBLIC_URL || 'https://pub-ca88a684069d4094b5da71b608770188.r2.dev').replace(/\/+$/, '')
 const PRODUCTS_API = `${BASE_API}/products`
 const PRODUCT_CATEGORIES_API = `${BASE_API}/product-categories?status=Active`
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
@@ -34,8 +35,12 @@ const useOutside = (ref, close) => useEffect(() => {
 
 const toCategoryImg = img => {
   if (!img) return ''
-  if (img.startsWith('http') || img.startsWith('data:') || img.startsWith('blob:')) return img
-  return `http://localhost:5000${img.startsWith('/') ? '' : '/'}${img}`
+  const s = String(img).trim()
+  if (/^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?\/uploads\//i.test(s)) {
+    return s.replace(/^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?\/uploads\//i, `${R2_PUBLIC_URL}/uploads/`)
+  }
+  if (s.startsWith('http') || s.startsWith('data:') || s.startsWith('blob:')) return s
+  return `${R2_PUBLIC_URL}${s.startsWith('/') ? '' : '/'}${s}`
 }
 
 const Dropdown = ({ value, options, onChange, placeholder, label = v => v, showImage = false }) => {

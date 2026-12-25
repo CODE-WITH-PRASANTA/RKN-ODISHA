@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import "./ProductCategories.css";
 
-const API_URL = import.meta.env.VITE_PRODUCT_CATEGORIES_API_URL || "http://localhost:5000/api/product-categories";
+const BASE_API = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
+const API_URL = `${BASE_API}/product-categories`;
 const blank = { name: "", slug: "", description: "", image: "", status: "Active" };
 
 const slugify = (text) =>

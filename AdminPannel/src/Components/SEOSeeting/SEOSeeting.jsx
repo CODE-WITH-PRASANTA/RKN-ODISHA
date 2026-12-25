@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react'
 import './SEOSeeting.css'
 
-const API_SEO = 'http://localhost:5000/api/seo'
+const BASE_API = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api'
+const API_SEO = `${BASE_API}/seo`
 
 const DEFAULTS = {
   title: '',
