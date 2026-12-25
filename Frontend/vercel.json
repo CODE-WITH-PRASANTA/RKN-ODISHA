@@ -1,0 +1,19 @@
+{
+  "rewrites": [
+    {
+      "source": "/:category/:slug",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(facebookexternalhit|Facebot|WhatsApp|Twitterbot|LinkedInBot|TelegramBot|Slackbot|Discordbot|Pinterest).*"
+        }
+      ],
+      "destination": "https://backend.rknodisha.in/api/og/article?category=:category&slug=:slug"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}
