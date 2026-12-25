@@ -4,7 +4,11 @@ const { processImage, removeUploadedFile } = require("../middleware/upload");
 
 const getBreakingNews = async (req, res) => {
   try {
-    const items = await BreakingNews.find().sort({ date: -1, createdAt: -1 });
+    const filter = {};
+    if (req.query.status === "Active" || req.query.status === "Inactive") {
+      filter.status = req.query.status;
+    }
+    const items = await BreakingNews.find(filter).sort({ date: -1, createdAt: -1 });
     res.json(items);
   } catch (error) {
     res.status(500).json({ message: "Failed to fetch breaking news", error: error.message });
@@ -47,6 +51,7 @@ const createBreakingNews = async (req, res) => {
 
     const item = await BreakingNews.create({
       title,
+      url: (req.body.url || req.body.link || "").trim(),
       category,
       description,
       image: imageUrl,
@@ -77,6 +82,9 @@ const updateBreakingNews = async (req, res) => {
       const title = req.body.title.trim();
       if (!title) return res.status(400).json({ message: "News title is required" });
       item.title = title;
+    }
+    if (req.body.url !== undefined || req.body.link !== undefined) {
+      item.url = (req.body.url ?? req.body.link ?? "").trim();
     }
     if (req.body.category !== undefined) {
       const category = req.body.category.trim();

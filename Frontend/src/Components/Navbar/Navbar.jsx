@@ -335,36 +335,42 @@ const Navbar = () => {
 
   /* ================= DIRECTORY LINKS ================= */
 
-  const directoryColumns = [
-    [
-      { label: "Trending", path: getCategoryLink("Trending") },
-      { label: "Politics", path: getCategoryLink("Politics") },
-      { label: "Opinions", path: getCategoryLink("Opinions") },
-      { label: "World", path: getCategoryLink("World") },
-      { label: "Media", path: getCategoryLink("Media") },
-    ],
-    [
-      { label: "Tech", path: getCategoryLink("Tech") },
-      { label: "Business", path: getCategoryLink("Business") },
-      { label: "Fashion", path: getCategoryLink("Fashion") },
-      { label: "Arts & Entertainments", path: getCategoryLink("Arts & Entertainments") },
-      { label: "Food", path: getCategoryLink("Food") },
-    ],
-    [
-      { label: "Economy", path: getCategoryLink("Economy") },
-      { label: "Finance", path: getCategoryLink("Finance") },
-      { label: "Education", path: getCategoryLink("Education") },
-      { label: "Health", path: getCategoryLink("Health") },
-      { label: "National", path: getCategoryLink("National") },
-    ],
-    [
-      { label: "Products", path: "/products" },
-      { label: "Press", path: getCategoryLink("Press") },
-      { label: "Podcasts", path: getCategoryLink("Podcasts") },
-      { label: "Gallery", path: galleryPath },
-      { label: "Weather", path: getCategoryLink("Weather") },
-    ],
-  ];
+  const allDirectoryItems = [
+    { label: "Trending", path: getCategoryLink("Trending") },
+    { label: "Odisha", path: getCategoryLink("Odisha") },
+    { label: "Local", path: getCategoryLink("Local") },
+    { label: "Anugola", path: getCategoryLink("Anugola") },
+    { label: "Chhendipada", path: getCategoryLink("Chhendipada") },
+    { label: "ରାଶିଫଳ", path: getCategoryLink("ରାଶିଫଳ") },
+    { label: "Devotional", path: getCategoryLink("Devotional") },
+    { label: "Politics", path: getCategoryLink("Politics") },
+    { label: "Crime", path: getCategoryLink("Crime") },
+    { label: "Sports", path: getCategoryLink("Sports") },
+    { label: "Entertainment", path: getCategoryLink("Entertainment") },
+    { label: "Opinions", path: getCategoryLink("Opinions") },
+    { label: "World", path: getCategoryLink("World") },
+    { label: "Media", path: getCategoryLink("Media") },
+    { label: "Tech", path: getCategoryLink("Tech") },
+    { label: "Business", path: getCategoryLink("Business") },
+    { label: "Fashion", path: getCategoryLink("Fashion") },
+    { label: "Arts & Entertainments", path: getCategoryLink("Arts & Entertainments") },
+    { label: "Food", path: getCategoryLink("Food") },
+    { label: "Economy", path: getCategoryLink("Economy") },
+    { label: "Finance", path: getCategoryLink("Finance") },
+    { label: "Education", path: getCategoryLink("Education") },
+    { label: "Health", path: getCategoryLink("Health") },
+    { label: "National", path: getCategoryLink("National") },
+    { label: "Products", path: "/products" },
+    { label: "Press", path: getCategoryLink("Press") },
+    { label: "Podcasts", path: getCategoryLink("Podcasts") },
+    { label: "Gallery", path: galleryPath },
+    { label: "Weather", path: getCategoryLink("Weather") },
+  ].sort((a, b) => a.label.localeCompare(b.label, "en", { sensitivity: "base" }));
+
+  const directoryChunk = Math.ceil(allDirectoryItems.length / 4);
+  const directoryColumns = [0, 1, 2, 3].map((col) =>
+    allDirectoryItems.slice(col * directoryChunk, (col + 1) * directoryChunk)
+  );
 
   /* ================= SIDEBAR MENUS ================= */
 
@@ -377,7 +383,16 @@ const Navbar = () => {
     ],
 
     Categories: [
+      { label: "Odisha", path: getCategoryLink("Odisha") },
+      { label: "Local", path: getCategoryLink("Local") },
+      { label: "Anugola", path: getCategoryLink("Anugola") },
+      { label: "Chhendipada", path: getCategoryLink("Chhendipada") },
+      { label: "ରାଶିଫଳ", path: getCategoryLink("ରାଶିଫଳ") },
+      { label: "Devotional", path: getCategoryLink("Devotional") },
       { label: "Politics", path: getCategoryLink("Politics") },
+      { label: "Crime", path: getCategoryLink("Crime") },
+      { label: "Sports", path: getCategoryLink("Sports") },
+      { label: "Entertainment", path: getCategoryLink("Entertainment") },
       { label: "Opinions", path: getCategoryLink("Opinions") },
       { label: "World", path: getCategoryLink("World") },
       { label: "Media", path: getCategoryLink("Media") },
@@ -388,7 +403,7 @@ const Navbar = () => {
       { label: "Arts & Entertainments", path: getCategoryLink("Arts & Entertainments") },
       { label: "Food", path: getCategoryLink("Food") },
       { label: "Products", path: "/products" },
-    ],
+    ].sort((a, b) => a.label.localeCompare(b.label, "en", { sensitivity: "base" })),
 
     Shop: [
       { label: "All Store Products", path: "/products" },
@@ -1039,8 +1054,9 @@ const Navbar = () => {
               </button>
 
               <Link
-                to="/live"
+                to="/"
                 className="Navbar-live-pill Navbar-live-desktop"
+                aria-label="Go to Home Page"
               >
                 <span className="Navbar-live-dot" aria-hidden="true"></span>
                 <span>Live</span>
@@ -1064,8 +1080,9 @@ const Navbar = () => {
             <div className="Navbar-right">
 
               <Link
-                to="/live"
+                to="/"
                 className="Navbar-live-pill Navbar-live-mobile"
+                aria-label="Go to Home Page"
               >
                 <span className="Navbar-live-dot" aria-hidden="true"></span>
                 <span>Live</span>
@@ -1257,7 +1274,7 @@ const Navbar = () => {
           </Link>
 
           <Link
-            to="/live"
+            to="/"
             className="Navbar-sidebar-item"
             onClick={closeSidebar}
           >

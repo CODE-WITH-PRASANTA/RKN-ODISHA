@@ -181,28 +181,38 @@ export function formatDisplayDate(item) {
 
 export const slugifyNews = (text = "") =>
   String(text || "")
+    .normalize("NFC")
     .toLowerCase()
     .trim()
     .replace(/&amp;/g, "and")
     .replace(/&/g, "and")
-    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, "-")
     .replace(/^-+|-+$/g, "") || "news";
 
 export function findArticleBySlug(list = [], category = "", slug = "") {
-  const targetSlug = slugifyNews(slug);
+  const safeDecode = (v) => {
+    try {
+      return decodeURIComponent(String(v || ""));
+    } catch {
+      return String(v || "");
+    }
+  };
+  const decodedSlug = safeDecode(slug);
+  const decodedCategory = safeDecode(category);
+  const targetSlug = slugifyNews(decodedSlug);
   if (!targetSlug) return null;
-  const inCat = category ? filterNewsByCategory(list, category) : list;
+  const inCat = decodedCategory ? filterNewsByCategory(list, decodedCategory) : list;
   const exactInCat = inCat.find(
     (item) =>
       slugifyNews(item.title) === targetSlug ||
-      String(item._id || item.id) === String(slug)
+      String(item._id || item.id) === String(decodedSlug)
   );
   if (exactInCat) return exactInCat;
   return (
     list.find(
       (item) =>
         slugifyNews(item.title) === targetSlug ||
-        String(item._id || item.id) === String(slug)
+        String(item._id || item.id) === String(decodedSlug)
     ) || null
   );
 }
@@ -213,8 +223,9 @@ export function getArticleLink(item) {
   const id = item._id || item.id;
   if (!id && !item.title) return "/article";
   const catSlug = slugifyNews(item.category || "news");
-  const titleSlug = slugifyNews(item.title || id);
-  return `/${catSlug}/${titleSlug}`;
+  const titleSlug = item.title ? slugifyNews(item.title) : String(id);
+  const finalSlug = titleSlug === "news" && id ? String(id) : titleSlug;
+  return `/${catSlug}/${finalSlug}`;
 }
 
 export function getCategoryLink(category = "") {

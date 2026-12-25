@@ -7,6 +7,11 @@ const breakingNewsSchema = new mongoose.Schema(
       required: [true, "News title is required"],
       trim: true,
     },
+    url: {
+      type: String,
+      default: "",
+      trim: true,
+    },
     category: {
       type: String,
       required: [true, "Category is required"],

@@ -265,7 +265,7 @@ const HomeMain = () => {
         )}
 
         {/* ================= MAIN SPLIT: HERO SLIDER + SPONSORED RAIL ================= */}
-        <div className="HomeMain-content-grid">
+        <div className={`HomeMain-content-grid ${mappedAds.length > 0 ? '' : 'HomeMain-content-grid--full'}`}>
           {/* Left / Center Big Screen Auto-Changing Showcase */}
           <div
             className="HomeMain-hero"
@@ -368,16 +368,16 @@ const HomeMain = () => {
             </div>
           </div>
 
-          {/* Right Sponsored Promo Column */}
-          <aside
-            className="HomeMain-sponsored"
-            aria-label="Sponsored feature"
-            onMouseEnter={() => setSponsoredPaused(true)}
-            onMouseLeave={() => setSponsoredPaused(false)}
-          >
-            <span className="HomeMain-sponsored-tag">SPONSORED</span>
+          {/* Right Sponsored Promo Column (hidden when there are no active ads) */}
+          {mappedAds.length > 0 && (
+            <aside
+              className="HomeMain-sponsored"
+              aria-label="Sponsored feature"
+              onMouseEnter={() => setSponsoredPaused(true)}
+              onMouseLeave={() => setSponsoredPaused(false)}
+            >
+              <span className="HomeMain-sponsored-tag">SPONSORED</span>
 
-            {mappedAds.length > 0 ? (
               <div className="HomeMain-promo-card HomeMain-promo-card--fresh">
                 <div className="HomeMain-promo-viewport">
                   <div
@@ -418,12 +418,8 @@ const HomeMain = () => {
                   </div>
                 </div>
               </div>
-            ) : (
-              <div className="HomeMain-promo-card HomeMain-promo-card--ads" style={{ justifyContent: 'center', color: '#94a3b8', fontSize: '13px' }}>
-                {adsLoaded ? 'No active advertisements.' : 'Loading advertisements...'}
-              </div>
-            )}
-          </aside>
+            </aside>
+          )}
         </div>
       </div>
     </section>

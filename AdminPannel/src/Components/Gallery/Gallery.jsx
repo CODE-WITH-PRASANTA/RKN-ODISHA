@@ -11,10 +11,14 @@ const MAX_SIZE = 10 * 1024 * 1024;
 const TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 const STATUSES = ["All", "Active", "Inactive"];
 const GALLERY_CATEGORIES = [
-  "Latest", "Trending", "Politics", "Opinions", "World", "Media", "Tech", "Business",
+  "Latest", "Trending", "Politics", "Crime", "Sports", "Entertainment",
+  "Odisha", "Local", "Anugola", "Chhendipada", "ରାଶିଫଳ", "Devotional",
+  "Opinions", "World", "Media", "Tech", "Business",
   "Fashion", "Gallery", "Arts & Entertainments", "Food", "Economy", "Finance",
   "Education", "Health", "National", "Products", "Press", "Podcasts", "Weather",
-].map((name) => ({ value: name, label: name }));
+]
+  .sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" }))
+  .map((name) => ({ value: name, label: name }));
 
 const assetUrl = (p) => {
   if (!p) return "";

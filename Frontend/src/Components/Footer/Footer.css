@@ -111,28 +111,77 @@
 .Footer-socials {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 10px;
 }
 
 .Footer-social-btn {
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
-  background-color: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  color: #f3f4f6;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background-color: #1e293b;
+  border: none;
+  color: #ffffff;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   text-decoration: none;
-  transition: background-color 0.22s ease, border-color 0.22s ease, transform 0.22s ease, color 0.22s ease;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.25);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.2s ease,
+    filter 0.2s ease;
 }
 
 .Footer-social-btn:hover {
-  background-color: #c81016;
-  border-color: #c81016;
+  transform: translateY(-3px) scale(1.04);
+  filter: brightness(1.08);
   color: #ffffff;
-  transform: translateY(-2px);
+}
+
+.Footer-social-btn--facebook {
+  background: #1877f2;
+  box-shadow: 0 6px 16px rgba(24, 119, 242, 0.32);
+}
+
+.Footer-social-btn--facebook:hover {
+  box-shadow: 0 10px 22px rgba(24, 119, 242, 0.45);
+}
+
+.Footer-social-btn--instagram {
+  background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285aeb 90%);
+  box-shadow: 0 6px 16px rgba(214, 36, 159, 0.3);
+}
+
+.Footer-social-btn--instagram:hover {
+  box-shadow: 0 10px 22px rgba(214, 36, 159, 0.45);
+}
+
+.Footer-social-btn--whatsapp {
+  background: #25d366;
+  box-shadow: 0 6px 16px rgba(37, 211, 102, 0.32);
+}
+
+.Footer-social-btn--whatsapp:hover {
+  box-shadow: 0 10px 22px rgba(37, 211, 102, 0.45);
+}
+
+.Footer-social-btn--x {
+  background: #000000;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+}
+
+.Footer-social-btn--x:hover {
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.55);
+}
+
+.Footer-social-btn--youtube {
+  background: #ff0000;
+  box-shadow: 0 6px 16px rgba(255, 0, 0, 0.32);
+}
+
+.Footer-social-btn--youtube:hover {
+  box-shadow: 0 10px 22px rgba(255, 0, 0, 0.45);
 }
 
 /* Navigation Columns */

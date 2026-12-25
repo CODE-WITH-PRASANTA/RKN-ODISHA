@@ -308,15 +308,15 @@ const HomeLatest = () => {
                 transform: `translate3d(0, ${railOffset}px, 0)`,
               }}
             >
-              {/* 1. Sponsored Promo Box */}
-              <div
-                className="HomeLatest-sponsor-box"
-                onMouseEnter={() => setAdPaused(true)}
-                onMouseLeave={() => setAdPaused(false)}
-              >
-                <span className="HomeLatest-sponsor-label">SPONSORED</span>
+              {/* 1. Sponsored Promo Box (hidden when there are no active ads) */}
+              {mappedAds.length > 0 && (
+                <div
+                  className="HomeLatest-sponsor-box"
+                  onMouseEnter={() => setAdPaused(true)}
+                  onMouseLeave={() => setAdPaused(false)}
+                >
+                  <span className="HomeLatest-sponsor-label">SPONSORED</span>
 
-                {mappedAds.length > 0 ? (
                   <div className="HomeLatest-promo-card HomeLatest-promo-card--fresh">
                     <div className="HomeLatest-promo-viewport">
                       <div
@@ -356,15 +356,8 @@ const HomeLatest = () => {
                       </div>
                     </div>
                   </div>
-                ) : (
-                  <div
-                    className="HomeLatest-promo-card HomeLatest-promo-card--fresh"
-                    style={{ padding: '24px 16px', color: '#64748b', fontSize: '13px', textAlign: 'center' }}
-                  >
-                    {adsLoaded ? 'No active advertisements.' : 'Loading advertisements...'}
-                  </div>
-                )}
-              </div>
+                </div>
+              )}
 
               {/* 2. Popular Now Ranked List */}
               <div className="HomeLatest-popular-box">

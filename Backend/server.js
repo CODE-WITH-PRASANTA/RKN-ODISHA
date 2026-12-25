@@ -24,6 +24,7 @@ const authRoute = require("./route/authRoute");
 const productReviewRoute = require("./route/productReviewRoute");
 const cartRoute = require("./route/cartRoute");
 const orderRoute = require("./route/orderRoute");
+const ogRoute = require("./route/ogRoute");
 const { UPLOADS_ROOT } = require("./middleware/upload");
 
 const app = express();
@@ -64,6 +65,7 @@ app.use("/api/auth", authRoute);
 app.use("/api/product-reviews", productReviewRoute);
 app.use("/api/cart", cartRoute);
 app.use("/api/orders", orderRoute);
+app.use("/", ogRoute);
 
 app.use((err, req, res, next) => {
   if (err) {

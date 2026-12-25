@@ -170,6 +170,10 @@
   align-items: stretch;
 }
 
+.HomeMain-content-grid--full {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 /* Big Screen Auto-Changing Hero Showcase (4s Smooth Transition) */
 .HomeMain-hero {
   position: relative;
