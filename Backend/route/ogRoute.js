@@ -159,23 +159,11 @@ const renderOgHtml = ({ title, description, image, url, type = "article", redire
 </html>`;
 };
 
-const toAsciiSlug = (text = "") =>
-  String(text || "")
-    .normalize("NFKD")
-    .toLowerCase()
-    .trim()
-    .replace(/&amp;/g, "and")
-    .replace(/&/g, "and")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-
 const buildCanonicalPath = (article) => {
   const id = article._id ? article._id.toString() : "";
-  const catSlug = toAsciiSlug(article.category || "news") || "news";
-  const rawTitle = String(article.title || "").trim();
-  const hasNonAscii = /[^\x00-\x7F]/.test(rawTitle);
-  const asciiTitle = toAsciiSlug(rawTitle);
-  const finalSlug = hasNonAscii || !asciiTitle ? id : asciiTitle.slice(0, 80).replace(/-+$/g, "");
+  const catSlug = slugifyNews(article.category || "news");
+  const titleSlug = article.title ? slugifyNews(article.title) : id;
+  const finalSlug = titleSlug === "news" && id ? id : titleSlug;
   return `/${catSlug}/${finalSlug}`;
 };
 
@@ -221,8 +209,15 @@ const handleOgRequest = async (req, res) => {
       return res.redirect(302, canonicalUrl);
     }
 
-    // Always use the public frontend domain (rknodisha.in) for og:url & canonical
-    // so Facebook/WhatsApp display rknodisha.in instead of backend.rknodisha.in.
+    const host = req.get("x-forwarded-host") || req.get("host");
+    const proto = req.get("x-forwarded-proto") || req.protocol || "https";
+    // When shared directly via ?redirect=1 without an Nginx crawler proxy, keep og:url
+    // on the scraped URL so Facebook does not re-fetch static index.html and grab logo.png.
+    const ogUrl =
+      req.query.redirect === "1" && host
+        ? `${proto}://${host}${req.originalUrl}`
+        : canonicalUrl;
+
     res
       .status(200)
       .type("html")
@@ -232,7 +227,7 @@ const handleOgRequest = async (req, res) => {
           title,
           description: rawDesc,
           image,
-          url: canonicalUrl,
+          url: ogUrl,
           type: "article",
           redirectUrl: bot ? "" : canonicalUrl,
         })

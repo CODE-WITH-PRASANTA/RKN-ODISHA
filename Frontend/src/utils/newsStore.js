@@ -217,27 +217,14 @@ export function findArticleBySlug(list = [], category = "", slug = "") {
   );
 }
 
-const toAsciiSlug = (text = "") =>
-  String(text || "")
-    .normalize("NFKD")
-    .toLowerCase()
-    .trim()
-    .replace(/&amp;/g, "and")
-    .replace(/&/g, "and")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-
 export function getArticleLink(item) {
   if (!item) return "/article";
   if (item.link && !String(item.link).startsWith("#")) return item.link;
   const id = item._id || item.id;
   if (!id && !item.title) return "/article";
-  const catSlug = toAsciiSlug(item.category || "news") || "news";
-  const rawTitle = String(item.title || "").trim();
-  const hasNonAscii = /[^\x00-\x7F]/.test(rawTitle);
-  const asciiTitle = toAsciiSlug(rawTitle);
-  // Use clean short ID for Odia titles so shared WhatsApp/Facebook links never turn into %E0%AC%...
-  const finalSlug = hasNonAscii || !asciiTitle ? String(id || "news") : asciiTitle.slice(0, 80).replace(/-+$/g, "");
+  const catSlug = slugifyNews(item.category || "news");
+  const titleSlug = item.title ? slugifyNews(item.title) : String(id);
+  const finalSlug = titleSlug === "news" && id ? String(id) : titleSlug;
   return `/${catSlug}/${finalSlug}`;
 }
 
