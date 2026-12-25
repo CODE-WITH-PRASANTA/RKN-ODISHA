@@ -159,6 +159,26 @@ const renderOgHtml = ({ title, description, image, url, type = "article", redire
 </html>`;
 };
 
+const toAsciiSlug = (text = "") =>
+  String(text || "")
+    .normalize("NFKD")
+    .toLowerCase()
+    .trim()
+    .replace(/&amp;/g, "and")
+    .replace(/&/g, "and")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+const buildCanonicalPath = (article) => {
+  const id = article._id ? article._id.toString() : "";
+  const catSlug = toAsciiSlug(article.category || "news") || "news";
+  const rawTitle = String(article.title || "").trim();
+  const hasNonAscii = /[^\x00-\x7F]/.test(rawTitle);
+  const asciiTitle = toAsciiSlug(rawTitle);
+  const finalSlug = hasNonAscii || !asciiTitle ? id : asciiTitle.slice(0, 80).replace(/-+$/g, "");
+  return `/${catSlug}/${finalSlug}`;
+};
+
 const handleOgRequest = async (req, res) => {
   try {
     const id = req.query.id || "";
@@ -184,10 +204,8 @@ const handleOgRequest = async (req, res) => {
         );
     }
 
-    const catSlug = slugifyNews(article.category || "news");
-    const rawTitleSlug = article.title ? slugifyNews(article.title) : String(article._id);
-    const titleSlug = rawTitleSlug === "news" ? String(article._id) : rawTitleSlug;
-    const canonicalUrl = `${siteBase}/${encodeURIComponent(catSlug)}/${encodeURIComponent(titleSlug)}`;
+    const canonicalPath = buildCanonicalPath(article);
+    const canonicalUrl = `${siteBase}${canonicalPath}`;
     const title = article.metaTitle || article.title || SITE_NAME;
     const rawDesc =
       article.metaDescription || stripHtml(article.content || "").slice(0, 180) || DEFAULT_DESCRIPTION;
